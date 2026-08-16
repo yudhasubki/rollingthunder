@@ -22,7 +22,8 @@
 		Rows3,
 		X,
 		Download,
-		Columns3
+		Columns3,
+		RefreshCw
 	} from 'lucide-svelte';
 	import { database } from '$lib/wailsjs/go/models';
 	import DataCellValue from '$lib/components/database/DataCellValue.svelte';
@@ -45,6 +46,7 @@
 		onPageChange: (page: number) => void;
 		sorting?: SortingState;
 		onSortingChange?: (sorting: SortingState) => void;
+		onRefresh?: () => void;
 		onAddFilter?: () => void;
 		onExport?: (preferredScope?: 'selected') => void;
 		onSelectionChange?: (rows: Record<string, any>[], indexes: number[]) => void;
@@ -67,6 +69,7 @@
 		onPageChange,
 		sorting = [],
 		onSortingChange,
+		onRefresh,
 		onAddFilter,
 		onExport,
 		onSelectionChange,
@@ -693,6 +696,19 @@
 			</div>
 
 			<div class="flex shrink-0 items-center gap-1">
+				{#if onRefresh}
+					<button
+						type="button"
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[9px] font-medium disabled:pointer-events-none disabled:opacity-40"
+						onclick={() => onRefresh?.()}
+						disabled={loading}
+						title="Reload the current page from the database. Staged edits are preserved."
+						aria-label={loading ? 'Refreshing table data' : 'Refresh table data'}
+					>
+						<RefreshCw class="h-3 w-3 {loading ? 'animate-spin' : ''}" />
+						Refresh
+					</button>
+				{/if}
 				{#if onExport}
 					<button
 						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[9px] font-medium disabled:pointer-events-none disabled:opacity-40"

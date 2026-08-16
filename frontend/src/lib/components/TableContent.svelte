@@ -113,6 +113,7 @@
 	let lastLoadKey = '';
 	let activeTableKey = '';
 	let dataRequestVersion = 0;
+	let dataRefreshRevision = $state(0);
 
 	const tableLimit = 100;
 	let currentPage = $state(0);
@@ -269,6 +270,7 @@
 		const currentFilters = appliedFilters;
 		const currentSorting = sorting;
 		const revision = tab.revision ?? 0;
+		const refreshRevision = dataRefreshRevision;
 
 		if (subTab !== 'data' || !tab.schema || !tab.table) {
 			dataRequestVersion += 1;
@@ -283,7 +285,7 @@
 		// Create a key from current load parameters
 		const filterKey = JSON.stringify(currentFilters.filter((f) => f.enabled));
 		const sortKey = JSON.stringify(currentSorting);
-		const loadKey = `${connectionId}:${schemaName}.${tableName}:${page}:${filterKey}:${sortKey}:${revision}`;
+		const loadKey = `${connectionId}:${schemaName}.${tableName}:${page}:${filterKey}:${sortKey}:${revision}:${refreshRevision}`;
 
 		// Skip if we already loaded this exact state
 		if (loadKey === lastLoadKey) {
@@ -361,6 +363,11 @@
 	function handleSortingChange(nextSorting: SortingState) {
 		sorting = nextSorting;
 		currentPage = 0;
+	}
+
+	function refreshData() {
+		if (isLoadingData) return;
+		dataRefreshRevision += 1;
 	}
 
 	function openExportDialog(preferredScope?: 'selected') {
@@ -1160,6 +1167,7 @@
 					{sorting}
 					onPageChange={handlePageChange}
 					onSortingChange={handleSortingChange}
+					onRefresh={refreshData}
 					onAddFilter={addFilter}
 					onExport={openExportDialog}
 					onSelectionChange={handleExportSelection}

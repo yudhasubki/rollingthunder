@@ -687,11 +687,11 @@ export namespace database {
 	export class BackupDirectory {
 	    name: string;
 	    path?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new BackupDirectory(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
@@ -733,7 +733,7 @@ export namespace database {
 	        this.serverSideFiles = source["serverSideFiles"];
 	        this.directories = this.convertValues(source["directories"], BackupDirectory);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -752,7 +752,7 @@ export namespace database {
 		    return a;
 		}
 	}
-
+	
 	export class BackupRequest {
 	    connectionId: string;
 	    jobId: string;
@@ -2097,11 +2097,11 @@ export namespace database {
 	export class OracleTNSSelection {
 	    path: string;
 	    aliases: string[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new OracleTNSSelection(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.path = source["path"];
@@ -2112,11 +2112,11 @@ export namespace database {
 	    path: string;
 	    hasAutoLogin: boolean;
 	    passwordRequired: boolean;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new OracleWalletSelection(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.path = source["path"];
@@ -4190,17 +4190,17 @@ export namespace response {
 	export class BaseResponse_rollingthunder_pkg_database_OracleTNSSelection_ {
 	    errors?: BaseErrorResponse[];
 	    data?: database.OracleTNSSelection;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new BaseResponse_rollingthunder_pkg_database_OracleTNSSelection_(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.errors = this.convertValues(source["errors"], BaseErrorResponse);
 	        this.data = this.convertValues(source["data"], database.OracleTNSSelection);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -4222,17 +4222,17 @@ export namespace response {
 	export class BaseResponse_rollingthunder_pkg_database_OracleWalletSelection_ {
 	    errors?: BaseErrorResponse[];
 	    data?: database.OracleWalletSelection;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new BaseResponse_rollingthunder_pkg_database_OracleWalletSelection_(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.errors = this.convertValues(source["errors"], BaseErrorResponse);
 	        this.data = this.convertValues(source["data"], database.OracleWalletSelection);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
