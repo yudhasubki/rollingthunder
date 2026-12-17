@@ -16,6 +16,7 @@
 		ArrowUpDown,
 		ChevronLeft,
 		ChevronRight,
+		ChevronDown,
 		Filter,
 		Loader2,
 		PanelRightOpen,
@@ -26,7 +27,9 @@
 		RefreshCw,
 		Code2,
 		Table2,
-		ListFilter
+		ListFilter,
+		KeyRound,
+		Link2
 	} from 'lucide-svelte';
 	import { database } from '$lib/bindings/models';
 	import DataCellValue from '$lib/components/database/DataCellValue.svelte';
@@ -54,6 +57,9 @@
 		currentPage: number;
 		pageSize: number;
 		onPageChange: (page: number) => void;
+		onPageSizeChange?: (pageSize: number) => void;
+		defaultSchema?: string;
+		onOpenReference?: (column: database.Structure, value: any) => void;
 		sorting?: SortingState;
 		onSortingChange?: (sorting: SortingState) => void;
 		onRefresh?: () => void;
@@ -78,6 +84,9 @@
 		currentPage,
 		pageSize,
 		onPageChange,
+		onPageSizeChange,
+		defaultSchema = '',
+		onOpenReference,
 		sorting = [],
 		onSortingChange,
 		onRefresh,
@@ -115,6 +124,7 @@
 	let detailRow = $state<Record<string, any> | null>(null);
 	let detailRowIndex = $state<number | null>(null);
 	let detailTrigger: HTMLElement | null = null;
+	let limitMenuOpen = $state(false);
 
 	// Merge staged values into the current page so the grid previews what will
 	// actually be reviewed and applied.
@@ -684,6 +694,32 @@
 		openRowDetails(displayData[selectedRowIndex], selectedRowIndex, trigger);
 	}
 
+	function shortColumnType(col: database.Structure): string {
+		const raw = getColumnTypeLabel(col).trim();
+		if (!raw) return '';
+		const lower = raw.toLowerCase();
+		if (lower.startsWith('character varying')) {
+			return raw.replace(/character varying/i, 'varchar');
+		}
+		if (lower.startsWith('timestamp with time zone')) return 'timestamptz';
+		if (lower.startsWith('timestamp without time zone')) return 'timestamp';
+		if (lower === 'double precision') return 'float8';
+		if (lower === 'integer') return 'int4';
+		if (lower === 'bigint') return 'int8';
+		if (lower === 'smallint') return 'int2';
+		if (lower === 'boolean') return 'bool';
+		return raw.length > 18 ? `${raw.slice(0, 16)}…` : raw;
+	}
+
+	function stepRowDetails(delta: number) {
+		if (detailRowIndex === null) return;
+		const nextIndex = detailRowIndex + delta;
+		if (nextIndex < 0 || nextIndex >= displayData.length) return;
+		selectedRowIndex = nextIndex;
+		detailRowIndex = nextIndex;
+		detailRow = displayData[nextIndex];
+	}
+
 	function closeRowDetails(restoreFocus = true) {
 		detailOpen = false;
 		detailRow = null;
@@ -777,17 +813,60 @@
 			</div>
 
 			<div class="flex shrink-0 items-center gap-1">
+				{#if onPageSizeChange}
+					<div class="relative">
+						<button
+							type="button"
+							class="rt-toolbar-button h-7 cursor-pointer gap-1 px-2 font-mono text-[11px] font-medium"
+							onclick={() => (limitMenuOpen = !limitMenuOpen)}
+							aria-expanded={limitMenuOpen}
+							aria-label="Rows per page"
+							title="Rows per page"
+						>
+							<span>LIMIT {pageSize}</span>
+							<ChevronDown class="text-muted-foreground h-3 w-3" aria-hidden="true" />
+						</button>
+						{#if limitMenuOpen}
+							<button
+								type="button"
+								class="fixed inset-0 z-40 cursor-default"
+								onclick={() => (limitMenuOpen = false)}
+								aria-label="Close page size menu"
+							></button>
+							<div class="rt-popover absolute top-8 right-0 z-50 w-28 rounded-lg p-1" role="menu">
+								{#each [50, 100, 250, 500] as option (option)}
+									<button
+										type="button"
+										role="menuitemradio"
+										aria-checked={pageSize === option}
+										class="flex h-7 w-full cursor-pointer items-center justify-between rounded-md px-2 font-mono text-[11px] transition-colors {pageSize ===
+										option
+											? 'text-foreground bg-[var(--surface-sunken)] font-semibold'
+											: 'text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]'}"
+										onclick={() => {
+											limitMenuOpen = false;
+											onPageSizeChange?.(option);
+										}}
+									>
+										<span>LIMIT {option}</span>
+									</button>
+								{/each}
+							</div>
+						{/if}
+					</div>
+				{/if}
 				{#if onRefresh}
 					<button
 						type="button"
 						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium disabled:pointer-events-none disabled:opacity-40"
 						onclick={() => onRefresh?.()}
 						disabled={loading}
-						title="Reload the current page from the database. Staged edits are preserved."
+						title="Reload the current page from the database (F5). Staged edits are preserved."
 						aria-label={loading ? 'Refreshing table data' : 'Refresh table data'}
 					>
 						<RefreshCw class="h-3 w-3 {loading ? 'animate-spin' : ''}" />
 						Refresh
+						<span class="text-muted-foreground hidden font-mono text-[10px] sm:inline">F5</span>
 					</button>
 				{/if}
 				{#if onExport}
@@ -938,6 +1017,8 @@
 						</th>
 						{#each visibleColumns as col (col.name)}
 							{@const sortIndex = getSortIndex(col.name)}
+							{@const colRelation = getForeignRelation(col, defaultSchema)}
+							{@const colTypeShort = shortColumnType(col)}
 							<th
 								class="column-header-cell text-muted-foreground relative h-9 border-r border-b p-0 text-left align-middle tracking-normal normal-case"
 								style="width: {getColumnWidth(col)}px;"
@@ -957,23 +1038,28 @@
 											aria-label={`Sort by ${col.name}`}
 											aria-pressed={sortIndex >= 0}
 										>
+											{#if col.is_primary}
+												<KeyRound class="text-primary h-3 w-3 shrink-0" aria-hidden="true" />
+											{:else if colRelation}
+												<Link2 class="text-info-foreground h-3 w-3 shrink-0" aria-hidden="true" />
+											{/if}
 											<span
 												class="text-foreground min-w-0 truncate font-mono text-[12px] font-semibold"
 											>
 												{col.name}
 											</span>
-											{#if col.is_primary}
+											{#if colTypeShort}
 												<span
-													class="bg-primary/12 text-primary shrink-0 rounded px-1 py-0.5 font-mono text-[10px] leading-none font-semibold"
+													class="text-muted-foreground/75 shrink-0 font-mono text-[10.5px] font-normal"
 												>
-													PK
+													{colTypeShort}
 												</span>
 											{/if}
 											{#if sortIndex >= 0}
 												{#if sorting[sortIndex]?.desc}
-													<ArrowDown class="text-primary h-3.5 w-3.5 shrink-0" />
+													<ArrowDown class="text-primary ml-auto h-3.5 w-3.5 shrink-0" />
 												{:else}
-													<ArrowUp class="text-primary h-3.5 w-3.5 shrink-0" />
+													<ArrowUp class="text-primary ml-auto h-3.5 w-3.5 shrink-0" />
 												{/if}
 												{#if sorting.length > 1}
 													<span
@@ -984,16 +1070,32 @@
 												{/if}
 											{:else}
 												<ArrowUpDown
-													class="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover/sort:opacity-45"
+													class="ml-auto h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover/sort:opacity-45"
 												/>
 											{/if}
 										</button>
 									{:else}
 										<span
-											class="text-foreground min-w-0 flex-1 truncate font-mono text-[12px] font-semibold"
+											class="flex min-w-0 flex-1 items-center gap-1.5"
 											title={getColumnMetadataTitle(col)}
 										>
-											{col.name}
+											{#if col.is_primary}
+												<KeyRound class="text-primary h-3 w-3 shrink-0" aria-hidden="true" />
+											{:else if colRelation}
+												<Link2 class="text-info-foreground h-3 w-3 shrink-0" aria-hidden="true" />
+											{/if}
+											<span
+												class="text-foreground min-w-0 truncate font-mono text-[12px] font-semibold"
+											>
+												{col.name}
+											</span>
+											{#if colTypeShort}
+												<span
+													class="text-muted-foreground/75 shrink-0 font-mono text-[10.5px] font-normal"
+												>
+													{colTypeShort}
+												</span>
+											{/if}
 										</span>
 									{/if}
 								</div>
@@ -1372,6 +1474,12 @@
 		{columns}
 		rowNumber={detailRowIndex === null ? null : currentPage * pageSize + detailRowIndex + 1}
 		title={detailTitle}
+		{defaultSchema}
+		canPrev={detailRowIndex !== null && detailRowIndex > 0}
+		canNext={detailRowIndex !== null && detailRowIndex < displayData.length - 1}
+		onPrev={() => stepRowDetails(-1)}
+		onNext={() => stepRowDetails(1)}
+		{onOpenReference}
 		onClose={closeRowDetails}
 	/>
 </div>

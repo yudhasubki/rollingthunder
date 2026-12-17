@@ -120,7 +120,7 @@
 	let dataRequestVersion = 0;
 	let dataRefreshRevision = $state(0);
 
-	const tableLimit = 100;
+	let tableLimit = $state(100);
 	let currentPage = $state(0);
 	const totalPages = $derived(Math.max(1, Math.ceil(tableTotalData / tableLimit)));
 	const firstVisibleRow = $derived(tableTotalData === 0 ? 0 : currentPage * tableLimit + 1);
@@ -161,15 +161,20 @@
 	});
 
 	function handleTableViewShortcut(event: KeyboardEvent) {
-		if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 		if (tabsStore.activeTabId !== tab.id) return;
 		const target = event.target as HTMLElement | null;
-		if (
+		const inInput = Boolean(
 			target &&
-			(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-		) {
+				(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+		);
+		if (event.key === 'F5' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+			if ($tabValue === 'data') {
+				event.preventDefault();
+				refreshData();
+			}
 			return;
 		}
+		if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || inInput) return;
 		if (event.key === '1') {
 			event.preventDefault();
 			tabsStore.updateTab(tab.id, { activeSubTab: 'data' });
@@ -310,6 +315,7 @@
 	$effect(() => {
 		const subTab = $tabValue;
 		const page = currentPage;
+		const limit = tableLimit;
 		const currentFilters = appliedFilters;
 		const currentSorting = sorting;
 		const revision = tab.revision ?? 0;
@@ -328,7 +334,7 @@
 		// Create a key from current load parameters
 		const filterKey = JSON.stringify(currentFilters.filter((f) => f.enabled));
 		const sortKey = JSON.stringify(currentSorting);
-		const loadKey = `${connectionId}:${schemaName}.${tableName}:${page}:${filterKey}:${sortKey}:${revision}:${refreshRevision}`;
+		const loadKey = `${connectionId}:${schemaName}.${tableName}:${page}:${limit}:${filterKey}:${sortKey}:${revision}:${refreshRevision}`;
 
 		// Skip if we already loaded this exact state
 		if (loadKey === lastLoadKey) {
@@ -387,6 +393,12 @@
 
 	function handlePageChange(page: number) {
 		currentPage = page;
+	}
+
+	function handlePageSizeChange(nextLimit: number) {
+		if (!Number.isFinite(nextLimit) || nextLimit <= 0 || nextLimit === tableLimit) return;
+		tableLimit = nextLimit;
+		currentPage = 0;
 	}
 
 	function handleSortingChange(nextSorting: SortingState) {
@@ -1162,6 +1174,9 @@
 					pageSize={tableLimit}
 					{sorting}
 					onPageChange={handlePageChange}
+					onPageSizeChange={handlePageSizeChange}
+					defaultSchema={tab.schema || ''}
+					onOpenReference={(column) => openForeignReference(column)}
 					onSortingChange={handleSortingChange}
 					onRefresh={refreshData}
 					onAddFilter={addFilter}

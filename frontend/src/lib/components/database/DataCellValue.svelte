@@ -59,7 +59,7 @@
 	<span
 		class="text-foreground block min-w-0 truncate font-mono text-[12px] {presentation.kind ===
 		'number'
-			? 'font-medium tabular-nums'
+			? 'text-right font-medium tabular-nums'
 			: ''}"
 		title={presentation.title}
 	>

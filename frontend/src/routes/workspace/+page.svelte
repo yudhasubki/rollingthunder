@@ -699,6 +699,17 @@
 											</button>
 										</div>
 									{/each}
+									{#if activeConnectionId}
+										<button
+											type="button"
+											class="text-muted-foreground hover:text-foreground mb-1 ml-1 inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-[var(--surface-hover)]"
+											onclick={() => tabsStore.newQueryTab(activeConnectionId)}
+											title="New SQL query (Ctrl+N)"
+											aria-label="New SQL query"
+										>
+											<Plus class="h-3.5 w-3.5" />
+										</button>
+									{/if}
 								</div>
 							</div>
 
