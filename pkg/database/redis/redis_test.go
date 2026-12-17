@@ -410,4 +410,20 @@ func TestRedisPostConnectSurvivesCanceledAttemptContext(t *testing.T) {
 	if err != nil || len(rows) != 4 {
 		t.Fatalf("GetCollectionData() after canceled connect context = %d rows, %v", len(rows), err)
 	}
+	objects, err := driver.ListObjects(context.Background(), database.ObjectFilter{Schema: "db0"})
+	if err != nil || len(objects) < 4 || objects[0].DisplayName != "All keys" || objects[0].Description != "4 keys" {
+		t.Fatalf("ListObjects() = %+v, %v", objects, err)
+	}
+}
+
+func TestRedisUnderscorePrefixGrouping(t *testing.T) {
+	buckets := groupKeyPrefixes([]string{
+		"laravel_database_1",
+		"laravel_database_2",
+		"laravel_database_3",
+		"single_key",
+	})
+	if len(buckets) != 1 || buckets[0].pattern != "laravel_database_*" || buckets[0].count != 3 {
+		t.Fatalf("unexpected underscore prefix buckets: %+v", buckets)
+	}
 }

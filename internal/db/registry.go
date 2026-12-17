@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"rollingthunder/pkg/database"
+	dynamodbdriver "rollingthunder/pkg/database/dynamodb"
+	mongodbdriver "rollingthunder/pkg/database/mongodb"
 	"rollingthunder/pkg/database/mysql"
 	"rollingthunder/pkg/database/oracle"
 	"rollingthunder/pkg/database/postgres"
@@ -96,6 +98,29 @@ func NewDriver(ctx context.Context, driver string, cfg database.Config) (databas
 			SSLRootCert:   cfg.SSLRootCert,
 			SSLCert:       cfg.SSLCert,
 			SSLKey:        cfg.SSLKey,
+			TLSServerName: cfg.TLSServerName,
+		}), nil
+	case database.DriverMongoDB:
+		return mongodbdriver.NewMongoDB(ctx, mongodbdriver.Config{
+			Host:          cfg.Host,
+			Port:          cfg.Port,
+			User:          cfg.User,
+			Password:      cfg.Password,
+			Db:            cfg.Db,
+			SSLMode:       cfg.SSLMode,
+			SSLRootCert:   cfg.SSLRootCert,
+			SSLCert:       cfg.SSLCert,
+			SSLKey:        cfg.SSLKey,
+			TLSServerName: cfg.TLSServerName,
+		}), nil
+	case database.DriverDynamoDB:
+		return dynamodbdriver.NewDynamoDB(ctx, dynamodbdriver.Config{
+			Host:          cfg.Host,
+			Port:          cfg.Port,
+			User:          cfg.User,
+			Password:      cfg.Password,
+			Db:            cfg.Db,
+			SSLMode:       cfg.SSLMode,
 			TLSServerName: cfg.TLSServerName,
 		}), nil
 	default:

@@ -15,6 +15,8 @@ const (
 	DriverOracle    = "oracle"
 	DriverSQLServer = "sqlserver"
 	DriverRedis     = "redis"
+	DriverMongoDB   = "mongodb"
+	DriverDynamoDB  = "dynamodb"
 
 	DefaultHost          = "127.0.0.1"
 	DefaultPostgresPort  = "5432"
@@ -22,6 +24,8 @@ const (
 	DefaultOraclePort    = "1521"
 	DefaultSQLServerPort = "1433"
 	DefaultRedisPort     = "6379"
+	DefaultMongoDBPort   = "27017"
+	DefaultDynamoDBPort  = "8000"
 	DefaultSSHPort       = "22"
 	DefaultSSLMode       = "disable"
 
@@ -307,7 +311,9 @@ func (config Config) ValidateSafety() error {
 		DriverSQLite,
 		DriverOracle,
 		DriverSQLServer,
-		DriverRedis:
+		DriverRedis,
+		DriverMongoDB,
+		DriverDynamoDB:
 	default:
 		return fmt.Errorf("database driver is not supported")
 	}

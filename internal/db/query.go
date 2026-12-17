@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"rollingthunder/pkg/database"
+	dynamodbdriver "rollingthunder/pkg/database/dynamodb"
+	mongodbdriver "rollingthunder/pkg/database/mongodb"
 	redisdriver "rollingthunder/pkg/database/redis"
 	"rollingthunder/pkg/response"
 
@@ -123,7 +125,10 @@ func (s *Service) ExecuteQuery(
 		)
 	}
 
-	isRedis := s.connectionEngine(request.ConnectionID) == database.DriverRedis
+	engine := s.connectionEngine(request.ConnectionID)
+	isRedis := engine == database.DriverRedis
+	isMongoDB := engine == database.DriverMongoDB
+	isDynamoDB := engine == database.DriverDynamoDB
 	var statements []string
 	if isRedis {
 		statements = redisdriver.SplitCommands(request.Query)
@@ -134,6 +139,38 @@ func (s *Service) ExecuteQuery(
 				"Command is empty",
 				"No executable Redis command was found.",
 				"Enter a Redis command such as PING, INFO, GET key, or SCAN 0.",
+			)
+		}
+	} else if isMongoDB {
+		statements = mongodbdriver.SplitCommands(request.Query)
+		if len(statements) == 0 {
+			return serviceErrorWithCode[database.QueryResult](
+				http.StatusBadRequest,
+				errorCodeInvalidRequest,
+				"Command is empty",
+				"No executable MongoDB command was found.",
+				"Enter a command such as db.users.find({}).limit(25) or {\"ping\": 1}.",
+			)
+		}
+	} else if isDynamoDB {
+		var err error
+		statements, err = database.SplitSQLStatements(request.Query)
+		if err != nil {
+			return serviceErrorWithCode[database.QueryResult](
+				http.StatusBadRequest,
+				errorCodeInvalidRequest,
+				"Invalid PartiQL batch",
+				err.Error(),
+				"Run fewer statements at once or select one statement in the editor.",
+			)
+		}
+		if len(statements) == 0 {
+			return serviceErrorWithCode[database.QueryResult](
+				http.StatusBadRequest,
+				errorCodeInvalidRequest,
+				"Statement is empty",
+				"No executable PartiQL statement was found.",
+				"Enter a PartiQL query such as SELECT * FROM \"users\".",
 			)
 		}
 	} else {
@@ -258,11 +295,28 @@ func (s *Service) executeQueryBatch(
 		run              queryStatementRunner
 		release          func()
 	)
-	isRedis := s.connectionEngine(request.ConnectionID) == database.DriverRedis
+	engine := s.connectionEngine(request.ConnectionID)
+	isRedis := engine == database.DriverRedis
+	isMongoDB := engine == database.DriverMongoDB
+	isDynamoDB := engine == database.DriverDynamoDB
 	requiresWrite := false
 	if isRedis {
 		for _, stmt := range statements {
 			if redisdriver.IsWriteCommand(stmt) {
+				requiresWrite = true
+				break
+			}
+		}
+	} else if isMongoDB {
+		for _, stmt := range statements {
+			if mongodbdriver.IsWriteCommand(stmt) {
+				requiresWrite = true
+				break
+			}
+		}
+	} else if isDynamoDB {
+		for _, stmt := range statements {
+			if dynamodbdriver.IsWriteStatement(stmt) {
 				requiresWrite = true
 				break
 			}
@@ -336,7 +390,7 @@ func (s *Service) executeQueryBatch(
 	for index, statement := range statements {
 		boundQuery := statement
 		var args []interface{}
-		if !isRedis {
+		if !isRedis && !isMongoDB && !isDynamoDB {
 			var bindErr error
 			boundQuery, args, bindErr = database.BindQueryVariables(
 				statement,

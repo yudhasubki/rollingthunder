@@ -327,10 +327,33 @@ func (r *Redis) GetSchemas() ([]string, error) {
 		dbCount = r.baseDB + 1
 	}
 
+	keyspaceActive := make(map[int]bool)
+	if ksText, ksErr := client.Info(ctx, "keyspace").Result(); ksErr == nil {
+		for _, line := range strings.Split(ksText, "\n") {
+			line = strings.TrimSpace(line)
+			if strings.HasPrefix(line, "db") {
+				if idxStr, _, found := strings.Cut(strings.TrimPrefix(line, "db"), ":"); found {
+					if idx, convErr := strconv.Atoi(idxStr); convErr == nil && idx >= 0 {
+						keyspaceActive[idx] = true
+						if idx >= dbCount {
+							dbCount = idx + 1
+						}
+					}
+				}
+			}
+		}
+	}
+
 	schemas := make([]string, 0, dbCount)
 	schemas = append(schemas, formatDBSchema(r.baseDB))
 	for i := 0; i < dbCount; i++ {
-		if i == r.baseDB {
+		if i == r.baseDB || !keyspaceActive[i] {
+			continue
+		}
+		schemas = append(schemas, formatDBSchema(i))
+	}
+	for i := 0; i < dbCount; i++ {
+		if i == r.baseDB || keyspaceActive[i] {
 			continue
 		}
 		schemas = append(schemas, formatDBSchema(i))
@@ -384,6 +407,74 @@ func collectionPattern(name string) string {
 	return trimmed + ":*"
 }
 
+type prefixBucket struct {
+	pattern string
+	count   int
+}
+
+func groupKeyPrefixes(keys []string) []prefixBucket {
+	counts := make(map[string]int)
+	for _, key := range keys {
+		if sep := strings.IndexByte(key, ':'); sep > 0 {
+			counts[key[:sep]+":*"]++
+		}
+	}
+	// Fallback for underscore-delimited namespaces (e.g. laravel_database_*).
+	if len(counts) == 0 && len(keys) >= 2 {
+		underCounts := make(map[string]int)
+		for _, key := range keys {
+			parts := strings.Split(key, "_")
+			if len(parts) >= 3 && parts[0] != "" && parts[1] != "" {
+				underCounts[parts[0]+"_"+parts[1]+"_*"]++
+			} else if len(parts) == 2 && parts[0] != "" {
+				underCounts[parts[0]+"_*"]++
+			}
+		}
+		for prefix, count := range underCounts {
+			if count >= 2 {
+				counts[prefix] = count
+			}
+		}
+	}
+
+	buckets := make([]prefixBucket, 0, len(counts))
+	for pattern, count := range counts {
+		buckets = append(buckets, prefixBucket{pattern: pattern, count: count})
+	}
+	sort.Slice(buckets, func(i, j int) bool {
+		if buckets[i].count != buckets[j].count {
+			return buckets[i].count > buckets[j].count
+		}
+		return buckets[i].pattern < buckets[j].pattern
+	})
+	if len(buckets) > defaultMaxPrefixes {
+		buckets = buckets[:defaultMaxPrefixes]
+	}
+	return buckets
+}
+
+func formatRedisCount(n int64) string {
+	s := strconv.FormatInt(n, 10)
+	if len(s) <= 3 {
+		return s
+	}
+	var b strings.Builder
+	rem := len(s) % 3
+	if rem > 0 {
+		b.WriteString(s[:rem])
+		if len(s) > rem {
+			b.WriteByte(',')
+		}
+	}
+	for i := rem; i < len(s); i += 3 {
+		if i > rem {
+			b.WriteByte(',')
+		}
+		b.WriteString(s[i : i+3])
+	}
+	return b.String()
+}
+
 func (r *Redis) GetCollections(schema ...string) ([]string, error) {
 	ctx, cancel := context.WithTimeout(r.baseContext(), defaultTimeout)
 	defer cancel()
@@ -402,27 +493,103 @@ func (r *Redis) GetCollections(schema ...string) ([]string, error) {
 		return nil, err
 	}
 
-	prefixSet := make(map[string]struct{})
-	for _, key := range keys {
-		if sep := strings.IndexByte(key, ':'); sep > 0 {
-			prefix := key[:sep] + ":*"
-			prefixSet[prefix] = struct{}{}
-		}
-	}
-
-	prefixes := make([]string, 0, len(prefixSet))
-	for prefix := range prefixSet {
-		prefixes = append(prefixes, prefix)
-	}
-	sort.Strings(prefixes)
-	if len(prefixes) > defaultMaxPrefixes {
-		prefixes = prefixes[:defaultMaxPrefixes]
-	}
-
-	collections := make([]string, 0, 1+len(prefixes))
+	buckets := groupKeyPrefixes(keys)
+	collections := make([]string, 0, 1+len(buckets))
 	collections = append(collections, "keys")
-	collections = append(collections, prefixes...)
+	for _, bucket := range buckets {
+		collections = append(collections, bucket.pattern)
+	}
 	return collections, nil
+}
+
+func (r *Redis) ListObjects(
+	ctx context.Context,
+	filter database.ObjectFilter,
+) ([]database.DatabaseObject, error) {
+	if ctx == nil {
+		ctx = r.baseContext()
+	}
+	opCtx, cancel := context.WithTimeout(ctx, defaultTimeout)
+	defer cancel()
+
+	client, dbIndex, err := r.clientForSchema(filter.Schema)
+	if err != nil {
+		return nil, err
+	}
+	schemaName := formatDBSchema(dbIndex)
+
+	totalKeys, dbSizeErr := client.DBSize(opCtx).Result()
+	keys, err := r.scanKeys(opCtx, client, "*", defaultMaxScanKeys)
+	if err != nil {
+		return nil, err
+	}
+	if dbSizeErr != nil {
+		totalKeys = int64(len(keys))
+	}
+
+	allDesc := fmt.Sprintf("%s keys", formatRedisCount(totalKeys))
+	if totalKeys == 1 {
+		allDesc = "1 key"
+	}
+
+	search := strings.ToLower(strings.TrimSpace(filter.Search))
+	objects := make([]database.DatabaseObject, 0, 1+defaultMaxPrefixes)
+	if search == "" || strings.Contains("all keys", search) || strings.Contains("keys", search) {
+		objects = append(objects, database.DatabaseObject{
+			Reference: database.ObjectReference{
+				Kind:   database.ObjectKindTable,
+				Schema: schemaName,
+				Name:   "keys",
+			},
+			DisplayName: "All keys",
+			Description: allDesc,
+			CanOpenData: true,
+			CanManage:   true,
+		})
+	}
+
+	for _, bucket := range groupKeyPrefixes(keys) {
+		if search != "" && !strings.Contains(strings.ToLower(bucket.pattern), search) {
+			continue
+		}
+		desc := fmt.Sprintf("%s keys", formatRedisCount(int64(bucket.count)))
+		if bucket.count == 1 {
+			desc = "1 key"
+		}
+		if totalKeys > int64(len(keys)) {
+			desc = fmt.Sprintf("~%s sampled", formatRedisCount(int64(bucket.count)))
+		}
+		objects = append(objects, database.DatabaseObject{
+			Reference: database.ObjectReference{
+				Kind:   database.ObjectKindTable,
+				Schema: schemaName,
+				Name:   bucket.pattern,
+			},
+			DisplayName: bucket.pattern,
+			Description: desc,
+			CanOpenData: true,
+			CanManage:   true,
+		})
+	}
+	return objects, nil
+}
+
+func (r *Redis) GetObjectDetail(
+	_ context.Context,
+	reference database.ObjectReference,
+) (database.ObjectDetail, error) {
+	table := database.Table{Schema: reference.Schema, Name: reference.Name}
+	ddl, _ := r.GetTableDDL(table)
+	return database.ObjectDetail{
+		Object: database.DatabaseObject{
+			Reference:   reference,
+			DisplayName: reference.Name,
+			CanOpenData: true,
+			CanManage:   true,
+		},
+		Definition: ddl,
+		Columns:    redisKeyStructures(),
+	}, nil
 }
 
 func redisKeyStructures() database.Structures {
