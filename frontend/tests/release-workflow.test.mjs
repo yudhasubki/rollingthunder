@@ -53,3 +53,17 @@ test('platform signing is optional but partial configuration fails closed', asyn
 	);
 	assert.doesNotMatch(workflow, /Require signing credentials/);
 });
+
+test('macOS and Windows packaging templates contain no unrendered Go template tokens', async () => {
+	const [plist, nsh, infoJson] = await Promise.all([
+		readFile(new URL('../../build/darwin/Info.plist', import.meta.url), 'utf8'),
+		readFile(new URL('../../build/windows/installer/wails_tools.nsh', import.meta.url), 'utf8'),
+		readFile(new URL('../../build/windows/info.json', import.meta.url), 'utf8')
+	]);
+
+	for (const content of [plist, nsh, infoJson]) {
+		assert.doesNotMatch(content, /\{\{/);
+	}
+	assert.match(plist, /<string>rollingthunder<\/string>/);
+	assert.match(nsh, /!define INFO_PROJECTNAME "rollingthunder"/);
+});
