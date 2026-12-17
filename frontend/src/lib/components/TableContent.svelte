@@ -119,14 +119,14 @@
 	let currentPage = $state(0);
 
 	// Melt-UI Tabs
-	const tableTabValueStore = writable(tab.activeSubTab || 'structure');
+	const tableTabValueStore = writable(tab.activeSubTab || 'data');
 	const {
 		elements: { root: tabsRoot, list: tabsList, trigger: tabTrigger, content: tabContent },
 		states: { value: tabValue }
 	} = createTabs({
 		value: tableTabValueStore,
 		autoSet: false,
-		defaultValue: tab.activeSubTab || 'structure',
+		defaultValue: tab.activeSubTab || 'data',
 		onValueChange: ({ next }) => {
 			if (next === 'structure' || next === 'data' || next === 'ddl') {
 				tabsStore.updateTab(tab.id, { activeSubTab: next });
@@ -136,8 +136,30 @@
 	});
 
 	$effect(() => {
-		tableTabValueStore.set(tab.activeSubTab || 'structure');
+		tableTabValueStore.set(tab.activeSubTab || 'data');
 	});
+
+	function handleTableViewShortcut(event: KeyboardEvent) {
+		if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+		if (tabsStore.activeTabId !== tab.id) return;
+		const target = event.target as HTMLElement | null;
+		if (
+			target &&
+			(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+		) {
+			return;
+		}
+		if (event.key === '1') {
+			event.preventDefault();
+			tabsStore.updateTab(tab.id, { activeSubTab: 'data' });
+		} else if (event.key === '2') {
+			event.preventDefault();
+			tabsStore.updateTab(tab.id, { activeSubTab: 'structure' });
+		} else if (event.key === '3') {
+			event.preventDefault();
+			tabsStore.updateTab(tab.id, { activeSubTab: 'ddl' });
+		}
+	}
 
 	$effect(() => {
 		const focusRequest = tab.focusRequest || 0;
@@ -312,29 +334,15 @@
 				);
 				reqTable.Sorts = buildDatabaseSorts(currentSorting);
 
-				const totalRes = await CountCollectionData(connectionId, reqTable);
+				const [totalRes, dataRes] = await Promise.all([
+					CountCollectionData(connectionId, reqTable),
+					GetCollectionData(connectionId, reqTable)
+				]);
 				if (requestVersion !== dataRequestVersion) return;
 				if (totalRes.errors?.length) throw new Error(totalRes.errors[0].detail);
-
-				tableTotalData = totalRes.data || 0;
-				const firstRow = tableTotalData > 0 ? offset + 1 : 0;
-				const lastRow = Math.min(offset + tableLimit, tableTotalData);
-				dataLoadingDescription =
-					tableTotalData > 0
-						? `Fetching rows ${firstRow.toLocaleString()}–${lastRow.toLocaleString()} of ${tableTotalData.toLocaleString()}…`
-						: 'The table contains no matching rows.';
-				updateStatus(
-					tableTotalData > 0
-						? `Fetching ${schemaName}.${tableName} rows ${firstRow}–${lastRow} of ${tableTotalData}…`
-						: `${schemaName}.${tableName} has no matching rows`,
-					'info'
-				);
-
-				const dataRes = await GetCollectionData(connectionId, reqTable);
-				if (requestVersion !== dataRequestVersion) return;
-
 				if (dataRes.errors?.length) throw new Error(dataRes.errors[0].detail);
 
+				tableTotalData = totalRes.data || 0;
 				tableData = dataRes.data?.data || [];
 				const duration = Math.round(performance.now() - startedAt);
 				updateStatus(
@@ -635,29 +643,34 @@
 	});
 </script>
 
+<svelte:window onkeydown={handleTableViewShortcut} />
+
 <div class="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
 	<div use:melt={$tabsRoot} class="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
 		<div
-			class="flex h-10 shrink-0 items-center justify-between border-b bg-[var(--surface-raised)] px-4"
+			class="flex h-11 shrink-0 items-center justify-between border-b bg-[var(--surface-raised)] px-3.5"
 		>
-			<div use:melt={$tabsList} class="inline-flex h-full items-center gap-5">
-				<button
-					use:melt={$tabTrigger('structure')}
-					class="text-muted-foreground hover:text-foreground data-[state=active]:border-b-primary data-[state=active]:text-foreground inline-flex h-full items-center justify-center gap-1.5 border-0 border-b-2 border-b-transparent px-0.5 text-[12px] font-semibold transition-colors"
-				>
-					<LayoutGrid class="h-3.5 w-3.5" />
-					Structure
-				</button>
+			<div use:melt={$tabsList} class="rt-segmented-track">
 				<button
 					use:melt={$tabTrigger('data')}
-					class="text-muted-foreground hover:text-foreground data-[state=active]:border-b-primary data-[state=active]:text-foreground inline-flex h-full items-center justify-center gap-1.5 border-0 border-b-2 border-b-transparent px-0.5 text-[12px] font-semibold transition-colors"
+					class="rt-segmented-trigger"
+					title="Table data (Alt+1)"
 				>
 					<Table2 class="h-3.5 w-3.5" />
 					Data
 				</button>
 				<button
+					use:melt={$tabTrigger('structure')}
+					class="rt-segmented-trigger"
+					title="Table structure (Alt+2)"
+				>
+					<LayoutGrid class="h-3.5 w-3.5" />
+					Structure
+				</button>
+				<button
 					use:melt={$tabTrigger('ddl')}
-					class="text-muted-foreground hover:text-foreground data-[state=active]:border-b-primary data-[state=active]:text-foreground inline-flex h-full items-center justify-center gap-1.5 border-0 border-b-2 border-b-transparent px-0.5 text-[12px] font-semibold transition-colors"
+					class="rt-segmented-trigger"
+					title="Table DDL (Alt+3)"
 				>
 					<Code class="h-3.5 w-3.5" />
 					DDL
@@ -671,6 +684,10 @@
 					<span class="h-3 border-l"></span>
 				{/if}
 				<span class="tabular-nums">{columns.length} columns</span>
+				{#if tableTotalData > 0}
+					<span class="h-3 border-l"></span>
+					<span class="tabular-nums">{tableTotalData.toLocaleString()} rows</span>
+				{/if}
 			</div>
 		</div>
 

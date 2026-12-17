@@ -110,6 +110,7 @@
 	// Guard: redirect to login if no connections (after checking)
 	let hasCheckedConnections = $state(false);
 	let connectionManagerOpen = $state(false);
+	let connectionManagerStartNew = $state(false);
 	const paletteTables = $derived.by(() => {
 		if (!activeConnectionId) return [];
 		const info = getSchemaInfo(activeConnectionId);
@@ -246,7 +247,9 @@
 	});
 
 	onMount(() => {
-		const handleOpenConnectionManager = () => {
+		const handleOpenConnectionManager = (event: Event) => {
+			const detail = (event as CustomEvent<{ startNew?: boolean }>).detail;
+			connectionManagerStartNew = Boolean(detail?.startNew);
 			connectionManagerOpen = true;
 		};
 		const handleOpenImportData = () => {
@@ -378,6 +381,7 @@
 				toggleConsole();
 				break;
 			case 'manageConnections':
+				connectionManagerStartNew = false;
 				connectionManagerOpen = true;
 				break;
 		}
@@ -605,7 +609,11 @@
 	<AppHeader onOpenCommandPalette={() => (commandPaletteOpen = true)} />
 	<ConnectionManagerModal
 		open={connectionManagerOpen}
-		onClose={() => (connectionManagerOpen = false)}
+		startNew={connectionManagerStartNew}
+		onClose={() => {
+			connectionManagerOpen = false;
+			connectionManagerStartNew = false;
+		}}
 		onConnected={() => connectionStore.refreshConnections()}
 	/>
 	<CommandPalette
@@ -649,15 +657,18 @@
 				<div use:melt={$tabsRoot} class="flex min-h-0 flex-1 flex-col overflow-hidden">
 					{#if tabs.length > 0}
 						<div
-							class="flex h-10 shrink-0 items-center justify-between border-b bg-[var(--surface-sunken)] px-2"
+							class="flex h-[42px] shrink-0 items-end justify-between border-b bg-[var(--surface-sunken)] px-2.5"
 						>
-							<div bind:this={tabStripElement} class="rt-tab-strip min-w-0 flex-1 overflow-x-auto">
-								<div use:melt={$tabsList} class="inline-flex h-10 items-center bg-transparent">
+							<div
+								bind:this={tabStripElement}
+								class="rt-tab-strip min-w-0 flex-1 overflow-x-auto overflow-y-visible px-2"
+							>
+								<div
+									use:melt={$tabsList}
+									class="inline-flex h-[36px] items-end gap-1 bg-transparent"
+								>
 									{#each tabs as tab (tab.id)}
-										<div
-											use:melt={$tabTrigger(tab.id)}
-											class="text-muted-foreground group hover:text-foreground data-[state=active]:border-b-primary data-[state=active]:text-foreground relative inline-flex h-10 max-w-[220px] min-w-[112px] cursor-pointer items-center gap-2 border-b-2 border-b-transparent px-3 text-[12px] font-medium transition-colors hover:bg-[var(--surface-hover)] data-[state=active]:bg-[var(--surface-raised)] data-[state=active]:font-semibold"
-										>
+										<div use:melt={$tabTrigger(tab.id)} class="rt-doc-tab group">
 											{#if tab.kind === 'table' || tab.kind === 'createTable'}
 												<Table2
 													class="group-data-[state=active]:text-primary h-3.5 w-3.5 shrink-0"

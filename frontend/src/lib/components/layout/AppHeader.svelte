@@ -8,6 +8,7 @@
 		Check,
 		Database,
 		Plug,
+		Plus,
 		Settings2,
 		Unplug,
 		Search,
@@ -129,9 +130,9 @@
 		await connectionStore.removeConnection(id);
 	}
 
-	function openConnectionManager() {
+	function openConnectionManager(startNew = false) {
 		connOpen.set(false);
-		window.dispatchEvent(new CustomEvent('open-connection-manager'));
+		window.dispatchEvent(new CustomEvent('open-connection-manager', { detail: { startNew } }));
 	}
 
 	function openQueryTab() {
@@ -377,16 +378,27 @@
 						class="rt-popover text-popover-foreground z-50 w-[320px] rounded-xl p-2"
 						transition:fly={{ duration: 130, y: -6 }}
 					>
-						<div class="flex items-center justify-between px-2 pt-0.5 pb-2">
+						<div class="flex items-center justify-between gap-2 px-2 pt-0.5 pb-2">
 							<div>
 								<p class="text-[12px] font-semibold">Connections</p>
 								<p class="text-muted-foreground mt-0.5 text-[11px]">Switch active workspace</p>
 							</div>
-							<span
-								class="bg-muted text-muted-foreground rounded px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums"
-							>
-								{connectionStore.connections.length} open
-							</span>
+							<div class="flex items-center gap-1.5">
+								<span
+									class="bg-muted text-muted-foreground rounded px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums"
+								>
+									{connectionStore.connections.length} open
+								</span>
+								<button
+									type="button"
+									class="rt-primary-button inline-flex h-6 cursor-pointer items-center gap-1 rounded px-2 text-[11px] font-semibold"
+									onclick={() => openConnectionManager(true)}
+									title="New database connection"
+								>
+									<Plus class="h-3 w-3" aria-hidden="true" />
+									New
+								</button>
+							</div>
 						</div>
 
 						<div class="space-y-1">
@@ -517,7 +529,7 @@
 							<button
 								type="button"
 								class="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
-								onclick={openConnectionManager}
+								onclick={() => openConnectionManager(false)}
 							>
 								<Settings2 class="text-muted-foreground h-4 w-4 shrink-0" />
 								<span class="min-w-0">
