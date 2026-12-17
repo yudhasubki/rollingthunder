@@ -142,11 +142,19 @@ install_macos() {
 	log "Done! Launch from Applications or run: open -a RollingThunder"
 }
 
+WORK_TMPDIR=""
+
+cleanup() {
+	if [[ -n "${WORK_TMPDIR:-}" ]]; then
+		rm -rf "$WORK_TMPDIR"
+	fi
+}
+
 main() {
 	need_cmd curl
 	need_cmd awk
 
-	local os arch tag version asset base_url tmpdir
+	local os arch tag version asset base_url
 	os="$(detect_os)"
 	arch="$(detect_arch)"
 
@@ -176,21 +184,21 @@ main() {
 	fi
 
 	base_url="https://github.com/${REPO}/releases/download/${tag}"
-	tmpdir="$(mktemp -d)"
-	trap 'rm -rf "$tmpdir"' EXIT
+	WORK_TMPDIR="$(mktemp -d)"
+	trap cleanup EXIT
 
 	log "Downloading Rolling Thunder ${tag} (${os}/${arch})..."
-	curl -fsSL "${base_url}/${asset}" -o "${tmpdir}/${asset}" ||
+	curl -fsSL "${base_url}/${asset}" -o "${WORK_TMPDIR}/${asset}" ||
 		fail "failed to download ${base_url}/${asset}"
-	curl -fsSL "${base_url}/SHA256SUMS" -o "${tmpdir}/SHA256SUMS" ||
+	curl -fsSL "${base_url}/SHA256SUMS" -o "${WORK_TMPDIR}/SHA256SUMS" ||
 		fail "failed to download ${base_url}/SHA256SUMS"
 
-	verify_sha256 "${tmpdir}/${asset}" "${tmpdir}/SHA256SUMS" "$asset"
+	verify_sha256 "${WORK_TMPDIR}/${asset}" "${WORK_TMPDIR}/SHA256SUMS" "$asset"
 
 	if [[ "$os" == "linux" ]]; then
-		install_linux "${tmpdir}/${asset}" "$tmpdir"
+		install_linux "${WORK_TMPDIR}/${asset}" "$WORK_TMPDIR"
 	else
-		install_macos "${tmpdir}/${asset}" "$tmpdir"
+		install_macos "${WORK_TMPDIR}/${asset}" "$WORK_TMPDIR"
 	fi
 }
 
