@@ -21,6 +21,7 @@
 		APPLICATION,
 		CONNECTION_DEFAULTS,
 		CONNECTION_ENVIRONMENTS,
+		DATABASE_PROVIDERS,
 		connectionEnvironmentOption,
 		normalizeConnectionEnvironment,
 		providerOption
@@ -32,9 +33,8 @@
 	} from '$lib/wails/backendCompatibility';
 	import {
 		AlertCircle,
-		ArrowLeft,
+		ArrowRight,
 		Check,
-		Database,
 		Loader2,
 		Lock,
 		Monitor,
@@ -158,9 +158,27 @@
 		);
 	}
 
+	function cycleTheme() {
+		if (theme === 'system') {
+			setTheme('light');
+		} else if (theme === 'light') {
+			setTheme('dark');
+		} else {
+			setTheme('system');
+		}
+	}
+
+	const activeEnvironments = $derived(
+		CONNECTION_ENVIRONMENTS.filter((env) => (environmentCounts[env.value] || 0) > 0)
+	);
+
 	function profileEndpoint(profile: db.SavedConnection): string {
-		if ((profile.config.driver || CONNECTION_DEFAULTS.provider) === 'sqlite') {
+		const driver = profile.config.driver || CONNECTION_DEFAULTS.provider;
+		if (driver === 'sqlite') {
 			return profile.config.db;
+		}
+		if (driver === 'redis') {
+			return `${profile.config.host}:${profile.config.port || '6379'} / db ${profile.config.db || '0'}`;
 		}
 		return `${profile.config.host}:${profile.config.port} / ${profile.config.db}`;
 	}
@@ -168,23 +186,6 @@
 	function providerName(profile: db.SavedConnection): string {
 		if (profile.config.driver === 'mariadb') return 'MySQL / MariaDB';
 		return providerOption(profile.config.driver).name;
-	}
-
-	function profileSecurity(profile: db.SavedConnection): string {
-		if ((profile.config.driver || CONNECTION_DEFAULTS.provider) === 'sqlite') {
-			return 'Local file · WAL · foreign keys on';
-		}
-		const parts = [
-			profile.config.user || 'No username',
-			profile.hasPassword ? 'Password secured' : 'No stored password',
-			`TLS ${profile.config.sslMode || CONNECTION_DEFAULTS.sslMode}`
-		];
-		if (profile.config.sshEnabled) {
-			parts.push(
-				`SSH ${profile.config.sshHost || 'bastion'}:${profile.config.sshPort || CONNECTION_DEFAULTS.sshPort}`
-			);
-		}
-		return parts.join(' · ');
 	}
 
 	async function connectProfile(profile: db.SavedConnection) {
@@ -263,196 +264,90 @@
 	<title>{APPLICATION.name} · Connections</title>
 </svelte:head>
 
-<div class="rt-connection-shell flex h-screen w-full overflow-hidden">
-	<aside
-		class="flex w-[248px] shrink-0 flex-col border-r bg-[var(--sidebar)]"
-		aria-label="Connection filters"
+<div
+	class="rt-connection-shell flex h-screen w-full flex-col overflow-hidden bg-[var(--background)]"
+>
+	<header
+		class="flex h-12 shrink-0 items-center justify-between gap-4 border-b bg-[var(--surface-raised)] px-5"
 	>
-		<div class="flex h-14 items-center gap-2.5 border-b px-4">
-			<img
-				src="/logo.png"
-				alt={APPLICATION.name}
-				width="28"
-				height="28"
-				fetchpriority="high"
-				class="rt-brand-logo h-7 w-7 shrink-0"
-			/>
-			<div class="min-w-0">
-				<div class="truncate text-[13px] font-bold tracking-[-0.015em]">{APPLICATION.name}</div>
-				<div class="text-muted-foreground text-[11px]">Database studio</div>
+		<div class="flex min-w-0 items-center gap-3">
+			<div class="flex items-center gap-2">
+				<img
+					src="/logo.png"
+					alt={APPLICATION.name}
+					width="22"
+					height="22"
+					fetchpriority="high"
+					class="rt-brand-logo h-5.5 w-5.5 shrink-0"
+				/>
+				<span class="text-[13px] font-bold tracking-[-0.015em]">{APPLICATION.name}</span>
 			</div>
+			{#if connectionStore.connections.length > 0}
+				<span class="h-4 border-l"></span>
+				<button
+					type="button"
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
+					onclick={() => goto('/workspace')}
+				>
+					<span>Open workspace</span>
+					<span
+						class="bg-primary/15 text-primary rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums"
+					>
+						{connectionStore.connections.length}
+					</span>
+					<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
+				</button>
+			{/if}
 		</div>
 
-		<nav class="flex-1 overflow-auto p-3" aria-label="Environment filters">
-			<div class="text-muted-foreground mb-1.5 px-2.5 text-[11px] font-semibold">Environments</div>
-			<div class="space-y-0.5">
-				<button
-					type="button"
-					class="relative flex h-9 w-full items-center justify-between rounded-md px-2.5 text-[12px] font-medium transition-colors {environmentFilter ===
-					'all'
-						? 'bg-[var(--sidebar-accent)] font-semibold text-[var(--sidebar-accent-foreground)]'
-						: 'text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]'}"
-					onclick={() => (environmentFilter = 'all')}
-					aria-pressed={environmentFilter === 'all'}
-				>
-					{#if environmentFilter === 'all'}
-						<span
-							class="bg-primary absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r"
-							aria-hidden="true"
-						></span>
-					{/if}
-					<span>All profiles</span>
-					<span class="font-mono text-[11px] tabular-nums">{environmentCounts.all}</span>
-				</button>
-
-				{#each CONNECTION_ENVIRONMENTS as env (env.value)}
-					<button
-						type="button"
-						class="relative flex h-9 w-full items-center justify-between rounded-md px-2.5 text-[12px] font-medium transition-colors {environmentFilter ===
-						env.value
-							? 'bg-[var(--sidebar-accent)] font-semibold text-[var(--sidebar-accent-foreground)]'
-							: 'text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]'}"
-						onclick={() => (environmentFilter = env.value)}
-						aria-pressed={environmentFilter === env.value}
-					>
-						{#if environmentFilter === env.value}
-							<span
-								class="bg-primary absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r"
-								aria-hidden="true"
-							></span>
-						{/if}
-						<span class="flex items-center gap-2">
-							<span class="h-2 w-2 rounded-full {env.dotClass}" aria-hidden="true"></span>
-							<span>{env.label}</span>
-						</span>
-						<span class="font-mono text-[11px] tabular-nums"
-							>{environmentCounts[env.value] || 0}</span
-						>
-					</button>
-				{/each}
-			</div>
-
-			{#if connectionStore.connections.length > 0}
-				<div class="mt-5 border-t pt-4">
-					<button
-						type="button"
-						class="rt-toolbar-button border-border h-9 w-full justify-start gap-2 px-2.5 text-[12px] font-semibold"
-						onclick={() => goto('/workspace')}
-					>
-						<ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
-						Return to workspace ({connectionStore.connections.length})
-					</button>
-				</div>
-			{/if}
-		</nav>
-
-		<footer class="space-y-2.5 border-t p-3">
-			<div
-				class="grid grid-cols-3 gap-1 rounded-md border bg-[var(--surface-sunken)] p-1"
-				role="group"
-				aria-label="Appearance"
-			>
-				<button
-					type="button"
-					class="flex h-7 items-center justify-center gap-1 rounded text-[11px] font-medium transition-colors {theme ===
-					'light'
-						? 'text-foreground bg-[var(--surface-raised)] font-semibold shadow-xs'
-						: 'text-muted-foreground hover:text-foreground'}"
-					onclick={() => setTheme('light')}
-					aria-pressed={theme === 'light'}
-				>
-					<Sun class="h-3.5 w-3.5" aria-hidden="true" />
-					Light
-				</button>
-				<button
-					type="button"
-					class="flex h-7 items-center justify-center gap-1 rounded text-[11px] font-medium transition-colors {theme ===
-					'dark'
-						? 'text-foreground bg-[var(--surface-raised)] font-semibold shadow-xs'
-						: 'text-muted-foreground hover:text-foreground'}"
-					onclick={() => setTheme('dark')}
-					aria-pressed={theme === 'dark'}
-				>
-					<Moon class="h-3.5 w-3.5" aria-hidden="true" />
-					Dark
-				</button>
-				<button
-					type="button"
-					class="flex h-7 items-center justify-center gap-1 rounded text-[11px] font-medium transition-colors {theme ===
-					'system'
-						? 'text-foreground bg-[var(--surface-raised)] font-semibold shadow-xs'
-						: 'text-muted-foreground hover:text-foreground'}"
-					onclick={() => setTheme('system')}
-					aria-pressed={theme === 'system'}
-				>
-					<Monitor class="h-3.5 w-3.5" aria-hidden="true" />
-					Auto
-				</button>
-			</div>
-
+		<div class="flex shrink-0 items-center gap-1.5">
 			<button
 				type="button"
-				class="text-muted-foreground hover:text-foreground flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors hover:bg-[var(--surface-hover)]"
+				class="rt-toolbar-button h-8 w-8 cursor-pointer"
 				onclick={() => (diagnosticsOpen = true)}
+				title="Diagnostics & local storage"
+				aria-label="Diagnostics and local storage"
 			>
-				<ShieldCheck class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-				<span>Local storage & diagnostics</span>
+				<ShieldCheck class="h-4 w-4" aria-hidden="true" />
 			</button>
-		</footer>
-	</aside>
-
-	<main
-		id="main-content"
-		tabindex="-1"
-		class="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--background)]"
-	>
-		<header
-			class="flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-[var(--surface-raised)] px-6"
-		>
-			<div class="flex min-w-0 items-baseline gap-2.5">
-				<h1 class="text-[16px] font-bold tracking-[-0.02em]">Connections</h1>
-				<span class="text-muted-foreground font-mono text-[12px] tabular-nums">
-					{filteredProfiles.length}
-					{filteredProfiles.length === 1 ? 'profile' : 'profiles'}
-				</span>
-			</div>
-
-			<div class="flex items-center gap-2.5">
-				<div class="relative w-[290px]">
-					<Search
-						class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2"
-						aria-hidden="true"
-					/>
-					<input
-						type="search"
-						aria-label="Filter connection profiles"
-						class="rt-input h-9 w-full pr-3 pl-9 text-[12px]"
-						placeholder="Filter by name, host, SSH, or database"
-						bind:value={searchQuery}
-					/>
-				</div>
-				<button
-					type="button"
-					class="rt-primary-button inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3.5 text-[12px] font-semibold"
-					onclick={openNewProfile}
-				>
-					<Plus class="h-4 w-4" aria-hidden="true" />
-					New connection
-				</button>
-			</div>
-		</header>
-
-		{#if message}
-			<div
-				role="status"
-				aria-live="polite"
-				class="flex shrink-0 items-center gap-2 border-b px-6 py-2.5 text-[12px] font-medium {messageLevel ===
-				'error'
-					? 'border-danger-border bg-danger-soft text-danger-foreground'
-					: messageLevel === 'success'
-						? 'border-success-border bg-success-soft text-success-foreground'
-						: 'text-muted-foreground bg-[var(--surface-sunken)]'}"
+			<button
+				type="button"
+				class="rt-toolbar-button h-8 w-8 cursor-pointer"
+				onclick={cycleTheme}
+				title={`Theme: ${theme}`}
+				aria-label={`Switch theme (current: ${theme})`}
 			>
+				{#if theme === 'light'}
+					<Sun class="h-4 w-4" aria-hidden="true" />
+				{:else if theme === 'dark'}
+					<Moon class="h-4 w-4" aria-hidden="true" />
+				{:else}
+					<Monitor class="h-4 w-4" aria-hidden="true" />
+				{/if}
+			</button>
+			<button
+				type="button"
+				class="rt-primary-button ml-1 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold"
+				onclick={openNewProfile}
+			>
+				<Plus class="h-3.5 w-3.5" aria-hidden="true" />
+				New connection
+			</button>
+		</div>
+	</header>
+
+	{#if message}
+		<div
+			role="status"
+			aria-live="polite"
+			class="flex shrink-0 items-center justify-center border-b px-5 py-2 text-[12px] font-medium {messageLevel ===
+			'error'
+				? 'border-danger-border bg-danger-soft text-danger-foreground'
+				: messageLevel === 'success'
+					? 'border-success-border bg-success-soft text-success-foreground'
+					: 'text-muted-foreground bg-[var(--surface-sunken)]'}"
+		>
+			<div class="flex w-full max-w-[780px] items-center gap-2">
 				{#if connectingId}
 					<Loader2 class="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
 				{:else if messageLevel === 'error'}
@@ -467,35 +362,113 @@
 					</span>
 				{/if}
 			</div>
-		{/if}
+		</div>
+	{/if}
 
-		<div class="min-h-0 flex-1 overflow-auto p-6">
+	<main id="main-content" tabindex="-1" class="min-h-0 flex-1 overflow-y-auto px-6 py-8">
+		<div class="mx-auto flex w-full max-w-[780px] flex-col">
+			{#if profiles.length > 0}
+				<div class="flex flex-col gap-3">
+					<div class="flex items-end justify-between gap-4">
+						<div>
+							<h1 class="text-[18px] font-bold tracking-[-0.02em]">Connections</h1>
+							<p class="text-muted-foreground mt-0.5 text-[12px]">
+								Double-click a profile to open its workspace, or press New connection to add one.
+							</p>
+						</div>
+						<span class="text-muted-foreground font-mono text-[12px] tabular-nums">
+							{filteredProfiles.length}
+							{filteredProfiles.length === 1 ? 'profile' : 'profiles'}
+						</span>
+					</div>
+
+					<div class="flex flex-wrap items-center gap-2">
+						<div class="relative min-w-[240px] flex-1">
+							<Search
+								class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2"
+								aria-hidden="true"
+							/>
+							<input
+								type="search"
+								aria-label="Filter connection profiles"
+								class="rt-input h-9 w-full pr-3 pl-9 text-[12px]"
+								placeholder="Search by name, host, database, engine, or SSH…"
+								bind:value={searchQuery}
+							/>
+						</div>
+
+						{#if activeEnvironments.length > 1}
+							<div
+								class="flex items-center gap-1 rounded-lg border bg-[var(--surface-sunken)] p-1"
+								role="group"
+								aria-label="Filter by environment"
+							>
+								<button
+									type="button"
+									class="h-7 cursor-pointer rounded-md px-2.5 text-[11px] font-medium transition-colors {environmentFilter ===
+									'all'
+										? 'text-foreground bg-[var(--surface-raised)] font-semibold'
+										: 'text-muted-foreground hover:text-foreground'}"
+									onclick={() => (environmentFilter = 'all')}
+									aria-pressed={environmentFilter === 'all'}
+								>
+									All
+								</button>
+								{#each activeEnvironments as env (env.value)}
+									<button
+										type="button"
+										class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11px] font-medium transition-colors {environmentFilter ===
+										env.value
+											? 'text-foreground bg-[var(--surface-raised)] font-semibold'
+											: 'text-muted-foreground hover:text-foreground'}"
+										onclick={() => (environmentFilter = env.value)}
+										aria-pressed={environmentFilter === env.value}
+									>
+										<span class="h-1.5 w-1.5 rounded-full {env.dotClass}" aria-hidden="true"></span>
+										{env.label}
+									</button>
+								{/each}
+							</div>
+						{/if}
+					</div>
+				</div>
+			{/if}
+
 			{#if loadingProfiles}
-				<div
-					class="text-muted-foreground flex h-full items-center justify-center gap-2 text-[13px]"
-				>
+				<div class="text-muted-foreground flex h-64 items-center justify-center gap-2 text-[13px]">
 					<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
-					Loading saved connection profiles
+					Loading saved connections…
 				</div>
 			{:else if filteredProfiles.length === 0}
-				<div class="flex h-full min-h-64 items-center justify-center">
-					<div class="max-w-sm rounded-lg border bg-[var(--surface-raised)] p-6 text-center">
-						<Database class="text-muted-foreground mx-auto h-6 w-6" aria-hidden="true" />
-						<h2 class="text-foreground mt-3 text-[14px] font-bold">
+				<div class="flex min-h-[calc(100vh-140px)] items-center justify-center">
+					<div
+						class="w-full max-w-[460px] rounded-xl border bg-[var(--surface-raised)] p-7 text-center"
+					>
+						<div class="flex items-center justify-center gap-2.5">
+							{#each DATABASE_PROVIDERS as provider (provider.id)}
+								<DatabaseIcon
+									driver={provider.id}
+									framed
+									frameClass="h-9 w-9 rounded-lg"
+									class="h-5 w-5"
+								/>
+							{/each}
+						</div>
+						<h1 class="text-foreground mt-5 text-[16px] font-bold tracking-[-0.015em]">
 							{searchQuery || environmentFilter !== 'all'
-								? 'No matching connection profiles'
-								: 'No saved connections yet'}
-						</h2>
+								? 'No matching connections'
+								: 'Connect your first database'}
+						</h1>
 						<p class="text-muted-foreground mt-1.5 text-[12px] leading-relaxed">
 							{searchQuery || environmentFilter !== 'all'
-								? 'Clear the filter or switch environments to view other saved profiles.'
-								: 'Create a database profile with direct TCP, TLS, or SSH tunnel forwarding.'}
+								? 'Clear the search or environment filter to see all saved profiles.'
+								: 'Supports PostgreSQL, MySQL, SQLite, Oracle, SQL Server, and Redis with native SSH tunnels and TLS.'}
 						</p>
-						<div class="mt-4 flex items-center justify-center gap-2">
+						<div class="mt-5 flex items-center justify-center gap-2">
 							{#if searchQuery || environmentFilter !== 'all'}
 								<button
 									type="button"
-									class="rt-toolbar-button border-border h-9 px-3 text-[12px] font-semibold"
+									class="rt-toolbar-button border-border h-9 cursor-pointer px-3 text-[12px] font-semibold"
 									onclick={() => {
 										searchQuery = '';
 										environmentFilter = 'all';
@@ -506,7 +479,7 @@
 							{/if}
 							<button
 								type="button"
-								class="rt-primary-button inline-flex h-9 items-center gap-1.5 rounded-md px-3.5 text-[12px] font-semibold"
+								class="rt-primary-button inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-4 text-[12px] font-semibold"
 								onclick={openNewProfile}
 							>
 								<Plus class="h-3.5 w-3.5" aria-hidden="true" />
@@ -516,93 +489,99 @@
 					</div>
 				</div>
 			{:else}
-				<div class="mx-auto max-w-[920px] space-y-2">
+				<div class="mt-5 space-y-2">
 					{#each filteredProfiles as profile (profile.id)}
 						{@const environment = connectionEnvironmentOption(profile.config.environment)}
+						{@const connected = isConnected(profile)}
 						<article
-							class="group flex items-center gap-3.5 rounded-md border bg-[var(--surface-raised)] px-4 py-3.5 transition-colors hover:border-[var(--input)] hover:bg-[var(--surface-hover)]"
+							class="group flex items-center gap-3.5 rounded-xl border bg-[var(--surface-raised)] px-4 py-3 transition-colors hover:border-[var(--input)] hover:bg-[var(--surface-hover)]"
+							ondblclick={() => {
+								if (connectingId === null) void connectProfile(profile);
+							}}
 						>
-							<DatabaseIcon
-								driver={profile.config.driver || CONNECTION_DEFAULTS.provider}
-								framed
-								frameClass="h-9 w-9 rounded-md"
-								class="h-5 w-5"
-							/>
+							<div class="relative shrink-0">
+								<DatabaseIcon
+									driver={profile.config.driver || CONNECTION_DEFAULTS.provider}
+									framed
+									frameClass="h-10 w-10 rounded-lg"
+									class="h-5 w-5"
+								/>
+								{#if connected}
+									<span
+										class="bg-success ring-background absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2"
+										title="Connected"
+									></span>
+								{/if}
+							</div>
+
 							<div class="min-w-0 flex-1">
-								<div class="flex flex-wrap items-center gap-2">
-									<h2 class="truncate text-[14px] font-bold tracking-[-0.01em]">
+								<div class="flex flex-wrap items-center gap-1.5">
+									<h2 class="truncate text-[13.5px] font-semibold tracking-[-0.01em]">
 										{profile.config.name || 'Unnamed profile'}
 									</h2>
-									{#if isConnected(profile)}
+									{#if environment.value !== 'unclassified'}
 										<span
-											class="border-success-border bg-success-soft text-success-foreground inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-semibold"
+											class="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] leading-none font-semibold {environment.toneClass}"
+											title={environment.description}
 										>
-											<span class="bg-success h-1.5 w-1.5 rounded-full" aria-hidden="true"></span>
-											Connected
+											<span
+												class="h-1.5 w-1.5 rounded-full {environment.dotClass}"
+												aria-hidden="true"
+											></span>
+											{environment.label}
 										</span>
 									{/if}
-									<span
-										class="bg-muted text-muted-foreground rounded px-2 py-0.5 text-[11px] font-semibold"
-									>
-										{providerName(profile)}
-									</span>
 									{#if profile.config.sshEnabled}
 										<span
-											class="border-info-border bg-info-soft text-info-foreground inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-semibold"
-											title="Routed through SSH tunnel {profile.config.sshHost || ''}:{profile
-												.config.sshPort || CONNECTION_DEFAULTS.sshPort}"
+											class="border-info-border bg-info-soft text-info-foreground inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] leading-none font-semibold"
+											title="SSH tunnel {profile.config.sshHost || ''}:{profile.config.sshPort ||
+												CONNECTION_DEFAULTS.sshPort}"
 										>
-											<Network class="h-3 w-3" aria-hidden="true" />
+											<Network class="h-2.5 w-2.5" aria-hidden="true" />
 											SSH
 										</span>
 									{/if}
 									{#if profile.config.accessMode === 'read-only'}
 										<span
-											class="text-muted-foreground inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium"
+											class="text-muted-foreground inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] leading-none font-medium"
 										>
-											<Lock class="h-3 w-3" aria-hidden="true" />
+											<Lock class="h-2.5 w-2.5" aria-hidden="true" />
 											Read only
 										</span>
 									{/if}
-									<span
-										class="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-semibold {environment.toneClass}"
-										title={environment.description}
-									>
-										<span class="h-1.5 w-1.5 rounded-full {environment.dotClass}" aria-hidden="true"
-										></span>
-										{environment.label}
-									</span>
 								</div>
-								<p class="text-foreground/85 mt-1.5 truncate font-mono text-[12px]">
-									{profileEndpoint(profile)}
-								</p>
-								<p class="text-muted-foreground mt-0.5 truncate text-[11px]">
-									{profileSecurity(profile)}
+								<p class="text-muted-foreground mt-1 truncate font-mono text-[11.5px]">
+									<span>{providerName(profile)}</span>
+									<span class="mx-1.5 opacity-45">·</span>
+									<span>{profileEndpoint(profile)}</span>
 								</p>
 							</div>
 
-							<div class="flex shrink-0 items-center gap-2">
+							<div class="flex shrink-0 items-center gap-1.5">
 								<button
 									type="button"
-									class="rt-toolbar-button border-border h-9 gap-1.5 px-3 text-[12px] font-medium"
+									class="rt-toolbar-button h-8 w-8 cursor-pointer opacity-70 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
 									onclick={() => editProfile(profile)}
 									disabled={connectingId !== null}
 									title="Edit profile"
 									aria-label="Edit {profile.config.name || profile.config.db}"
 								>
 									<Pencil class="h-3.5 w-3.5" aria-hidden="true" />
-									Edit
 								</button>
 								<button
 									type="button"
-									class="h-9 min-w-[92px] gap-1.5 rounded-md px-3.5 text-[12px] font-semibold {connectingId ===
+									class="h-8 min-w-[88px] cursor-pointer gap-1.5 rounded-md px-3 text-[12px] font-semibold {connectingId ===
 									profile.id
 										? 'border-danger-border bg-danger-soft text-danger-foreground inline-flex items-center justify-center border'
-										: 'rt-primary-button inline-flex items-center justify-center'}"
+										: connected
+											? 'rt-toolbar-button border-border inline-flex items-center justify-center'
+											: 'rt-primary-button inline-flex items-center justify-center'}"
 									onclick={() =>
 										connectingId === profile.id
 											? cancelProfileConnection()
-											: connectProfile(profile)}
+											: connected
+												? goto('/workspace')
+												: connectProfile(profile)}
 									disabled={(connectingId !== null && connectingId !== profile.id) ||
 										cancellingConnection}
 								>
@@ -614,6 +593,8 @@
 											<X class="h-3.5 w-3.5" aria-hidden="true" />
 											Cancel · {connectionElapsedSeconds}s
 										{/if}
+									{:else if connected}
+										Open
 									{:else}
 										Connect
 									{/if}
