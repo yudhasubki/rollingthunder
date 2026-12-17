@@ -12,6 +12,7 @@
 	import ImportDataDialog from '$lib/components/database/ImportDataDialog.svelte';
 	import { createTabs, melt } from '@melt-ui/svelte';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
+	import { getSchemaInfo, getSchemas } from '$lib/stores/schema.svelte';
 	import {
 		hasChanges,
 		discardStagedChanges,
@@ -109,6 +110,18 @@
 	// Guard: redirect to login if no connections (after checking)
 	let hasCheckedConnections = $state(false);
 	let connectionManagerOpen = $state(false);
+	const paletteTables = $derived.by(() => {
+		if (!activeConnectionId) return [];
+		const info = getSchemaInfo(activeConnectionId);
+		const entries: { schema: string; name: string }[] = [];
+		for (const [schema, detail] of Object.entries(info)) {
+			for (const name of detail.tables || []) {
+				entries.push({ schema, name });
+			}
+		}
+		return entries;
+	});
+
 	let commandPaletteOpen = $state(false);
 	let diagnosticsOpen = $state(false);
 	let databaseToolsOpen = $state(false);
@@ -252,6 +265,12 @@
 
 		// Keyboard shortcuts
 		function handleKeydown(e: KeyboardEvent) {
+			if (matchesShortcut(e, shortcutStore.get('commandPalette'))) {
+				e.preventDefault();
+				e.stopPropagation();
+				commandPaletteOpen = !commandPaletteOpen;
+				return;
+			}
 			if (commandPaletteOpen) return;
 			for (const command of commandDefinitions) {
 				if (!matchesShortcut(e, shortcutStore.get(command.id))) continue;
@@ -286,14 +305,14 @@
 			}
 		}
 
-		document.addEventListener('keydown', handleKeydown);
+		document.addEventListener('keydown', handleKeydown, { capture: true });
 		window.addEventListener('open-connection-manager', handleOpenConnectionManager);
 		window.addEventListener('open-import-data', handleOpenImportData);
 		window.addEventListener('open-diagnostics', handleOpenDiagnostics);
 		window.addEventListener('open-database-tools', handleOpenDatabaseTools);
 
 		return () => {
-			document.removeEventListener('keydown', handleKeydown);
+			document.removeEventListener('keydown', handleKeydown, { capture: true });
 			window.removeEventListener('open-connection-manager', handleOpenConnectionManager);
 			window.removeEventListener('open-import-data', handleOpenImportData);
 			window.removeEventListener('open-diagnostics', handleOpenDiagnostics);
@@ -336,6 +355,18 @@
 				break;
 			case 'importData':
 				if (activeConnectionId) importDialogOpen = true;
+				break;
+			case 'databaseTools':
+				if (activeConnectionId) databaseToolsOpen = true;
+				break;
+			case 'schemaDiagram':
+				if (activeConnectionId) {
+					const targetSchema = activeTab?.schema || getSchemas(activeConnectionId)[0] || 'public';
+					tabsStore.newSchemaDiagramTab(activeConnectionId, targetSchema);
+				}
+				break;
+			case 'checkUpdates':
+				window.dispatchEvent(new CustomEvent('check-for-updates'));
 				break;
 			case 'nextTab':
 				cycleTab(1);
@@ -581,8 +612,10 @@
 		open={commandPaletteOpen}
 		hasConnection={Boolean(activeConnectionId)}
 		activeTabKind={activeTab?.kind}
+		tables={paletteTables}
 		onClose={() => (commandPaletteOpen = false)}
 		onExecute={executeWorkspaceCommand}
+		onSelectTable={handleTableClick}
 	/>
 	<DiagnosticsDialog open={diagnosticsOpen} onClose={() => (diagnosticsOpen = false)} />
 	<DatabaseToolsDialog open={databaseToolsOpen} onClose={() => (databaseToolsOpen = false)} />

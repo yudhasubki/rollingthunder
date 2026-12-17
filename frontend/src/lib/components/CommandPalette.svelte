@@ -1,17 +1,31 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import {
+		Activity,
+		AlignLeft,
+		ArchiveRestore,
 		ArrowLeft,
+		ArrowRight,
+		Bookmark,
 		Command,
 		CornerDownLeft,
 		Keyboard,
+		Network,
+		PanelBottom,
+		Play,
+		Plug,
+		RefreshCw,
 		RotateCcw,
 		Search,
 		Settings2,
+		Table2,
+		TerminalSquare,
+		Upload,
 		X
 	} from 'lucide-svelte';
 	import {
 		commandDefinitions,
+		formatShortcutForDisplay,
 		shortcutFromKeyboardEvent,
 		type CommandDefinition,
 		type CommandID
@@ -19,15 +33,34 @@
 	import { shortcutStore } from '$lib/stores/shortcuts.svelte';
 	import { focusTrap } from '$lib/actions/focusTrap';
 
+	interface TableEntry {
+		schema: string;
+		name: string;
+	}
+
 	interface Props {
 		open: boolean;
 		hasConnection: boolean;
 		activeTabKind?: string;
+		tables?: TableEntry[];
 		onClose: () => void;
 		onExecute: (command: CommandID) => void;
+		onSelectTable?: (schema: string, table: string) => void;
 	}
 
-	let { open, hasConnection, activeTabKind, onClose, onExecute }: Props = $props();
+	type PaletteItem =
+		| { kind: 'command'; key: string; command: CommandDefinition }
+		| { kind: 'table'; key: string; schema: string; name: string };
+
+	let {
+		open,
+		hasConnection,
+		activeTabKind,
+		tables = [],
+		onClose,
+		onExecute,
+		onSelectTable
+	}: Props = $props();
 	let searchInput = $state<HTMLInputElement | null>(null);
 	let query = $state('');
 	let selectedIndex = $state(0);
@@ -38,7 +71,12 @@
 
 	const availableCommands = $derived(
 		commandDefinitions.filter((command) => {
-			if (!hasConnection && command.id !== 'manageConnections' && command.id !== 'commandPalette') {
+			if (
+				!hasConnection &&
+				command.id !== 'manageConnections' &&
+				command.id !== 'commandPalette' &&
+				command.id !== 'checkUpdates'
+			) {
 				return false;
 			}
 			if (command.queryOnly && activeTabKind !== 'query') return false;
@@ -49,6 +87,35 @@
 			);
 		})
 	);
+
+	const matchingTables = $derived.by(() => {
+		if (!hasConnection || !onSelectTable || tables.length === 0) return [];
+		const needle = query.trim().toLowerCase();
+		const filtered = needle
+			? tables.filter((entry) =>
+					`${entry.schema}.${entry.name} ${entry.name}`.toLowerCase().includes(needle)
+				)
+			: tables.slice(0, 8);
+		return filtered.slice(0, 12);
+	});
+
+	const paletteItems = $derived<PaletteItem[]>([
+		...availableCommands.map(
+			(command): PaletteItem => ({
+				kind: 'command',
+				key: `cmd:${command.id}`,
+				command
+			})
+		),
+		...matchingTables.map(
+			(entry): PaletteItem => ({
+				kind: 'table',
+				key: `table:${entry.schema}.${entry.name}`,
+				schema: entry.schema,
+				name: entry.name
+			})
+		)
+	]);
 
 	$effect(() => {
 		if (open && !wasOpen) {
@@ -64,8 +131,12 @@
 		}
 	});
 
-	function execute(command: CommandDefinition): void {
-		onExecute(command.id);
+	function executeItem(item: PaletteItem): void {
+		if (item.kind === 'command') {
+			onExecute(item.command.id);
+		} else {
+			onSelectTable?.(item.schema, item.name);
+		}
 		onClose();
 	}
 
@@ -81,13 +152,13 @@
 		if (shortcutsOpen) return;
 		if (event.key === 'ArrowDown') {
 			event.preventDefault();
-			selectedIndex = Math.min(selectedIndex + 1, Math.max(availableCommands.length - 1, 0));
+			selectedIndex = Math.min(selectedIndex + 1, Math.max(paletteItems.length - 1, 0));
 		} else if (event.key === 'ArrowUp') {
 			event.preventDefault();
 			selectedIndex = Math.max(selectedIndex - 1, 0);
-		} else if (event.key === 'Enter' && availableCommands[selectedIndex]) {
+		} else if (event.key === 'Enter' && paletteItems[selectedIndex]) {
 			event.preventDefault();
-			execute(availableCommands[selectedIndex]);
+			executeItem(paletteItems[selectedIndex]);
 		}
 	}
 
@@ -105,12 +176,12 @@
 			(candidate) => candidate.id !== command && shortcutStore.get(candidate.id) === shortcut
 		);
 		if (collision) {
-			shortcutMessage = `${shortcut} is already assigned to ${collision.label}.`;
+			shortcutMessage = `${formatShortcutForDisplay(shortcut)} is already assigned to ${collision.label}.`;
 			return;
 		}
 		shortcutStore.set(command, shortcut);
 		captureCommand = null;
-		shortcutMessage = `${shortcut} saved.`;
+		shortcutMessage = `${formatShortcutForDisplay(shortcut)} saved.`;
 	}
 
 	function openShortcutSettings(): void {
@@ -123,6 +194,39 @@
 		shortcutStore.reset();
 		captureCommand = null;
 		shortcutMessage = 'Default shortcuts restored.';
+	}
+
+	function commandIcon(id: CommandID) {
+		switch (id) {
+			case 'newQuery':
+				return TerminalSquare;
+			case 'runQuery':
+				return Play;
+			case 'formatQuery':
+				return AlignLeft;
+			case 'explainQuery':
+				return Activity;
+			case 'saveQuery':
+				return Bookmark;
+			case 'importData':
+				return Upload;
+			case 'databaseTools':
+				return ArchiveRestore;
+			case 'schemaDiagram':
+				return Network;
+			case 'checkUpdates':
+				return RefreshCw;
+			case 'nextTab':
+				return ArrowRight;
+			case 'previousTab':
+				return ArrowLeft;
+			case 'toggleConsole':
+				return PanelBottom;
+			case 'manageConnections':
+				return Plug;
+			default:
+				return Command;
+		}
 	}
 </script>
 
@@ -168,14 +272,16 @@
 						Reset
 					</button>
 				{:else}
-					<Command class="text-primary h-4 w-4 shrink-0" />
+					<Search class="text-primary h-4 w-4 shrink-0" />
 					<label class="min-w-0 flex-1">
 						<span id="command-palette-title" class="sr-only">Command palette</span>
 						<input
 							bind:this={searchInput}
 							type="search"
 							class="h-12 w-full border-0 bg-transparent text-[13px] outline-none"
-							placeholder="Search commands…"
+							placeholder={hasConnection
+								? 'Search commands or jump to a table…'
+								: 'Search commands…'}
 							bind:value={query}
 							oninput={() => (selectedIndex = 0)}
 							autocomplete="off"
@@ -222,7 +328,9 @@
 								}}
 								onkeydown={(event) => captureShortcut(event, command.id)}
 							>
-								{captureCommand === command.id ? 'Press shortcut…' : shortcutStore.get(command.id)}
+								{captureCommand === command.id
+									? 'Press shortcut…'
+									: formatShortcutForDisplay(shortcutStore.get(command.id))}
 							</button>
 						</div>
 					{/each}
@@ -235,44 +343,87 @@
 				</footer>
 			{:else}
 				<div class="min-h-0 flex-1 overflow-y-auto p-2" role="listbox" aria-label="Commands">
-					{#if availableCommands.length === 0}
+					{#if paletteItems.length === 0}
 						<div class="text-muted-foreground flex flex-col items-center py-12 text-[12px]">
 							<Search class="mb-2 h-5 w-5 opacity-50" />
-							No matching command
+							No matching command or table
 						</div>
 					{:else}
-						{#each availableCommands as command, index (command.id)}
-							<button
-								type="button"
-								class="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left {selectedIndex ===
-								index
-									? 'bg-[var(--surface-hover)]'
-									: ''}"
-								role="option"
-								aria-selected={selectedIndex === index}
-								onmouseenter={() => (selectedIndex = index)}
-								onclick={() => execute(command)}
-							>
-								<Command class="text-muted-foreground h-4 w-4 shrink-0" />
-								<span class="min-w-0 flex-1">
-									<span class="block truncate text-[12px] font-semibold">{command.label}</span>
-									<span class="text-muted-foreground block truncate text-[11px]">
-										{command.description}
-									</span>
-								</span>
-								<kbd
-									class="border-border bg-muted text-muted-foreground rounded border px-2 py-0.5 font-mono text-[11px]"
+						{#each paletteItems as item, index (item.key)}
+							{#if item.kind === 'table' && index === availableCommands.length}
+								<div
+									class="text-muted-foreground mt-1 border-t px-3 pt-2.5 pb-1 text-[11px] font-semibold"
 								>
-									{shortcutStore.get(command.id)}
-								</kbd>
-							</button>
+									Tables
+								</div>
+							{/if}
+							{#if item.kind === 'command'}
+								{@const Icon = commandIcon(item.command.id)}
+								<button
+									type="button"
+									class="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left {selectedIndex ===
+									index
+										? 'bg-[var(--surface-hover)]'
+										: ''}"
+									role="option"
+									aria-selected={selectedIndex === index}
+									onmouseenter={() => (selectedIndex = index)}
+									onclick={() => executeItem(item)}
+								>
+									<Icon class="text-muted-foreground h-4 w-4 shrink-0" />
+									<span class="min-w-0 flex-1">
+										<span class="block truncate text-[12px] font-semibold"
+											>{item.command.label}</span
+										>
+										<span class="text-muted-foreground block truncate text-[11px]">
+											{item.command.description}
+										</span>
+									</span>
+									<kbd
+										class="border-border bg-muted text-muted-foreground rounded border px-2 py-0.5 font-mono text-[11px]"
+									>
+										{formatShortcutForDisplay(shortcutStore.get(item.command.id))}
+									</kbd>
+								</button>
+							{:else}
+								<button
+									type="button"
+									class="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left {selectedIndex ===
+									index
+										? 'bg-[var(--surface-hover)]'
+										: ''}"
+									role="option"
+									aria-selected={selectedIndex === index}
+									onmouseenter={() => (selectedIndex = index)}
+									onclick={() => executeItem(item)}
+								>
+									<Table2 class="text-primary h-4 w-4 shrink-0" />
+									<span class="min-w-0 flex-1">
+										<span class="block truncate font-mono text-[12px] font-semibold"
+											>{item.name}</span
+										>
+										<span class="text-muted-foreground block truncate font-mono text-[11px]">
+											{item.schema}.{item.name}
+										</span>
+									</span>
+									<span
+										class="border-border bg-muted text-muted-foreground rounded border px-2 py-0.5 text-[10px] font-medium"
+									>
+										Table
+									</span>
+								</button>
+							{/if}
 						{/each}
 					{/if}
 				</div>
 				<footer
 					class="text-muted-foreground flex h-9 shrink-0 items-center justify-between border-t px-4 text-[11px]"
 				>
-					<span class="tabular-nums">{availableCommands.length} available commands</span>
+					<span class="tabular-nums">
+						{availableCommands.length} commands{#if matchingTables.length > 0}
+							· {matchingTables.length} tables
+						{/if}
+					</span>
 					<span class="flex items-center gap-1">
 						<CornerDownLeft class="h-3.5 w-3.5" />
 						run

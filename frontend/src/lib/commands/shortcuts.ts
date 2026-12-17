@@ -8,6 +8,9 @@ export type CommandID =
 	| 'explainQuery'
 	| 'saveQuery'
 	| 'importData'
+	| 'databaseTools'
+	| 'schemaDiagram'
+	| 'checkUpdates'
 	| 'nextTab'
 	| 'previousTab'
 	| 'toggleConsole'
@@ -73,6 +76,24 @@ export const commandDefinitions: CommandDefinition[] = [
 		group: 'Workspace'
 	},
 	{
+		id: 'databaseTools',
+		label: 'Open database tools',
+		description: 'Schema sync, data diff, backup, security, and activity',
+		group: 'Workspace'
+	},
+	{
+		id: 'schemaDiagram',
+		label: 'Open schema diagram',
+		description: 'Inspect tables and foreign-key relationships',
+		group: 'Workspace'
+	},
+	{
+		id: 'checkUpdates',
+		label: 'Check for updates',
+		description: 'Check GitHub Releases for a newer version',
+		group: 'Workspace'
+	},
+	{
 		id: 'nextTab',
 		label: 'Next tab',
 		description: 'Activate the tab to the right',
@@ -106,6 +127,9 @@ export const defaultShortcuts: ShortcutMap = {
 	explainQuery: 'Mod+Shift+E',
 	saveQuery: 'Mod+Shift+S',
 	importData: 'Mod+Shift+I',
+	databaseTools: 'Mod+Shift+T',
+	schemaDiagram: 'Mod+Shift+D',
+	checkUpdates: 'Mod+Shift+U',
 	nextTab: 'Mod+Alt+ArrowRight',
 	previousTab: 'Mod+Alt+ArrowLeft',
 	toggleConsole: 'Mod+J',
@@ -146,6 +170,44 @@ export function matchesShortcut(
 	shortcut: string
 ): boolean {
 	return shortcutFromKeyboardEvent(event) === normalizeShortcut(shortcut);
+}
+
+export function isMacPlatform(): boolean {
+	if (typeof navigator === 'undefined') return false;
+	return /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+}
+
+export function formatShortcutForDisplay(shortcut: string, mac = isMacPlatform()): string {
+	const normalized = normalizeShortcut(shortcut);
+	if (!normalized) return '';
+	const parts = normalized.split('+');
+	const mapped = parts.map((part) => {
+		switch (part) {
+			case 'Mod':
+				return mac ? '⌘' : 'Ctrl';
+			case 'Meta':
+				return mac ? '⌘' : 'Meta';
+			case 'Ctrl':
+				return mac ? '⌃' : 'Ctrl';
+			case 'Alt':
+				return mac ? '⌥' : 'Alt';
+			case 'Shift':
+				return mac ? '⇧' : 'Shift';
+			case 'Enter':
+				return mac ? '↵' : 'Enter';
+			case 'ArrowRight':
+				return '→';
+			case 'ArrowLeft':
+				return '←';
+			case 'ArrowUp':
+				return '↑';
+			case 'ArrowDown':
+				return '↓';
+			default:
+				return part;
+		}
+	});
+	return mac ? mapped.join('') : mapped.join('+');
 }
 
 export function parseShortcuts(raw: string | null): ShortcutMap {

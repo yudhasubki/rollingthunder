@@ -7,6 +7,7 @@ import { parseSavedQueries, upsertSavedQuery } from '../src/lib/query/snippets.t
 import { formatSql, lintSql } from '../src/lib/sql/tooling.ts';
 import { getSqlIdentifierAtOffset, resolveSqlObjectTarget } from '../src/lib/sql/navigation.ts';
 import {
+	formatShortcutForDisplay,
 	matchesShortcut,
 	normalizeShortcut,
 	parseShortcuts,
@@ -136,4 +137,12 @@ test('surfaces SQL tooling behavior and object targets in the workspace', async 
 	assert.match(toolingSettings, /Runs only when you choose Format/);
 	assert.match(toolingSettings, /Runs automatically while you type/);
 	assert.match(toolingSettings, /issues\.slice\(0,\s*5\)/);
+});
+
+test('formats cross-platform shortcut labels cleanly for Linux/Windows and macOS', () => {
+	assert.equal(formatShortcutForDisplay('Mod+K', false), 'Ctrl+K');
+	assert.equal(formatShortcutForDisplay('Mod+Alt+ArrowRight', false), 'Ctrl+Alt+→');
+	assert.equal(formatShortcutForDisplay('Mod+K', true), '⌘K');
+	assert.equal(formatShortcutForDisplay('Mod+Shift+E', true), '⌘⇧E');
+	assert.equal(formatShortcutForDisplay('Mod+Enter', true), '⌘↵');
 });
