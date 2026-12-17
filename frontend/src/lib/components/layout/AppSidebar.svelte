@@ -30,12 +30,15 @@
 		Braces,
 		Copy,
 		FileCode2,
+		Folder,
+		Globe,
 		KeyRound,
 		Layers3,
 		ListOrdered,
 		ListTree,
 		PanelsTopLeft,
 		Puzzle,
+		Terminal,
 		Zap,
 		Import
 	} from 'lucide-svelte';
@@ -62,6 +65,7 @@
 		databaseObjectQualifiedName,
 		groupDatabaseObjects
 	} from '$lib/database/objects';
+	import { getEngineUIProfile } from '$lib/database/engineProfile';
 	import { createServiceError } from '$lib/errors/service';
 	import ObjectChangeDialog from '$lib/components/database/ObjectChangeDialog.svelte';
 	import type { StructuralChangeIntent } from '$lib/database/changeTemplates';
@@ -116,6 +120,7 @@
 		positioning: { placement: 'bottom-end' }
 	});
 
+	const engineProfile = $derived(getEngineUIProfile(capabilities?.engine));
 	const objectGroups = $derived(groupDatabaseObjects(objects, searchQuery));
 	const visibleObjectCount = $derived(countGroupedObjects(objectGroups));
 
@@ -526,13 +531,17 @@
 			type="button"
 			use:melt={$schemaTrigger}
 			class="flex h-7 min-w-0 flex-1 cursor-pointer items-center justify-between gap-1.5 rounded-md px-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
-			title="Switch schema"
-			aria-label="Switch schema"
+			title={engineProfile.namespaceSwitchTitle}
+			aria-label={engineProfile.namespaceSwitchTitle}
 		>
 			<span class="flex min-w-0 items-center gap-1.5">
-				<Database class="text-primary h-3.5 w-3.5 shrink-0" />
+				{#if engineProfile.kind === 'dynamodb'}
+					<Globe class="text-primary h-3.5 w-3.5 shrink-0" />
+				{:else}
+					<Database class="text-primary h-3.5 w-3.5 shrink-0" />
+				{/if}
 				<span class="truncate font-mono text-[12px] font-semibold"
-					>{selectedSchema || 'Select schema'}</span
+					>{selectedSchema || `Select ${engineProfile.namespaceLabel.toLowerCase()}`}</span
 				>
 			</span>
 			<ChevronDown class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
@@ -543,13 +552,15 @@
 				type="button"
 				class="fixed inset-0 z-40 cursor-default"
 				onclick={() => schemaOpenStore.set(false)}
-				aria-label="Close schema selector"
+				aria-label="Close selector"
 			></button>
 			<div
 				class="rt-popover text-popover-foreground absolute top-10 right-2 left-2 z-50 max-h-56 overflow-auto rounded-lg p-1.5"
 				transition:fly={{ duration: 100, y: -4 }}
 			>
-				<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Schemas</div>
+				<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">
+					{engineProfile.namespacePlural}
+				</div>
 				{#each schemas as schema (schema)}
 					<button
 						type="button"
@@ -559,12 +570,18 @@
 							: ''}"
 						onclick={() => selectSchema(schema)}
 					>
-						<Database class="h-3.5 w-3.5" />
+						{#if engineProfile.kind === 'dynamodb'}
+							<Globe class="h-3.5 w-3.5" />
+						{:else}
+							<Database class="h-3.5 w-3.5" />
+						{/if}
 						{schema}
 					</button>
 				{/each}
 				{#if schemas.length === 0}
-					<div class="text-muted-foreground px-2 py-2 text-xs">No schemas</div>
+					<div class="text-muted-foreground px-2 py-2 text-xs">
+						No {engineProfile.namespacePlural.toLowerCase()}
+					</div>
 				{/if}
 			</div>
 		{/if}
@@ -575,21 +592,33 @@
 				class="rt-toolbar-button h-7 w-7 cursor-pointer disabled:opacity-50"
 				onclick={refresh}
 				disabled={loading}
-				title="Refresh schemas"
-				aria-label="Refresh schemas"
+				title={`Refresh ${engineProfile.namespacePlural.toLowerCase()}`}
+				aria-label={`Refresh ${engineProfile.namespacePlural.toLowerCase()}`}
 			>
 				<RefreshCw class="h-3.5 w-3.5 {loading ? 'animate-spin' : ''}" />
 			</button>
-			<button
-				type="button"
-				class="rt-toolbar-button h-7 w-7 cursor-pointer disabled:opacity-50"
-				onclick={openSchemaDiagram}
-				disabled={!selectedSchema}
-				title="Open schema diagram"
-				aria-label="Open schema diagram"
-			>
-				<Workflow class="h-3.5 w-3.5" />
-			</button>
+			{#if engineProfile.showSchemaDiagram}
+				<button
+					type="button"
+					class="rt-toolbar-button h-7 w-7 cursor-pointer disabled:opacity-50"
+					onclick={openSchemaDiagram}
+					disabled={!selectedSchema}
+					title="Open schema diagram"
+					aria-label="Open schema diagram"
+				>
+					<Workflow class="h-3.5 w-3.5" />
+				</button>
+			{:else}
+				<button
+					type="button"
+					class="rt-toolbar-button h-7 w-7 cursor-pointer"
+					onclick={newQuery}
+					title={`Open ${engineProfile.consoleLabel}`}
+					aria-label={`Open ${engineProfile.consoleLabel}`}
+				>
+					<Terminal class="h-3.5 w-3.5" />
+				</button>
+			{/if}
 			<button
 				type="button"
 				use:melt={$ddTrigger}
@@ -605,19 +634,27 @@
 	{#if $ddOpen}
 		<div
 			use:melt={$ddMenu}
-			class="rt-popover text-popover-foreground z-50 min-w-40 rounded-lg p-1.5"
+			class="rt-popover text-popover-foreground z-50 min-w-44 rounded-lg p-1.5"
 			transition:fly={{ duration: 130, y: -6 }}
 		>
 			<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Create</div>
-			<button
-				type="button"
-				use:melt={$ddItem}
-				class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-				onclick={openNewTableTab}
-			>
-				<Table2 class="h-3.5 w-3.5" />
-				New table
-			</button>
+			{#if engineProfile.showNewTableAction}
+				<button
+					type="button"
+					use:melt={$ddItem}
+					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+					onclick={openNewTableTab}
+				>
+					{#if engineProfile.kind === 'mongodb'}
+						<Braces class="h-3.5 w-3.5" />
+					{:else if engineProfile.kind === 'dynamodb'}
+						<Layers3 class="h-3.5 w-3.5" />
+					{:else}
+						<Table2 class="h-3.5 w-3.5" />
+					{/if}
+					{engineProfile.newCollectionLabel}
+				</button>
+			{/if}
 			{#if capabilities?.manageViews}
 				<button
 					type="button"
@@ -679,28 +716,36 @@
 				class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
 				onclick={newQuery}
 			>
-				<Code class="h-3.5 w-3.5" />
-				New query
+				{#if engineProfile.isNoSQL}
+					<Terminal class="h-3.5 w-3.5" />
+				{:else}
+					<Code class="h-3.5 w-3.5" />
+				{/if}
+				{engineProfile.consoleActionLabel}
 			</button>
-			<button
-				type="button"
-				use:melt={$ddItem}
-				class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-				onclick={openImportData}
-			>
-				<Import class="h-3.5 w-3.5" />
-				Import CSV / JSON
-			</button>
-			<div class="bg-border my-1 h-px"></div>
-			<button
-				type="button"
-				use:melt={$ddItem}
-				class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-				onclick={openSchemaDiagram}
-			>
-				<Workflow class="h-3.5 w-3.5" />
-				Schema diagram
-			</button>
+			{#if engineProfile.showImportAction}
+				<button
+					type="button"
+					use:melt={$ddItem}
+					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+					onclick={openImportData}
+				>
+					<Import class="h-3.5 w-3.5" />
+					Import CSV / JSON
+				</button>
+			{/if}
+			{#if engineProfile.showSchemaDiagram}
+				<div class="bg-border my-1 h-px"></div>
+				<button
+					type="button"
+					use:melt={$ddItem}
+					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+					onclick={openSchemaDiagram}
+				>
+					<Workflow class="h-3.5 w-3.5" />
+					Schema diagram
+				</button>
+			{/if}
 		</div>
 	{/if}
 
@@ -712,7 +757,7 @@
 			<input
 				type="text"
 				class="rt-input placeholder:text-muted-foreground h-8 w-full pr-9 pl-8 text-xs"
-				placeholder="Filter objects…"
+				placeholder={engineProfile.filterPlaceholder}
 				bind:value={searchQuery}
 			/>
 			<span
@@ -730,19 +775,29 @@
 				<div
 					class="border-primary h-5 w-5 animate-spin rounded-full border-2 border-t-transparent"
 				></div>
-				<span class="text-muted-foreground mt-2 text-[12px]">Loading database objects…</span>
+				<span class="text-muted-foreground mt-2 text-[12px]"
+					>Loading {engineProfile.collectionPlural.toLowerCase()}…</span
+				>
 				<span class="text-muted-foreground mt-0.5 font-mono text-[11px]">{selectedSchema}</span>
 			</div>
 		{:else if objectGroups.length === 0}
 			<div
 				class="text-muted-foreground mx-1 flex flex-col items-center justify-center rounded-md border border-dashed py-10 text-center"
 			>
-				<Boxes class="mb-2 h-5 w-5 opacity-55" />
+				{#if engineProfile.kind === 'redis'}
+					<KeyRound class="mb-2 h-5 w-5 opacity-55" />
+				{:else if engineProfile.kind === 'mongodb'}
+					<Braces class="mb-2 h-5 w-5 opacity-55" />
+				{:else}
+					<Boxes class="mb-2 h-5 w-5 opacity-55" />
+				{/if}
 				<p class="text-[12px] font-medium">
-					{searchQuery ? 'No matching objects' : 'No database objects'}
+					{searchQuery
+						? `No matching ${engineProfile.collectionPlural.toLowerCase()}`
+						: engineProfile.emptyNamespaceTitle}
 				</p>
 				<p class="mt-1 max-w-44 text-[11px]">
-					{searchQuery ? 'Try a different name or type.' : 'This namespace is empty.'}
+					{searchQuery ? 'Try a different filter.' : engineProfile.emptyNamespaceHint}
 				</p>
 			</div>
 		{:else}
@@ -761,7 +816,15 @@
 								<ChevronRight class="h-3.5 w-3.5 shrink-0" />
 							{/if}
 							{#if group.id === 'tables'}
-								<Table2 class="h-3.5 w-3.5 shrink-0" />
+								{#if engineProfile.kind === 'redis'}
+									<KeyRound class="h-3.5 w-3.5 shrink-0" />
+								{:else if engineProfile.kind === 'mongodb'}
+									<Braces class="h-3.5 w-3.5 shrink-0" />
+								{:else if engineProfile.kind === 'dynamodb'}
+									<Layers3 class="h-3.5 w-3.5 shrink-0" />
+								{:else}
+									<Table2 class="h-3.5 w-3.5 shrink-0" />
+								{/if}
 							{:else if group.id === 'views'}
 								<PanelsTopLeft class="h-3.5 w-3.5 shrink-0" />
 							{:else if group.id === 'materialized-views'}
@@ -782,7 +845,7 @@
 								<ListTree class="h-3.5 w-3.5 shrink-0" />
 							{/if}
 							<span class="min-w-0 flex-1 truncate text-[11px] font-semibold">
-								{group.label}
+								{group.id === 'tables' ? engineProfile.collectionPlural : group.label}
 							</span>
 							<span class="font-mono text-[11px] tabular-nums">{group.objects.length}</span>
 						</button>
@@ -809,7 +872,19 @@
 										{/if}
 										<span class="text-muted-foreground flex shrink-0 items-center">
 											{#if object.reference.kind === 'table'}
-												<Table2 class="h-3.5 w-3.5" />
+												{#if engineProfile.kind === 'redis'}
+													{#if object.reference.name === 'keys'}
+														<KeyRound class="h-3.5 w-3.5" />
+													{:else}
+														<Folder class="h-3.5 w-3.5" />
+													{/if}
+												{:else if engineProfile.kind === 'mongodb'}
+													<Braces class="h-3.5 w-3.5" />
+												{:else if engineProfile.kind === 'dynamodb'}
+													<Layers3 class="h-3.5 w-3.5" />
+												{:else}
+													<Table2 class="h-3.5 w-3.5" />
+												{/if}
 											{:else if object.reference.kind === 'view'}
 												<PanelsTopLeft class="h-3.5 w-3.5" />
 											{:else if object.reference.kind === 'materialized_view'}
@@ -861,7 +936,7 @@
 					<ChevronRight class="text-muted-foreground h-3.5 w-3.5" />
 				{/if}
 				<History class="h-3.5 w-3.5" />
-				<span class="text-[12px] font-semibold">Query history</span>
+				<span class="text-[12px] font-semibold">{engineProfile.historyLabel}</span>
 			</div>
 			{#if getQueryHistory().length > 0}
 				<span
@@ -875,7 +950,9 @@
 		{#if historyExpanded}
 			<div class="max-h-40 overflow-auto px-2 pb-2">
 				{#if getQueryHistory().length === 0}
-					<div class="text-muted-foreground py-3 text-center text-[11px]">No recent queries</div>
+					<div class="text-muted-foreground py-3 text-center text-[11px]">
+						{engineProfile.emptyHistoryLabel}
+					</div>
 				{:else}
 					<div class="space-y-0.5">
 						{#each getQueryHistory().slice(0, 20) as item (item.id)}
@@ -947,10 +1024,10 @@
 				<span class="min-w-0">
 					<span class="rt-context-title">{contextMenuObject.displayName}</span>
 					<span class="rt-context-meta"
-						>{contextMenuObject.reference.schema || selectedSchema} · {contextMenuObject.reference.kind.replaceAll(
-							'_',
-							' '
-						)}</span
+						>{contextMenuObject.reference.schema || selectedSchema} · {contextMenuObject.reference
+							.kind === 'table'
+							? engineProfile.collectionLabel.toLowerCase()
+							: contextMenuObject.reference.kind.replaceAll('_', ' ')}</span
 					>
 				</span>
 			</div>
@@ -960,11 +1037,13 @@
 				</span>
 				<span>
 					<span class="rt-context-label">
-						{contextMenuObject.reference.kind === 'table' ? 'Open table' : 'Inspect object'}
+						{contextMenuObject.reference.kind === 'table'
+							? engineProfile.openActionLabel
+							: 'Inspect object'}
 					</span>
 					<span class="rt-context-meta">
 						{contextMenuObject.reference.kind === 'table'
-							? 'Browse structure and data'
+							? `Browse ${engineProfile.rowUnit} and ${engineProfile.structureTabLabel.toLowerCase()}`
 							: 'View definition and relationships'}
 					</span>
 				</span>
@@ -980,7 +1059,7 @@
 					<Copy class="h-3.5 w-3.5" />
 				</span>
 				<span>
-					<span class="rt-context-label">Copy name</span>
+					<span class="rt-context-label">{engineProfile.copyActionLabel}</span>
 					<span class="rt-context-meta">{contextMenuObject.reference.name}</span>
 				</span>
 			</button>
@@ -1012,24 +1091,32 @@
 						<Eraser class="h-3.5 w-3.5" />
 					</span>
 					<span>
-						<span class="rt-context-label">Clear all rows</span>
-						<span class="rt-context-meta">Keep the table structure</span>
+						<span class="rt-context-label">{engineProfile.truncateActionLabel}</span>
+						<span class="rt-context-meta">
+							{engineProfile.kind === 'redis'
+								? 'Remove every key in this keyspace'
+								: `Remove all ${engineProfile.rowUnit}`}
+						</span>
 					</span>
 				</button>
-				<button
-					type="button"
-					class="rt-context-item rt-context-item--danger"
-					onclick={handleDropTable}
-					role="menuitem"
-				>
-					<span class="rt-context-item-icon">
-						<Trash2 class="h-3.5 w-3.5" />
-					</span>
-					<span>
-						<span class="rt-context-label">Delete table</span>
-						<span class="rt-context-meta">Remove structure and data</span>
-					</span>
-				</button>
+				{#if engineProfile.kind !== 'redis'}
+					<button
+						type="button"
+						class="rt-context-item rt-context-item--danger"
+						onclick={handleDropTable}
+						role="menuitem"
+					>
+						<span class="rt-context-item-icon">
+							<Trash2 class="h-3.5 w-3.5" />
+						</span>
+						<span>
+							<span class="rt-context-label">{engineProfile.dropActionLabel}</span>
+							<span class="rt-context-meta"
+								>Remove {engineProfile.collectionLabel.toLowerCase()} and all {engineProfile.rowUnit}</span
+							>
+						</span>
+					</button>
+				{/if}
 			{/if}
 		</div>
 	{/if}
@@ -1062,16 +1149,17 @@
 				</div>
 				<div class="flex-1">
 					<h2 use:melt={$title} class="text-lg font-semibold">
-						{confirmAction === 'drop' ? 'Drop Table' : 'Truncate Table'}
+						{confirmAction === 'drop'
+							? engineProfile.dropActionLabel
+							: engineProfile.truncateActionLabel}
 					</h2>
 					<p use:melt={$description} class="text-muted-foreground mt-2 text-sm">
 						{#if confirmAction === 'drop'}
-							Are you sure you want to drop <strong>"{selectedSchema}.{confirmTableName}"</strong>?
-							This action cannot be undone and all data will be permanently lost.
+							Are you sure you want to delete <strong>"{selectedSchema}.{confirmTableName}"</strong
+							>? This action cannot be undone and all {engineProfile.rowUnit} will be permanently lost.
 						{:else}
-							Are you sure you want to truncate <strong
-								>"{selectedSchema}.{confirmTableName}"</strong
-							>? All data in the table will be permanently deleted.
+							Are you sure you want to clear <strong>"{selectedSchema}.{confirmTableName}"</strong>?
+							All {engineProfile.rowUnit} will be permanently deleted.
 						{/if}
 					</p>
 				</div>

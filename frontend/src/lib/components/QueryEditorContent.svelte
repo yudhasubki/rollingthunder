@@ -1380,7 +1380,13 @@
 			<Play class="text-primary h-3.5 w-3.5 shrink-0" fill="currentColor" />
 			<div class="min-w-0">
 				<h3 class="text-[12px] font-semibold">
-					{connectionStore.activeConnection?.driver === 'redis' ? 'Redis console' : 'SQL editor'}
+					{connectionStore.activeConnection?.driver === 'redis'
+						? 'Redis console'
+						: connectionStore.activeConnection?.driver === 'mongodb'
+							? 'MongoDB console'
+							: connectionStore.activeConnection?.driver === 'dynamodb'
+								? 'PartiQL console'
+								: 'SQL editor'}
 				</h3>
 				<p
 					class="truncate text-[11px] {autocompleteMetadata.error
@@ -1389,10 +1395,19 @@
 					title={autocompleteMetadata.error ||
 						(connectionStore.activeConnection?.driver === 'redis'
 							? 'Run Redis commands line by line'
-							: 'Schema-aware SQL autocomplete')}
+							: connectionStore.activeConnection?.driver === 'mongodb'
+								? 'Run MongoDB find, aggregate, or JSON commands'
+								: connectionStore.activeConnection?.driver === 'dynamodb'
+									? 'Run AWS DynamoDB PartiQL queries'
+									: 'Schema-aware SQL autocomplete')}
 				>
 					{#if connectionStore.activeConnection?.driver === 'redis'}
 						Redis · Run commands line by line (PING, INFO, GET key, HGETALL, SCAN 0)
+					{:else if connectionStore.activeConnection?.driver === 'mongodb'}
+						MongoDB · db.&lt;collection&gt;.find(&#123;&#125;).limit(25), aggregate([...]), or JSON
+						command
+					{:else if connectionStore.activeConnection?.driver === 'dynamodb'}
+						DynamoDB · Run PartiQL statements (SELECT * FROM "table")
 					{:else if autocompleteRefreshing || autocompleteMetadata.isLoading}
 						Refreshing autocomplete metadata…
 					{:else if autocompleteMetadata.error}

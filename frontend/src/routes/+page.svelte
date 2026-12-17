@@ -195,6 +195,14 @@
 		if (driver === 'redis') {
 			return `${profile.config.host}:${profile.config.port || '6379'} / db ${profile.config.db || '0'}`;
 		}
+		if (driver === 'dynamodb') {
+			return profile.config.host
+				? `${profile.config.host}${profile.config.port ? `:${profile.config.port}` : ''} · ${profile.config.db || 'us-east-1'}`
+				: `AWS · ${profile.config.db || 'us-east-1'}`;
+		}
+		if (driver === 'mongodb' && profile.config.host?.startsWith('mongodb')) {
+			return profile.config.host;
+		}
 		return `${profile.config.host}:${profile.config.port} / ${profile.config.db}`;
 	}
 
@@ -477,7 +485,7 @@
 						<p class="text-muted-foreground mt-1.5 text-[12px] leading-relaxed">
 							{searchQuery || environmentFilter !== 'all'
 								? 'Clear the search or environment filter to see all saved profiles.'
-								: 'Supports PostgreSQL, MySQL, SQLite, Oracle, SQL Server, and Redis with native SSH tunnels and TLS.'}
+								: 'Supports PostgreSQL, MySQL, SQLite, Oracle, SQL Server, Redis, MongoDB, and DynamoDB with native SSH tunnels and TLS.'}
 						</p>
 						<div class="mt-5 flex items-center justify-center gap-2">
 							{#if searchQuery || environmentFilter !== 'all'}

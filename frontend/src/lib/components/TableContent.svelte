@@ -22,6 +22,7 @@
 		startExportProgressPolling
 	} from '$lib/export/progress';
 	import { database } from '$lib/bindings/models';
+	import { getEngineUIProfile } from '$lib/database/engineProfile';
 	import { getColumnTypeLabel } from '$lib/table/cells';
 	import { getForeignRelation } from '$lib/table/relations';
 	import {
@@ -95,6 +96,12 @@
 	let structureScrollElement: HTMLDivElement | null = null;
 	let handledFocusRequest = 0;
 	const focusedColumn = $derived(tab.focusColumn?.trim() || '');
+	const engineProfile = $derived(
+		getEngineUIProfile(
+			capabilities?.engine ||
+				connectionStore.connections.find((connection) => connection.id === tab.connectionId)?.driver
+		)
+	);
 	const writeBlocked = $derived(
 		Boolean(
 			connectionStore.connections.find((connection) => connection.id === tab.connectionId)
@@ -817,7 +824,9 @@
 								<div class="min-w-0">
 									<div class="font-mono text-[14px] font-bold tabular-nums">{columns.length}</div>
 									<div class="text-muted-foreground truncate text-[11px]">
-										Columns · {nullableCount} nullable
+										{engineProfile.kind === 'sql'
+											? `Columns · ${nullableCount} nullable`
+											: engineProfile.columnUnit}
 									</div>
 								</div>
 							</div>
@@ -825,14 +834,20 @@
 								<KeyRound class="text-primary h-4 w-4 shrink-0" />
 								<div class="min-w-0">
 									<div class="font-mono text-[14px] font-bold tabular-nums">{primaryKeyCount}</div>
-									<div class="text-muted-foreground truncate text-[11px]">Primary keys</div>
+									<div class="text-muted-foreground truncate text-[11px]">
+										{engineProfile.kind === 'dynamodb' ? 'Partition / sort keys' : 'Primary keys'}
+									</div>
 								</div>
 							</div>
 							<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
 								<Link2 class="text-info-foreground h-4 w-4 shrink-0" />
 								<div class="min-w-0">
-									<div class="font-mono text-[14px] font-bold tabular-nums">{relationCount}</div>
-									<div class="text-muted-foreground truncate text-[11px]">Foreign keys</div>
+									<div class="font-mono text-[14px] font-bold tabular-nums">
+										{engineProfile.isNoSQL ? tableTotalData.toLocaleString() : relationCount}
+									</div>
+									<div class="text-muted-foreground truncate text-[11px]">
+										{engineProfile.isNoSQL ? `Total ${engineProfile.rowUnit}` : 'Foreign keys'}
+									</div>
 								</div>
 							</div>
 							<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
@@ -849,7 +864,13 @@
 								<div class="flex h-10 items-center justify-between border-b px-3.5">
 									<div class="flex items-center gap-2">
 										<Table2 class="text-muted-foreground h-3.5 w-3.5" />
-										<h3 class="text-[12px] font-semibold">Columns</h3>
+										<h3 class="text-[12px] font-semibold">
+											{engineProfile.kind === 'sql'
+												? 'Columns'
+												: engineProfile.kind === 'dynamodb'
+													? 'Attributes'
+													: 'Fields'}
+										</h3>
 									</div>
 									<div class="flex items-center gap-2">
 										{#if focusedColumn}
@@ -1042,60 +1063,129 @@
 								</div>
 							</section>
 
-							<section class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
-								<div class="flex h-10 items-center justify-between border-b px-3.5">
-									<div class="flex items-center gap-2">
-										<KeyRound class="text-muted-foreground h-3.5 w-3.5" />
-										<h3 class="text-[12px] font-semibold">Indexes</h3>
-									</div>
-									<span
-										class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
-										>{indices.length}</span
-									>
-								</div>
-								<div>
-									{#each indices as idx (idx.name)}
-										<div
-											class="flex min-h-13 items-start gap-3 border-b px-3.5 py-2.5 last:border-b-0"
+							{#if engineProfile.kind !== 'redis'}
+								<section
+									class="min-w-0 overflow-hidden rounded-md border bg-[var(--surface-raised)]"
+								>
+									<div class="flex h-10 items-center justify-between border-b px-3.5">
+										<div class="flex items-center gap-2">
+											<KeyRound class="text-muted-foreground h-3.5 w-3.5" />
+											<h3 class="text-[12px] font-semibold">
+												{engineProfile.kind === 'dynamodb' ? 'Keys & Secondary Indexes' : 'Indexes'}
+											</h3>
+										</div>
+										<span
+											class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
+											>{indices.length}</span
 										>
-											<KeyRound
-												class="mt-0.5 h-3.5 w-3.5 shrink-0 {idx.is_primary
-													? 'text-primary'
-													: 'text-muted-foreground'}"
-											/>
-											<div class="min-w-0 flex-1">
-												<div class="truncate font-mono text-[12px] font-semibold">{idx.name}</div>
-												<div class="text-muted-foreground mt-0.5 truncate font-mono text-[11px]">
-													{idx.columns?.join(', ') || 'No columns'}
-												</div>
-												<div class="text-muted-foreground mt-0.5 text-[11px]">
-													{idx.algorithm || 'default'} · {idx.is_primary
-														? 'primary'
-														: idx.is_unique
-															? 'unique'
-															: 'non-unique'}
-												</div>
-											</div>
-											{#if capabilities?.manageIndexes && !idx.is_primary}
-												<button
-													type="button"
-													class="rt-toolbar-button text-danger-foreground hover:bg-danger-soft h-7 w-7 shrink-0 cursor-pointer"
-													onclick={() => openDropIndex(idx)}
-													title={`Drop index ${idx.name}`}
-													aria-label={`Drop index ${idx.name}`}
-												>
-													<Trash2 class="h-3.5 w-3.5" />
-												</button>
-											{/if}
-										</div>
-									{:else}
-										<div class="text-muted-foreground px-4 py-10 text-center">
-											<KeyRound class="mx-auto h-4 w-4 opacity-45" />
-											<p class="mt-2 text-[12px]">No indexes defined</p>
-										</div>
-									{/each}
-								</div>
-							</section>
+									</div>
+									<div class="overflow-x-auto">
+										<table class="w-full min-w-[720px] table-fixed caption-bottom">
+											<thead class="bg-[var(--surface-sunken)]">
+												<tr class="border-b">
+													<th class="h-8 w-[30%] px-3.5 text-left text-[11px] font-semibold"
+														>Name</th
+													>
+													<th class="h-8 w-[34%] px-3.5 text-left text-[11px] font-semibold">
+														{engineProfile.kind === 'dynamodb' ? 'Key schema' : 'Columns'}
+													</th>
+													<th class="h-8 w-[18%] px-3.5 text-left text-[11px] font-semibold"
+														>Type</th
+													>
+													<th class="h-8 px-3.5 text-left text-[11px] font-semibold">Method</th>
+													{#if capabilities?.manageIndexes}
+														<th class="h-8 w-14 px-2 text-right text-[11px] font-semibold"></th>
+													{/if}
+												</tr>
+											</thead>
+											<tbody>
+												{#each indices as idx (idx.name)}
+													<tr
+														class="h-10 border-b transition-colors last:border-b-0 hover:bg-[var(--surface-hover)]"
+													>
+														<td class="h-10 px-3.5">
+															<div class="flex min-w-0 items-center gap-2">
+																<KeyRound
+																	class="h-3.5 w-3.5 shrink-0 {idx.is_primary
+																		? 'text-primary'
+																		: 'text-muted-foreground'}"
+																/>
+																<span
+																	class="truncate font-mono text-[12px] font-semibold"
+																	title={idx.name}>{idx.name}</span
+																>
+															</div>
+														</td>
+														<td class="h-10 px-3.5">
+															<div class="flex flex-wrap items-center gap-1 py-1">
+																{#each idx.columns || [] as colName (colName)}
+																	<span
+																		class="bg-muted text-foreground inline-flex max-w-full rounded px-1.5 py-0.5 font-mono text-[11px]"
+																	>
+																		{colName}
+																	</span>
+																{:else}
+																	<span class="text-muted-foreground text-[11px]">-</span>
+																{/each}
+															</div>
+														</td>
+														<td class="h-10 px-3.5">
+															{#if idx.is_primary}
+																<span
+																	class="bg-primary/12 text-primary inline-flex h-5 items-center rounded px-1.5 font-mono text-[11px] font-semibold"
+																>
+																	PRIMARY
+																</span>
+															{:else if idx.is_unique}
+																<span
+																	class="bg-info-soft text-info-foreground inline-flex h-5 items-center rounded px-1.5 font-mono text-[11px] font-semibold"
+																>
+																	UNIQUE
+																</span>
+															{:else}
+																<span
+																	class="bg-muted text-muted-foreground inline-flex h-5 items-center rounded px-1.5 font-mono text-[11px] font-medium"
+																>
+																	INDEX
+																</span>
+															{/if}
+														</td>
+														<td class="h-10 px-3.5">
+															<span class="text-muted-foreground font-mono text-[11px]">
+																{idx.algorithm || 'btree'}
+															</span>
+														</td>
+														{#if capabilities?.manageIndexes}
+															<td class="h-10 px-2 text-right">
+																{#if !idx.is_primary}
+																	<button
+																		type="button"
+																		class="rt-toolbar-button text-danger-foreground hover:bg-danger-soft inline-flex h-7 w-7 cursor-pointer"
+																		onclick={() => openDropIndex(idx)}
+																		title={`Drop index ${idx.name}`}
+																		aria-label={`Drop index ${idx.name}`}
+																	>
+																		<Trash2 class="h-3.5 w-3.5" />
+																	</button>
+																{/if}
+															</td>
+														{/if}
+													</tr>
+												{:else}
+													<tr>
+														<td
+															colspan={capabilities?.manageIndexes ? 5 : 4}
+															class="text-muted-foreground h-24 text-center text-[12px]"
+														>
+															No indexes defined
+														</td>
+													</tr>
+												{/each}
+											</tbody>
+										</table>
+									</div>
+								</section>
+							{/if}
 						</div>
 					</div>
 				{/if}
@@ -1248,11 +1338,11 @@
 			>
 				<div class="flex items-center gap-2.5">
 					<Code class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-					<span class="text-foreground text-[12px] font-semibold">Table definition</span>
+					<span class="text-foreground text-[12px] font-semibold">{engineProfile.ddlTitle}</span>
 					<span
 						class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] font-medium"
 					>
-						SQL
+						{engineProfile.ddlBadge}
 					</span>
 				</div>
 				{#if tableDDL}
@@ -1266,7 +1356,7 @@
 							Copied
 						{:else}
 							<Copy class="h-3.5 w-3.5" />
-							Copy SQL
+							{engineProfile.ddlCopyLabel}
 						{/if}
 					</button>
 				{/if}
@@ -1293,30 +1383,30 @@
 		<div
 			class="flex h-10 shrink-0 items-center justify-between gap-3 border-t bg-[var(--surface-raised)] px-3.5"
 		>
-			<div use:melt={$tabsList} class="rt-segmented-track" aria-label="Table view mode">
+			<div use:melt={$tabsList} class="rt-segmented-track" aria-label="View mode">
 				<button
 					use:melt={$tabTrigger('data')}
 					class="rt-segmented-trigger"
-					title="Table data (Alt+1)"
+					title={`${engineProfile.dataTabLabel} (Alt+1)`}
 				>
 					<Table2 class="h-3.5 w-3.5" />
-					Data
+					{engineProfile.dataTabLabel}
 				</button>
 				<button
 					use:melt={$tabTrigger('structure')}
 					class="rt-segmented-trigger"
-					title="Table structure (Alt+2)"
+					title={`${engineProfile.structureTabLabel} (Alt+2)`}
 				>
 					<LayoutGrid class="h-3.5 w-3.5" />
-					Structure
+					{engineProfile.structureTabLabel}
 				</button>
 				<button
 					use:melt={$tabTrigger('ddl')}
 					class="rt-segmented-trigger"
-					title="Table DDL (Alt+3)"
+					title={`${engineProfile.ddlTabLabel} (Alt+3)`}
 				>
 					<Code class="h-3.5 w-3.5" />
-					DDL
+					{engineProfile.ddlTabLabel}
 				</button>
 			</div>
 
@@ -1358,12 +1448,16 @@
 				</div>
 			{:else}
 				<div class="text-muted-foreground flex items-center gap-2 text-[11px]">
-					<span class="tabular-nums">{columns.length} columns</span>
-					<span class="h-3 border-l"></span>
-					<span class="tabular-nums">{indices.length} indexes</span>
+					<span class="tabular-nums">{columns.length} {engineProfile.columnUnit}</span>
+					{#if engineProfile.kind !== 'redis'}
+						<span class="h-3 border-l"></span>
+						<span class="tabular-nums">{indices.length} indexes</span>
+					{/if}
 					{#if tableTotalData > 0}
 						<span class="h-3 border-l"></span>
-						<span class="tabular-nums">{tableTotalData.toLocaleString()} rows</span>
+						<span class="tabular-nums"
+							>{tableTotalData.toLocaleString()} {engineProfile.rowUnit}</span
+						>
 					{/if}
 				</div>
 			{/if}

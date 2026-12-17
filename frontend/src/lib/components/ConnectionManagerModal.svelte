@@ -269,6 +269,14 @@
 	);
 	const endpoint = $derived.by(() => {
 		if (provider === 'sqlite') return databaseName || 'Choose a local database file';
+		if (provider === 'dynamodb') {
+			return host.trim()
+				? `${host.trim()}${port.trim() ? `:${port.trim()}` : ''} · ${databaseName || 'us-east-1'}`
+				: `AWS · ${databaseName || 'us-east-1'}`;
+		}
+		if (provider === 'mongodb' && host.trim().startsWith('mongodb')) {
+			return host.trim();
+		}
 		if (oracleUsesTNS) {
 			const file = oracleTnsConfigPath.split(/[\\/]/).pop() || 'tnsnames.ora';
 			return `${oracleTnsAlias || 'TNS alias'} · ${file}`;
@@ -352,15 +360,22 @@
 		folder = config.folder || '';
 		tagsText = (config.tags || []).join(', ');
 		const profileProvider = (config.driver as ProviderId) || CONNECTION_DEFAULTS.provider;
-		host = profileProvider === 'sqlite' ? '' : config.host || CONNECTION_DEFAULTS.host;
+		host =
+			profileProvider === 'sqlite'
+				? ''
+				: profileProvider === 'dynamodb'
+					? config.host || ''
+					: config.host || CONNECTION_DEFAULTS.host;
 		port =
 			profileProvider === 'sqlite'
 				? ''
-				: config.port ||
-					providers.find((item) => item.id === profileProvider)?.defaultPort ||
-					DATABASE_PROVIDERS.find((item) => item.id === CONNECTION_DEFAULTS.provider)
-						?.defaultPort ||
-					'';
+				: profileProvider === 'dynamodb'
+					? config.port || ''
+					: config.port ||
+						providers.find((item) => item.id === profileProvider)?.defaultPort ||
+						DATABASE_PROVIDERS.find((item) => item.id === CONNECTION_DEFAULTS.provider)
+							?.defaultPort ||
+						'';
 		username = config.user || '';
 		password = '';
 		hasStoredPassword = Boolean(profile.hasPassword);
@@ -607,7 +622,20 @@
 			showMessage('Choose a tnsnames.ora file and TNS alias.', 'error');
 			return false;
 		}
-		if (
+		if (provider === 'dynamodb') {
+			if (!databaseName.trim()) {
+				showMessage('Enter an AWS region (for example us-east-1 or ap-southeast-1).', 'error');
+				return false;
+			}
+		} else if (
+			provider === 'mongodb' &&
+			(host.trim().startsWith('mongodb://') || host.trim().startsWith('mongodb+srv://'))
+		) {
+			if (!databaseName.trim()) {
+				showMessage('Database name is required.', 'error');
+				return false;
+			}
+		} else if (
 			provider !== 'sqlite' &&
 			!(provider === 'oracle' && oracleConnectionMode === 'tns') &&
 			(!host.trim() || !port.trim() || !databaseName.trim())
@@ -688,8 +716,21 @@
 		if (!nextProvider.available) return;
 
 		const currentProvider = providers.find((item) => item.id === provider);
-		if (!port || port === currentProvider?.defaultPort) {
-			port = nextProvider.defaultPort;
+		const isDefaultPort =
+			!port ||
+			port === currentProvider?.defaultPort ||
+			DATABASE_PROVIDERS.some((item) => item.defaultPort && item.defaultPort === port);
+		if (isDefaultPort) {
+			port = nextProvider.id === 'dynamodb' ? '' : nextProvider.defaultPort;
+		}
+		const isDefaultDatabase =
+			!databaseName.trim() ||
+			databaseName === currentProvider?.defaultDatabase ||
+			DATABASE_PROVIDERS.some(
+				(item) => item.defaultDatabase && item.defaultDatabase === databaseName
+			);
+		if (isDefaultDatabase && nextProvider.id !== 'sqlite') {
+			databaseName = nextProvider.defaultDatabase;
 		}
 		sslMode = normalizeTLSModeForProvider(sslMode, nextProvider.id);
 		provider = nextProvider.id;
@@ -723,8 +764,26 @@
 			sslMode = CONNECTION_DEFAULTS.sslMode;
 			sshEnabled = false;
 			sshExpanded = false;
+		} else if (nextProvider.id === 'dynamodb') {
+			if (host === CONNECTION_DEFAULTS.host) host = '';
+			if (
+				!port ||
+				port === currentProvider?.defaultPort ||
+				port === nextProvider.defaultPort ||
+				port === '5432'
+			) {
+				port = '';
+			}
+			if (!databaseName.trim()) databaseName = nextProvider.defaultDatabase;
+			if (!nextProvider.supportsClientCertificates) {
+				sslCert = '';
+				sslKey = '';
+			}
 		} else {
 			host ||= CONNECTION_DEFAULTS.host;
+			if (!databaseName.trim() && nextProvider.defaultDatabase) {
+				databaseName = nextProvider.defaultDatabase;
+			}
 			if (!nextProvider.supportsClientCertificates) {
 				sslCert = '';
 				sslKey = '';
@@ -769,6 +828,17 @@
 		if ((config.driver || CONNECTION_DEFAULTS.provider) === 'sqlite') return config.db;
 		if ((config.driver || CONNECTION_DEFAULTS.provider) === 'redis') {
 			return `${config.host}:${config.port || '6379'} / db ${config.db || '0'}`;
+		}
+		if ((config.driver || CONNECTION_DEFAULTS.provider) === 'dynamodb') {
+			return config.host
+				? `${config.host}${config.port ? `:${config.port}` : ''} · ${config.db || 'us-east-1'}`
+				: `AWS · ${config.db || 'us-east-1'}`;
+		}
+		if (
+			(config.driver || CONNECTION_DEFAULTS.provider) === 'mongodb' &&
+			config.host?.startsWith('mongodb')
+		) {
+			return config.host;
 		}
 		if (
 			(config.driver || CONNECTION_DEFAULTS.provider) === 'oracle' &&
@@ -1422,7 +1492,7 @@
 											id="modal-import-url-step1"
 											type="text"
 											class="rt-input h-9 min-w-0 flex-1 font-mono text-[12px]"
-											placeholder="postgres://, mysql://, redis://, sqlserver://, oracle://, sqlite://"
+											placeholder="postgres://, mysql://, redis://, mongodb://, dynamodb://, sqlite://"
 											bind:value={importUrlText}
 											disabled={action !== null}
 											onkeydown={(event) => {
@@ -1453,11 +1523,11 @@
 										</span>
 									</div>
 
-									<div class="grid grid-cols-3 gap-2.5">
+									<div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
 										{#each providers as item (item.id)}
 											<button
 												type="button"
-												class="group flex flex-col items-start gap-2.5 rounded-xl border p-3.5 text-left transition-colors {item.available
+												class="group flex flex-col items-start gap-2.5 rounded-xl border p-3 text-left transition-colors {item.available
 													? 'cursor-pointer bg-[var(--surface-sunken)] hover:border-[var(--brand-border)] hover:bg-[var(--brand-soft)]'
 													: 'cursor-not-allowed bg-[var(--surface-sunken)] opacity-55'}"
 												onclick={() => selectProvider(item)}
@@ -1471,7 +1541,11 @@
 														class="h-5 w-5"
 													/>
 													<span class="text-muted-foreground font-mono text-[10.5px]">
-														{item.defaultPort ? `:${item.defaultPort}` : 'File'}
+														{item.id === 'dynamodb'
+															? 'AWS'
+															: item.defaultPort
+																? `:${item.defaultPort}`
+																: 'File'}
 													</span>
 												</div>
 												<div class="min-w-0">
@@ -1706,21 +1780,35 @@
 										</div>
 									{:else}
 										<div>
-											<label for="modal-host">Host</label>
+											<label for="modal-host">
+												{provider === 'dynamodb'
+													? 'Custom endpoint (optional)'
+													: provider === 'mongodb'
+														? 'Host or URI'
+														: 'Host'}
+											</label>
 											<input
 												id="modal-host"
 												bind:value={host}
-												placeholder={CONNECTION_DEFAULTS.host}
+												placeholder={provider === 'dynamodb'
+													? 'Blank for AWS Cloud, or http://localhost:8000'
+													: provider === 'mongodb'
+														? '127.0.0.1 or mongodb+srv://cluster.mongodb.net'
+														: CONNECTION_DEFAULTS.host}
 												disabled={action !== null}
 											/>
 										</div>
 										<div class="grid grid-cols-[112px_minmax(0,1fr)] gap-3">
 											<div>
-												<label for="modal-port">Port</label>
+												<label for="modal-port">
+													{provider === 'dynamodb' ? 'Port (optional)' : 'Port'}
+												</label>
 												<input
 													id="modal-port"
 													bind:value={port}
-													placeholder={selectedProvider.defaultPort}
+													placeholder={provider === 'dynamodb'
+														? '8000'
+														: selectedProvider.defaultPort}
 													disabled={action !== null}
 												/>
 											</div>
@@ -1769,7 +1857,9 @@
 											<label for="modal-username">
 												{provider === 'sqlserver' && sqlServerAuthMode === 'entra-password'
 													? 'Microsoft Entra username'
-													: 'Username'}
+													: provider === 'dynamodb'
+														? 'AWS Access Key ID (optional)'
+														: 'Username'}
 											</label>
 											<input
 												id="modal-username"
@@ -1777,7 +1867,9 @@
 												placeholder={provider === 'sqlserver' &&
 												sqlServerAuthMode === 'entra-password'
 													? 'user@example.com'
-													: selectedProvider.defaultUser}
+													: provider === 'dynamodb'
+														? 'Blank uses ~/.aws/credentials'
+														: selectedProvider.defaultUser}
 												disabled={action !== null}
 											/>
 										</div>
@@ -1789,7 +1881,9 @@
 													{provider === 'sqlserver' &&
 													sqlServerAuthMode === 'entra-service-principal'
 														? 'Client secret'
-														: 'Password'}
+														: provider === 'dynamodb'
+															? 'AWS Secret Access Key (optional)'
+															: 'Password'}
 												</label>
 												{#if hasStoredPassword && storedPasswordMatchesAuth}
 													<button
@@ -1814,7 +1908,9 @@
 														: provider === 'sqlserver' &&
 															  sqlServerAuthMode === 'entra-service-principal'
 															? 'Enter client secret'
-															: 'Enter password'}
+															: provider === 'dynamodb'
+																? 'Blank uses default AWS chain'
+																: 'Enter password'}
 													class="!pr-10"
 													disabled={action !== null}
 												/>

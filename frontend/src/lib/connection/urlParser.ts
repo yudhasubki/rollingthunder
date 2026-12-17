@@ -29,7 +29,10 @@ const SCHEME_TO_PROVIDER: Record<string, ProviderId> = {
 	sqlite3: 'sqlite',
 	file: 'sqlite',
 	redis: 'redis',
-	rediss: 'redis'
+	rediss: 'redis',
+	mongodb: 'mongodb',
+	'mongodb+srv': 'mongodb',
+	dynamodb: 'dynamodb'
 };
 
 function defaultPortFor(provider: ProviderId): string {
@@ -125,7 +128,7 @@ export function parseConnectionURL(rawInput: string): ParsedConnectionURL {
 	const schemeMatch = cleaned.match(/^([A-Za-z][A-Za-z0-9+.-]*):(.*)$/);
 	if (!schemeMatch) {
 		throw new Error(
-			'Connection URL must start with a scheme like postgres://, mysql://, sqlserver://, oracle://, redis://, or sqlite://.'
+			'Connection URL must start with a scheme like postgres://, mysql://, sqlserver://, oracle://, redis://, mongodb://, dynamodb://, or sqlite://.'
 		);
 	}
 
@@ -133,7 +136,7 @@ export function parseConnectionURL(rawInput: string): ParsedConnectionURL {
 	const provider = SCHEME_TO_PROVIDER[scheme];
 	if (!provider) {
 		throw new Error(
-			`Unsupported scheme "${scheme}". Supported: postgres, mysql, mariadb, sqlserver, oracle, redis, sqlite.`
+			`Unsupported scheme "${scheme}". Supported: postgres, mysql, mariadb, sqlserver, oracle, redis, mongodb, dynamodb, sqlite.`
 		);
 	}
 
@@ -189,27 +192,44 @@ export function parseConnectionURL(rawInput: string): ParsedConnectionURL {
 		throw new Error('Connection URL is missing a hostname.');
 	}
 
-	const port = parsed.port || defaultPortFor(provider);
+	const port = scheme === 'mongodb+srv' ? '' : parsed.port || defaultPortFor(provider);
 	const username = decodeComponentSafe(parsed.username);
 	const password = decodeComponentSafe(parsed.password);
 	const pathDatabase = decodeComponentSafe(parsed.pathname.replace(/^\/+/, ''));
 	const queryDatabase =
 		parsed.searchParams.get('database') ||
 		parsed.searchParams.get('db') ||
+		parsed.searchParams.get('region') ||
 		parsed.searchParams.get('service_name') ||
 		'';
-	const database = pathDatabase || queryDatabase.trim() || (provider === 'redis' ? '0' : '');
+	const database =
+		pathDatabase ||
+		queryDatabase.trim() ||
+		(provider === 'redis'
+			? '0'
+			: provider === 'mongodb'
+				? 'admin'
+				: provider === 'dynamodb'
+					? 'us-east-1'
+					: '');
 	const sslMode =
-		scheme === 'rediss'
+		scheme === 'rediss' || scheme === 'mongodb+srv'
 			? normalizeTLSModeForProvider('require', provider)
 			: inferTLSMode(provider, parsed.searchParams);
 
+	const effectiveHost = scheme === 'mongodb+srv' ? cleaned : host;
 	const suggestedName =
-		provider === 'redis' ? `${host} (db ${database})` : database ? `${database} (${host})` : host;
+		provider === 'redis'
+			? `${host} (db ${database})`
+			: provider === 'dynamodb'
+				? `DynamoDB (${database})`
+				: database
+					? `${database} (${host})`
+					: host;
 
 	return {
 		provider,
-		host,
+		host: effectiveHost,
 		port,
 		username,
 		password,

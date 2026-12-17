@@ -54,10 +54,29 @@ test('parses MySQL, MariaDB, SQL Server, Oracle, and SQLite URLs with defaults',
 	assert.equal(rediss.port, '6379');
 	assert.equal(rediss.database, '0');
 	assert.equal(rediss.sslMode, 'require');
+
+	const mongo = parseConnectionURL('mongodb://app:secret@mongo.internal:27017/orders?tls=true');
+	assert.equal(mongo.provider, 'mongodb');
+	assert.equal(mongo.host, 'mongo.internal');
+	assert.equal(mongo.port, '27017');
+	assert.equal(mongo.database, 'orders');
+	assert.equal(mongo.sslMode, 'require');
+
+	const mongoSrv = parseConnectionURL('mongodb+srv://user:pass@cluster0.example.mongodb.net/prod');
+	assert.equal(mongoSrv.provider, 'mongodb');
+	assert.equal(mongoSrv.port, '');
+	assert.equal(mongoSrv.database, 'prod');
+	assert.equal(mongoSrv.sslMode, 'require');
+
+	const dynamo = parseConnectionURL('dynamodb://localhost:8000/ap-southeast-1');
+	assert.equal(dynamo.provider, 'dynamodb');
+	assert.equal(dynamo.host, 'localhost');
+	assert.equal(dynamo.port, '8000');
+	assert.equal(dynamo.database, 'ap-southeast-1');
 });
 
 test('rejects unsupported or malformed connection URLs clearly', () => {
 	assert.throws(() => parseConnectionURL(''), /Paste a connection URL/);
-	assert.throws(() => parseConnectionURL('mongodb://localhost:27017'), /Unsupported scheme/);
+	assert.throws(() => parseConnectionURL('cassandra://localhost:9042'), /Unsupported scheme/);
 	assert.throws(() => parseConnectionURL('postgres:///missing-host'), /missing a hostname/);
 });

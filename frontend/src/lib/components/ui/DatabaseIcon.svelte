@@ -27,6 +27,8 @@
 			return 'sqlserver';
 		}
 		if (raw.includes('redis') || raw.includes('valkey')) return 'redis';
+		if (raw.includes('mongo')) return 'mongodb';
+		if (raw.includes('dynamo')) return 'dynamodb';
 		return null;
 	});
 

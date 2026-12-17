@@ -97,12 +97,14 @@ export function groupDatabaseObjects(
 		...group,
 		objects: filtered
 			.filter((object) => group.kinds.includes(object.reference.kind))
-			.sort((left, right) =>
-				left.displayName.localeCompare(right.displayName, undefined, {
+			.sort((left, right) => {
+				if (left.reference.name === 'keys' && left.displayName === 'All keys') return -1;
+				if (right.reference.name === 'keys' && right.displayName === 'All keys') return 1;
+				return left.displayName.localeCompare(right.displayName, undefined, {
 					numeric: true,
 					sensitivity: 'base'
-				})
-			)
+				});
+			})
 	})).filter((group) => group.objects.length > 0);
 }
 

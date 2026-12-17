@@ -31,7 +31,15 @@ export const TIME = Object.freeze({
 	millisecondsPerSecond: 1_000
 });
 
-export type ProviderId = 'postgres' | 'mysql' | 'sqlite' | 'oracle' | 'sqlserver' | 'redis';
+export type ProviderId =
+	| 'postgres'
+	| 'mysql'
+	| 'sqlite'
+	| 'oracle'
+	| 'sqlserver'
+	| 'redis'
+	| 'mongodb'
+	| 'dynamodb';
 export type ConnectionEnvironment = 'unclassified' | 'development' | 'staging' | 'production';
 export type ConnectionAccessMode = 'read-write' | 'read-only';
 export type OracleConnectionMode = 'direct' | 'tns';
@@ -128,6 +136,30 @@ export const DATABASE_PROVIDERS: ReadonlyArray<{
 		supportsClientCertificates: true,
 		available: true,
 		mark: 'RD'
+	},
+	{
+		id: 'mongodb',
+		name: 'MongoDB',
+		description: 'Document collections, sampled schemas, indexes, and MongoDB console.',
+		defaultPort: '27017',
+		defaultDatabase: 'admin',
+		defaultUser: '',
+		databaseLabel: 'Database name',
+		supportsClientCertificates: true,
+		available: true,
+		mark: 'MG'
+	},
+	{
+		id: 'dynamodb',
+		name: 'DynamoDB',
+		description: 'AWS DynamoDB tables, GSI/LSI inspection, items, and PartiQL console.',
+		defaultPort: '8000',
+		defaultDatabase: 'us-east-1',
+		defaultUser: '',
+		databaseLabel: 'AWS region',
+		supportsClientCertificates: false,
+		available: true,
+		mark: 'DY'
 	}
 ];
 
