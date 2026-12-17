@@ -1352,11 +1352,11 @@
 					<div class="min-h-0 flex-1 overflow-auto p-5">
 						{#if !selectedProvider}
 							<div class="mx-auto max-w-[520px] py-2">
-								<p class="text-muted-foreground text-[9px] font-bold tracking-[0.12em] uppercase">
-									Database engine
-								</p>
-								<h4 class="mt-2 text-base font-bold tracking-[-0.02em]">Choose your provider</h4>
-								<p class="text-muted-foreground mt-1 text-[10px] leading-relaxed">
+								<p class="text-muted-foreground text-[11px] font-semibold">Database engine</p>
+								<h4 class="mt-1.5 text-[16px] font-bold tracking-[-0.02em]">
+									Choose your provider
+								</h4>
+								<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">
 									The connection form will adapt to the selected database engine.
 								</p>
 
@@ -1364,31 +1364,29 @@
 									{#each providers as item (item.id)}
 										<button
 											type="button"
-											class="group flex w-full items-center gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors {item.available
+											class="group flex w-full items-center gap-3 rounded-md border px-3.5 py-3 text-left transition-colors {item.available
 												? 'cursor-pointer bg-[var(--surface-raised)] hover:border-[var(--brand-border)] hover:bg-[var(--brand-soft)]'
 												: 'cursor-not-allowed bg-[var(--surface-sunken)] opacity-55'}"
 											onclick={() => selectProvider(item)}
 											disabled={!item.available}
 										>
 											<span
-												class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-[var(--surface-sunken)] font-mono text-[10px] font-bold"
+												class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-[var(--surface-sunken)] font-mono text-[11px] font-bold"
 											>
 												{item.mark}
 											</span>
 											<span class="min-w-0 flex-1">
-												<span class="block text-[11px] font-bold">{item.name}</span>
-												<span class="text-muted-foreground mt-0.5 block text-[9px]">
+												<span class="block text-[13px] font-semibold">{item.name}</span>
+												<span class="text-muted-foreground mt-0.5 block text-[11px]">
 													{item.description}
 												</span>
 											</span>
 											{#if item.available}
-												<span class="text-primary text-[8px] font-bold tracking-wide uppercase">
-													Available
-												</span>
-												<ChevronRight class="text-muted-foreground h-3.5 w-3.5" />
+												<span class="text-primary text-[11px] font-semibold">Available</span>
+												<ChevronRight class="text-muted-foreground h-4 w-4" />
 											{:else}
 												<span
-													class="text-muted-foreground rounded-full border px-2 py-1 text-[8px] font-semibold"
+													class="text-muted-foreground rounded border px-2 py-0.5 text-[11px] font-medium"
 												>
 													Coming soon
 												</span>
@@ -1420,8 +1418,9 @@
 											disabled={action !== null}
 											triggerClass="h-9 px-3 text-xs"
 										/>
-										<p class="text-muted-foreground mt-1 flex items-center gap-1.5 text-[7px]">
-											<span class="h-1.5 w-1.5 rounded-full {selectedEnvironment.dotClass}"></span>
+										<p class="text-muted-foreground mt-1 flex items-center gap-1.5 text-[11px]">
+											<span class="h-1.5 w-1.5 shrink-0 rounded-full {selectedEnvironment.dotClass}"
+											></span>
 											{selectedEnvironment.description}
 										</p>
 									</div>
@@ -1447,14 +1446,14 @@
 									</div>
 								</div>
 								<div
-									class="col-span-2 grid grid-cols-[minmax(0,1fr)_220px] items-end gap-4 rounded-lg border bg-[var(--surface-sunken)] p-3"
+									class="col-span-2 grid grid-cols-[minmax(0,1fr)_220px] items-end gap-4 rounded-md border bg-[var(--surface-sunken)] p-3.5"
 								>
 									<div>
-										<div class="flex items-center gap-2 text-[10px] font-bold">
-											<ShieldCheck class="h-3.5 w-3.5" />
+										<div class="flex items-center gap-2 text-[12px] font-semibold">
+											<ShieldCheck class="h-4 w-4" />
 											Write protection
 										</div>
-										<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+										<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
 											{CONNECTION_ACCESS_MODES.find((option) => option.value === accessMode)
 												?.description}
 											Temporary unlocks reset when the connection closes.
@@ -1481,7 +1480,7 @@
 									<div class="col-span-2">
 										<div class="mt-1 flex items-center gap-2 border-b pb-2">
 											<Database class="text-muted-foreground h-3.5 w-3.5" />
-											<span class="text-[10px] font-bold">Local database file</span>
+											<span class="text-[12px] font-semibold">Local database file</span>
 										</div>
 									</div>
 									<div class="col-span-2">
@@ -1496,7 +1495,7 @@
 									<div class="col-span-2 grid grid-cols-2 gap-3">
 										<button
 											type="button"
-											class="rt-toolbar-button h-9 gap-2 px-3 text-[10px] font-bold"
+											class="rt-toolbar-button h-9 gap-2 px-3 text-[12px] font-semibold"
 											onclick={() => void chooseSQLiteFile(false)}
 											disabled={action !== null}
 										>
@@ -1505,7 +1504,7 @@
 										</button>
 										<button
 											type="button"
-											class="rt-toolbar-button h-9 gap-2 px-3 text-[10px] font-bold"
+											class="rt-toolbar-button h-9 gap-2 px-3 text-[12px] font-semibold"
 											onclick={() => void chooseSQLiteFile(true)}
 											disabled={action !== null}
 										>
@@ -1513,9 +1512,9 @@
 											Create new file
 										</button>
 									</div>
-									<div class="col-span-2 rounded-lg border bg-[var(--surface-sunken)] px-3.5 py-3">
-										<div class="text-[9px] font-bold">Safe local defaults</div>
-										<div class="text-muted-foreground mt-2 grid gap-1.5 text-[8px]">
+									<div class="col-span-2 rounded-md border bg-[var(--surface-sunken)] px-3.5 py-3">
+										<div class="text-[12px] font-semibold">Safe local defaults</div>
+										<div class="text-muted-foreground mt-1.5 grid gap-1 text-[11px]">
 											<span>• Foreign-key enforcement is enabled for every session.</span>
 											<span>• WAL mode improves reader/writer concurrency.</span>
 											<span
@@ -1526,7 +1525,8 @@
 								{:else}
 									<div class="col-span-2 mt-1 flex items-center gap-2 border-b pb-2">
 										<Server class="text-muted-foreground h-3.5 w-3.5" />
-										<span class="text-[10px] font-bold">{selectedProvider.name} connection</span>
+										<span class="text-[12px] font-semibold">{selectedProvider.name} connection</span
+										>
 									</div>
 									{#if provider === 'oracle'}
 										<div class="col-span-2">
@@ -1561,7 +1561,7 @@
 												/>
 												<button
 													type="button"
-													class="rt-toolbar-button h-9 shrink-0 gap-1.5 px-3 text-[9px] font-bold"
+													class="rt-toolbar-button border-border h-9 shrink-0 gap-1.5 px-3 text-[12px] font-semibold"
 													onclick={() => void chooseOracleTNSFile()}
 													disabled={action !== null}
 												>
@@ -1582,7 +1582,7 @@
 												triggerClass="h-9 px-3 text-xs"
 												placeholder="Choose a TNS alias"
 											/>
-											<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+											<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
 												The reviewed descriptor supplies host, port, protocol, and service name.
 												Included files are not followed automatically.
 											</p>
@@ -1621,7 +1621,7 @@
 
 									<div class="col-span-2 mt-1 flex items-center gap-2 border-b pb-2">
 										<Lock class="text-muted-foreground h-3.5 w-3.5" />
-										<span class="text-[10px] font-bold">Authentication & TLS</span>
+										<span class="text-[12px] font-semibold">Authentication & TLS</span>
 									</div>
 									{#if provider === 'sqlserver'}
 										<div class="col-span-2">
@@ -1635,7 +1635,7 @@
 												disabled={action !== null}
 												triggerClass="h-9 px-3 text-xs"
 											/>
-											<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+											<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
 												{selectedSQLServerAuth.description}
 												{#if sqlServerAuthMode === 'integrated'}
 													This mode is available in the Windows desktop build.
@@ -1677,7 +1677,7 @@
 												{#if hasStoredPassword && storedPasswordMatchesAuth}
 													<button
 														type="button"
-														class="text-muted-foreground hover:text-destructive cursor-pointer text-[8px] font-semibold"
+														class="text-muted-foreground hover:text-destructive cursor-pointer text-[11px] font-semibold"
 														onclick={clearStoredPassword}
 														disabled={action !== null}
 													>
@@ -1757,7 +1757,7 @@
 											placeholder="Select TLS mode"
 										/>
 										{#if provider === 'sqlserver' && sslMode === 'strict'}
-											<p class="text-muted-foreground mt-1.5 text-[8px] leading-relaxed">
+											<p class="text-muted-foreground mt-1.5 text-[11px] leading-relaxed">
 												TDS 8.0 verifies both the server certificate and connection hostname. Use
 												SQL Server 2025+ on Linux; SQL Server 2022 Linux accepts Verify full (TDS
 												7.4), while 2022 Windows and Azure SQL can support Strict. Add a CA path
@@ -1768,24 +1768,20 @@
 
 									{#if provider === 'oracle'}
 										<div
-											class="col-span-2 overflow-hidden rounded-lg border bg-[var(--surface-sunken)]"
+											class="col-span-2 overflow-hidden rounded-md border bg-[var(--surface-sunken)]"
 										>
 											<div class="flex items-center gap-3 px-3.5 py-3">
-												<span
-													class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-[var(--surface-raised)]"
-												>
-													<ShieldCheck class="text-muted-foreground h-3.5 w-3.5" />
-												</span>
+												<ShieldCheck class="text-muted-foreground h-4 w-4 shrink-0" />
 												<div class="min-w-0 flex-1">
-													<p class="text-[10px] font-bold">Oracle Wallet</p>
-													<p class="text-muted-foreground mt-0.5 text-[8px] leading-relaxed">
+													<p class="text-[12px] font-semibold">Oracle Wallet</p>
+													<p class="text-muted-foreground mt-0.5 text-[11px] leading-relaxed">
 														Optional TCPS trust material from
 														<code>ewallet.p12</code> or <code>cwallet.sso</code>.
 													</p>
 												</div>
 												<button
 													type="button"
-													class="rt-toolbar-button h-8 shrink-0 gap-1.5 px-2.5 text-[9px] font-bold"
+													class="rt-toolbar-button border-border h-8 shrink-0 gap-1.5 px-2.5 text-[11px] font-semibold"
 													onclick={() => void chooseOracleWallet()}
 													disabled={action !== null}
 												>
@@ -1804,7 +1800,7 @@
 															</label>
 															<button
 																type="button"
-																class="text-muted-foreground hover:text-destructive text-[8px] font-semibold"
+																class="text-muted-foreground hover:text-destructive text-[11px] font-semibold"
 																onclick={removeOracleWallet}
 																disabled={action !== null}
 															>
@@ -1817,7 +1813,7 @@
 															readonly
 															disabled={action !== null}
 														/>
-														<p class="text-muted-foreground mt-1 text-[8px]">
+														<p class="text-muted-foreground mt-1 text-[11px]">
 															{oracleWalletHasAutoLogin
 																? 'Auto-login wallet detected; a password is not required.'
 																: 'Password-protected wallet detected.'}
@@ -1831,7 +1827,7 @@
 															{#if hasStoredOracleWalletPassword}
 																<button
 																	type="button"
-																	class="text-muted-foreground hover:text-destructive text-[8px] font-semibold"
+																	class="text-muted-foreground hover:text-destructive text-[11px] font-semibold"
 																	onclick={clearStoredOracleWalletPassword}
 																	disabled={action !== null}
 																>
@@ -1840,7 +1836,7 @@
 																		: 'Stored securely · remove'}
 																</button>
 															{:else if oracleWalletHasAutoLogin}
-																<span class="text-muted-foreground text-[8px] font-semibold">
+																<span class="text-muted-foreground text-[11px] font-medium">
 																	Optional
 																</span>
 															{/if}
@@ -1875,7 +1871,7 @@
 															</button>
 														</div>
 													</div>
-													<p class="text-muted-foreground col-span-2 text-[8px] leading-relaxed">
+													<p class="text-muted-foreground col-span-2 text-[11px] leading-relaxed">
 														Wallet passwords are stored only in the operating system credential
 														store. Selecting a Wallet disables separate certificate paths and SSH
 														tunnelling.
@@ -1919,12 +1915,12 @@
 
 									{#if (provider === 'oracle' && (oracleUsesTNS || oracleUsesWallet)) || sqlServerIntegrated}
 										<div
-											class="col-span-2 flex items-start gap-3 rounded-lg border bg-[var(--surface-sunken)] px-3.5 py-3"
+											class="col-span-2 flex items-start gap-3 rounded-md border bg-[var(--surface-sunken)] px-3.5 py-3"
 										>
-											<Network class="text-muted-foreground mt-0.5 h-3.5 w-3.5 shrink-0" />
+											<Network class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
 											<div>
-												<p class="text-[9px] font-bold">SSH tunnel unavailable</p>
-												<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+												<p class="text-[12px] font-semibold">SSH tunnel unavailable</p>
+												<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
 													{sqlServerIntegrated
 														? 'Windows Integrated authentication must preserve the reviewed SQL Server identity for SSPI and cannot be routed through an SSH endpoint.'
 														: oracleUsesTNS
@@ -1935,7 +1931,7 @@
 										</div>
 									{:else}
 										<div
-											class="col-span-2 overflow-hidden rounded-lg border bg-[var(--surface-sunken)]"
+											class="col-span-2 overflow-hidden rounded-md border bg-[var(--surface-sunken)]"
 										>
 											<div class="flex min-h-12 items-center">
 												<button
@@ -1945,14 +1941,10 @@
 													disabled={action !== null}
 													aria-expanded={sshExpanded}
 												>
-													<span
-														class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-[var(--surface-raised)]"
-													>
-														<Network class="text-muted-foreground h-3.5 w-3.5" />
-													</span>
+													<Network class="text-muted-foreground h-4 w-4 shrink-0" />
 													<span class="min-w-0 flex-1">
-														<span class="block text-[10px] font-bold">SSH tunnel</span>
-														<span class="text-muted-foreground mt-0.5 block text-[8px]">
+														<span class="block text-[12px] font-semibold">SSH tunnel</span>
+														<span class="text-muted-foreground mt-0.5 block text-[11px]">
 															{sshEnabled
 																? `Via ${sshHost || 'SSH host'}:${sshPort || CONNECTION_DEFAULTS.sshPort}`
 																: 'Optional secure forwarding through a bastion host'}
@@ -1966,7 +1958,7 @@
 												</button>
 												<button
 													type="button"
-													class="mr-3 inline-flex h-7 min-w-12 items-center justify-center rounded-md border px-2.5 text-[10px] font-bold transition-colors {sshEnabled
+													class="mr-3 inline-flex h-7 min-w-12 items-center justify-center rounded-md border px-2.5 text-[11px] font-semibold transition-colors {sshEnabled
 														? 'border-success-border bg-success-soft text-success-foreground'
 														: 'text-muted-foreground bg-[var(--surface-raised)]'}"
 													onclick={() => {

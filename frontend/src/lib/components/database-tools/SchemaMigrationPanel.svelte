@@ -7,8 +7,7 @@
 		Code2,
 		Loader2,
 		RefreshCw,
-		ShieldAlert,
-		Sparkles
+		ShieldAlert
 	} from 'lucide-svelte';
 	import {
 		ApplySchemaMigration,
@@ -249,22 +248,22 @@
 <div class="grid min-h-0 flex-1 grid-cols-[310px_minmax(0,1fr)] overflow-hidden">
 	<aside class="min-h-0 overflow-y-auto border-r bg-[var(--surface-sunken)] p-4">
 		<div class="mb-4">
-			<h3 class="text-[11px] font-bold">Compare endpoints</h3>
-			<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+			<h3 class="text-[13px] font-bold">Compare endpoints</h3>
+			<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
 				Source is the desired structure. Only reviewed statements run against the target.
 			</p>
 		</div>
 
 		<div class="space-y-3">
-			<section class="rounded-xl border bg-[var(--surface-raised)] p-3">
+			<section class="rounded-md border bg-[var(--surface-raised)] p-3">
 				<div class="mb-2 flex items-center justify-between">
-					<span class="text-[8px] font-bold tracking-[0.08em] uppercase">Source</span>
-					<span class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[7px]"
+					<span class="text-[12px] font-semibold">Source</span>
+					<span class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[11px]"
 						>Desired</span
 					>
 				</div>
 				<label class="block">
-					<span class="text-muted-foreground mb-1 block text-[8px]">Connection</span>
+					<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">Connection</span>
 					<FilterCombobox
 						id="schema-sync-source-connection"
 						options={connectionOptions}
@@ -277,11 +276,13 @@
 						searchable={connections.length > 8}
 						searchPlaceholder="Find connection…"
 						disabled={loadingSchemas || comparing || applying}
-						triggerClass="h-9 px-2 text-[9px]"
+						triggerClass="h-9 px-2.5 text-[12px]"
 					/>
 				</label>
-				<label class="mt-2 block">
-					<span class="text-muted-foreground mb-1 block text-[8px]">Schema / database</span>
+				<label class="mt-2.5 block">
+					<span class="text-muted-foreground mb-1 block text-[11px] font-semibold"
+						>Schema / database</span
+					>
 					<FilterCombobox
 						id="schema-sync-source-schema"
 						options={sourceSchemaOptions}
@@ -293,7 +294,7 @@
 						searchable={sourceSchemas.length > 8}
 						searchPlaceholder="Find schema…"
 						disabled={loadingSchemas || comparing || applying}
-						triggerClass="h-9 px-2 text-[9px]"
+						triggerClass="h-9 px-2.5 text-[12px]"
 					/>
 				</label>
 			</section>
@@ -306,15 +307,16 @@
 				</span>
 			</div>
 
-			<section class="rounded-xl border bg-[var(--surface-raised)] p-3">
+			<section class="rounded-md border bg-[var(--surface-raised)] p-3">
 				<div class="mb-2 flex items-center justify-between">
-					<span class="text-[8px] font-bold tracking-[0.08em] uppercase">Target</span>
-					<span class="bg-warning-soft text-warning rounded px-1.5 py-0.5 text-[7px]"
+					<span class="text-[12px] font-semibold">Target</span>
+					<span
+						class="bg-warning-soft text-warning-foreground rounded px-1.5 py-0.5 text-[11px] font-medium"
 						>Will change</span
 					>
 				</div>
 				<label class="block">
-					<span class="text-muted-foreground mb-1 block text-[8px]">Connection</span>
+					<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">Connection</span>
 					<FilterCombobox
 						id="schema-sync-target-connection"
 						options={targetConnectionOptions}
@@ -327,11 +329,13 @@
 						searchable={compatibleTargets.length > 8}
 						searchPlaceholder="Find connection…"
 						disabled={loadingSchemas || comparing || applying}
-						triggerClass="h-9 px-2 text-[9px]"
+						triggerClass="h-9 px-2.5 text-[12px]"
 					/>
 				</label>
-				<label class="mt-2 block">
-					<span class="text-muted-foreground mb-1 block text-[8px]">Schema / database</span>
+				<label class="mt-2.5 block">
+					<span class="text-muted-foreground mb-1 block text-[11px] font-semibold"
+						>Schema / database</span
+					>
 					<FilterCombobox
 						id="schema-sync-target-schema"
 						options={targetSchemaOptions}
@@ -343,15 +347,15 @@
 						searchable={targetSchemas.length > 8}
 						searchPlaceholder="Find schema…"
 						disabled={loadingSchemas || comparing || applying}
-						triggerClass="h-9 px-2 text-[9px]"
+						triggerClass="h-9 px-2.5 text-[12px]"
 					/>
 				</label>
 			</section>
 
-			<label class="flex cursor-pointer items-start gap-2.5 rounded-xl border p-3">
+			<label class="flex cursor-pointer items-start gap-2.5 rounded-md border p-3">
 				<input
 					type="checkbox"
-					class="mt-0.5"
+					class="accent-primary mt-0.5"
 					checked={includeDestructive}
 					onchange={(event) => {
 						includeDestructive = event.currentTarget.checked;
@@ -359,8 +363,8 @@
 					}}
 				/>
 				<span>
-					<span class="block text-[9px] font-bold">Include removals</span>
-					<span class="text-muted-foreground mt-0.5 block text-[8px] leading-relaxed">
+					<span class="block text-[12px] font-semibold">Include removals</span>
+					<span class="text-muted-foreground mt-0.5 block text-[11px] leading-relaxed">
 						Generate DROP statements for extra target tables, columns, and indexes.
 					</span>
 				</span>
@@ -368,7 +372,7 @@
 
 			<button
 				type="button"
-				class="rt-primary-button flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg text-[9px] font-bold"
+				class="rt-primary-button flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md text-[12px] font-semibold"
 				onclick={compareSchemas}
 				disabled={!canCompare || comparing || loadingSchemas}
 			>
@@ -385,10 +389,10 @@
 	<section class="flex min-h-0 min-w-0 flex-col">
 		{#if error}
 			<div
-				class="border-danger-border bg-danger-soft text-danger m-4 mb-0 flex items-start gap-2 rounded-lg border px-3 py-2 text-[8px]"
+				class="border-danger-border bg-danger-soft text-danger-foreground m-4 mb-0 flex items-start gap-2 rounded-md border px-3 py-2 text-[12px]"
 				role="alert"
 			>
-				<CircleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+				<CircleAlert class="mt-0.5 h-4 w-4 shrink-0" />
 				<span>{error}</span>
 			</div>
 		{/if}
@@ -396,13 +400,9 @@
 		{#if !preview}
 			<div class="flex flex-1 items-center justify-center p-8 text-center">
 				<div class="max-w-xs">
-					<span
-						class="bg-primary/10 text-primary mx-auto flex h-11 w-11 items-center justify-center rounded-xl"
-					>
-						<Sparkles class="h-5 w-5" />
-					</span>
-					<h3 class="mt-4 text-[12px] font-bold">Generate a reviewed migration</h3>
-					<p class="text-muted-foreground mt-1.5 text-[9px] leading-relaxed">
+					<Code2 class="text-primary mx-auto h-6 w-6" />
+					<h3 class="mt-3 text-[14px] font-bold">Generate a reviewed migration</h3>
+					<p class="text-muted-foreground mt-1.5 text-[12px] leading-relaxed">
 						{APPLICATION.name} compares tables, columns, constraints, and indexes without changing either
 						connection.
 					</p>
@@ -411,21 +411,21 @@
 		{:else}
 			<div class="flex shrink-0 items-center gap-3 border-b px-4 py-3">
 				<div class="min-w-0 flex-1">
-					<h3 class="text-[10px] font-bold">
+					<h3 class="text-[13px] font-semibold">
 						{preview.changes.length === 0
 							? 'Schemas are aligned'
 							: `${preview.changes.length} differences`}
 					</h3>
-					<p class="text-muted-foreground mt-0.5 text-[8px]">
+					<p class="text-muted-foreground mt-0.5 text-[11px]">
 						{preview.statementCount} statements · {preview.manualChanges} manual ·
 						{preview.transactional ? 'transactional apply' : 'engine auto-commit'}
 					</p>
 				</div>
 				{#if preview.destructive}
 					<span
-						class="bg-warning-soft text-warning flex items-center gap-1 rounded-full px-2 py-1 text-[8px] font-bold"
+						class="border-warning-border bg-warning-soft text-warning-foreground flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold"
 					>
-						<ShieldAlert class="h-3 w-3" />
+						<ShieldAlert class="h-3.5 w-3.5" />
 						Destructive
 					</span>
 				{/if}
@@ -435,28 +435,28 @@
 				<div class="min-h-0 overflow-y-auto border-b p-3">
 					{#if preview.changes.length === 0}
 						<div
-							class="flex h-full min-h-32 items-center justify-center rounded-xl border border-dashed text-center"
+							class="flex h-full min-h-32 items-center justify-center rounded-md border border-dashed text-center"
 						>
 							<div>
 								<Check class="text-success mx-auto h-5 w-5" />
-								<p class="mt-2 text-[9px] font-bold">No structural drift found</p>
+								<p class="mt-2 text-[12px] font-semibold">No structural drift found</p>
 							</div>
 						</div>
 					{:else}
 						<div class="space-y-1.5">
 							{#each preview.changes as change (change.id)}
 								<div
-									class="flex items-start gap-2.5 rounded-lg border px-3 py-2.5 {change.supported &&
+									class="flex items-start gap-2.5 rounded-md border px-3 py-2.5 {change.supported &&
 									change.selected
 										? 'bg-[var(--surface-sunken)]'
 										: 'border-dashed opacity-75'}"
 								>
 									<span
-										class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md {change.supported &&
+										class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded {change.supported &&
 										change.selected
 											? change.destructive
-												? 'bg-danger-soft text-danger'
-												: 'bg-info-soft text-info'
+												? 'bg-danger-soft text-danger-foreground'
+												: 'bg-info-soft text-info-foreground'
 											: 'bg-muted text-muted-foreground'}"
 									>
 										{#if change.supported && change.selected}
@@ -466,12 +466,14 @@
 										{/if}
 									</span>
 									<span class="min-w-0 flex-1">
-										<span class="block truncate text-[9px] font-bold">{change.summary}</span>
-										<span class="text-muted-foreground mt-0.5 block text-[7px]">
+										<span class="block truncate text-[12px] font-semibold">{change.summary}</span>
+										<span class="text-muted-foreground mt-0.5 block font-mono text-[11px]">
 											{change.action.replaceAll('_', ' ')} · {change.object}
 										</span>
 										{#if change.reason}
-											<span class="text-warning mt-1 block text-[7px]">{change.reason}</span>
+											<span class="text-warning-foreground mt-1 block text-[11px]"
+												>{change.reason}</span
+											>
 										{/if}
 									</span>
 								</div>
@@ -483,13 +485,13 @@
 				<div class="rt-code-surface flex min-h-0 flex-col">
 					<div class="border-on-solid/10 flex h-9 shrink-0 items-center gap-2 border-b px-3">
 						<Code2 class="text-muted-foreground h-3.5 w-3.5" />
-						<span class="text-[8px] font-bold tracking-[0.08em] uppercase">Migration SQL</span>
-						<span class="text-muted-foreground ml-auto font-mono text-[7px]"
+						<span class="text-[12px] font-semibold">Migration SQL</span>
+						<span class="text-muted-foreground ml-auto font-mono text-[11px]"
 							>{preview.fingerprint.slice(0, 12)}</span
 						>
 					</div>
 					<pre
-						class="min-h-0 flex-1 overflow-auto p-4 font-mono text-[9px] leading-relaxed whitespace-pre-wrap">{preview.sql ||
+						class="min-h-0 flex-1 overflow-auto p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap">{preview.sql ||
 							'-- No automatic statements. Manual differences are listed above.'}</pre>
 				</div>
 			</div>
@@ -497,21 +499,21 @@
 			{#if preview.statementCount > 0}
 				<footer class="shrink-0 space-y-2 border-t bg-[var(--surface-raised)] px-4 py-3">
 					<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-						<label class="flex cursor-pointer items-center gap-2 text-[8px]">
-							<input type="checkbox" bind:checked={reviewed} />
+						<label class="flex cursor-pointer items-center gap-2 text-[12px]">
+							<input type="checkbox" class="accent-primary" bind:checked={reviewed} />
 							I reviewed the generated SQL
 						</label>
 						{#if preview.manualChanges > 0}
-							<label class="flex cursor-pointer items-center gap-2 text-[8px]">
-								<input type="checkbox" bind:checked={acknowledgeManual} />
+							<label class="flex cursor-pointer items-center gap-2 text-[12px]">
+								<input type="checkbox" class="accent-primary" bind:checked={acknowledgeManual} />
 								I understand {preview.manualChanges} differences remain manual
 							</label>
 						{/if}
 						{#if preview.destructive}
-							<label class="ml-auto flex items-center gap-2 text-[8px]">
-								Type <strong>{targetSchema}</strong>
+							<label class="ml-auto flex items-center gap-2 text-[11px]">
+								Type <strong class="font-mono">{targetSchema}</strong>
 								<input
-									class="rt-input h-7 w-28 px-2 text-[8px]"
+									class="rt-input h-8 w-32 px-2 font-mono text-[12px]"
 									bind:value={destructiveConfirmation}
 									placeholder={targetSchema}
 								/>
@@ -519,7 +521,7 @@
 						{/if}
 						<button
 							type="button"
-							class="rt-primary-button ml-auto flex h-8 cursor-pointer items-center gap-2 rounded-md px-3 text-[8px] font-bold"
+							class="rt-primary-button ml-auto flex h-8 cursor-pointer items-center gap-2 rounded-md px-3.5 text-[12px] font-semibold"
 							onclick={applyMigration}
 							disabled={!canApply}
 						>

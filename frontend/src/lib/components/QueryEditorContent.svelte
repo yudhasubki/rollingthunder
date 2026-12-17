@@ -1375,16 +1375,14 @@
 	class="query-editor-shell relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--background)] p-3"
 >
 	<!-- Toolbar -->
-	<div class="query-editor-toolbar mb-2 flex min-h-8 shrink-0 items-center justify-between gap-3">
+	<div class="query-editor-toolbar mb-2 flex min-h-9 shrink-0 items-center justify-between gap-3">
 		<div class="flex min-w-0 items-center gap-2">
-			<span class="bg-primary/10 text-primary flex h-6 w-6 items-center justify-center rounded-md">
-				<Play class="h-3 w-3" fill="currentColor" />
-			</span>
+			<Play class="text-primary h-3.5 w-3.5 shrink-0" fill="currentColor" />
 			<div class="min-w-0">
-				<h3 class="text-[11px] font-bold">SQL editor</h3>
+				<h3 class="text-[12px] font-semibold">SQL editor</h3>
 				<p
-					class="truncate text-[9px] {autocompleteMetadata.error
-						? 'text-destructive'
+					class="truncate text-[11px] {autocompleteMetadata.error
+						? 'text-danger-foreground'
 						: 'text-muted-foreground'}"
 					title={autocompleteMetadata.error || 'Schema-aware SQL autocomplete'}
 				>
@@ -1401,27 +1399,27 @@
 		</div>
 		<div class="query-editor-actions flex shrink-0 items-center gap-1">
 			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[9px] font-semibold"
+				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
 				onclick={clearEditor}
 				title="Clear the SQL editor. Undo with Ctrl/Cmd+Z."
 				aria-label="Clear SQL editor"
 			>
-				<Eraser class="h-3 w-3" />
+				<Eraser class="h-3.5 w-3.5" />
 				Clear SQL
 			</button>
 			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[10px]"
+				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
 				onclick={() => (showHistory = !showHistory)}
 			>
-				<History class="h-3 w-3" />
+				<History class="h-3.5 w-3.5" />
 				History
 			</button>
 			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[9px]"
+				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
 				onclick={() => (savedQueriesOpen = true)}
 				title="Save or open a named query"
 			>
-				<Bookmark class="h-3 w-3" />
+				<Bookmark class="h-3.5 w-3.5" />
 				Saved
 			</button>
 			<span class="bg-border mx-0.5 h-4 w-px"></span>
@@ -1429,55 +1427,55 @@
 				class="rt-toolbar-button h-7 w-7 cursor-pointer"
 				onclick={() => void openSQLWorkspaceFile()}
 				disabled={sqlFileBusy}
-				title="Open SQL file (⌘O)"
+				title="Open SQL file (Ctrl+O)"
 				aria-label="Open SQL file"
 			>
 				<FolderOpen class="h-3.5 w-3.5" />
 			</button>
 			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[9px]"
+				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
 				onclick={(event) => void saveSQLWorkspaceFile(event.shiftKey)}
 				disabled={sqlFileBusy}
-				title="Save SQL file (⌘S). Shift-click for Save As."
+				title="Save SQL file (Ctrl+S). Shift-click for Save As."
 			>
 				{#if sqlFileBusy}
-					<Loader2 class="h-3 w-3 animate-spin" />
+					<Loader2 class="h-3.5 w-3.5 animate-spin" />
 				{:else}
-					<Save class="h-3 w-3" />
+					<Save class="h-3.5 w-3.5" />
 				{/if}
-				<span class="max-w-24 truncate">
+				<span class="max-w-28 truncate">
 					{sqlFileName ? `${sqlFileName}${sqlFileDirty ? ' •' : ''}` : 'Save file'}
 				</span>
 			</button>
 			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[9px] font-semibold"
+				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
 				onclick={formatEditor}
 				title="Format SQL (Shift+Alt+F)"
 				aria-label="Format SQL"
 			>
-				<WandSparkles class="h-3 w-3" />
+				<WandSparkles class="h-3.5 w-3.5" />
 				Format
 			</button>
 			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[9px] font-semibold"
+				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
 				onclick={() => void jumpToIdentifier()}
 				title="Open the table or column under the caret (F12)"
 				aria-label="Open database object under the caret"
 			>
-				<LocateFixed class="h-3 w-3" />
+				<LocateFixed class="h-3.5 w-3.5" />
 				Open object
 			</button>
 			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[9px] font-semibold"
+				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
 				onclick={() => (toolingSettingsOpen = true)}
 				title="Manual formatter preferences and live lint rules"
 				aria-label={`Format and lint settings${lintIssues.length ? `, ${lintIssues.length} issues` : ''}`}
 			>
-				<Settings2 class="h-3 w-3" />
+				<Settings2 class="h-3.5 w-3.5" />
 				Format & lint
 				{#if lintIssues.length}
 					<span
-						class="border-warning-border bg-warning-soft text-warning-foreground inline-flex min-w-4 items-center justify-center rounded border px-1 text-[9px] tabular-nums"
+						class="border-warning-border bg-warning-soft text-warning-foreground inline-flex min-w-4 items-center justify-center rounded border px-1 text-[11px] font-semibold tabular-nums"
 						>{lintIssues.length}</span
 					>
 				{/if}
@@ -1486,7 +1484,7 @@
 
 			{#if transactionID}
 				<span
-					class="inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[9px] font-semibold {transactionState ===
+					class="inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-semibold {transactionState ===
 					'failed'
 						? 'border-danger-border bg-danger-soft text-danger-foreground'
 						: 'border-warning-border bg-warning-soft text-warning-foreground'}"
@@ -1508,46 +1506,46 @@
 					{/if}
 				</span>
 				<button
-					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[9px] font-semibold disabled:pointer-events-none disabled:opacity-35"
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-35"
 					onclick={commitTransaction}
 					disabled={isRunning || transactionState !== 'active'}
 					title={transactionState === 'failed'
 						? 'A failed transaction must be rolled back'
 						: 'Commit all pending changes'}
 				>
-					<CheckCheck class="h-3 w-3" />
+					<CheckCheck class="h-3.5 w-3.5" />
 					Commit
 				</button>
 				<button
-					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[9px] font-semibold disabled:pointer-events-none disabled:opacity-35"
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-35"
 					onclick={rollbackTransaction}
 					disabled={isRunning ||
 						transactionState === 'committing' ||
 						transactionState === 'rolling_back'}
 					title="Discard all pending changes"
 				>
-					<Undo2 class="h-3 w-3" />
+					<Undo2 class="h-3.5 w-3.5" />
 					Rollback
 				</button>
 			{:else}
 				<button
-					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[9px] font-semibold disabled:pointer-events-none disabled:opacity-35"
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-35"
 					onclick={beginTransaction}
 					disabled={isRunning || transactionState !== 'idle'}
 					title="Start an explicit transaction for this query tab"
 				>
 					{#if transactionState === 'starting'}
-						<Loader2 class="h-3 w-3 animate-spin" />
+						<Loader2 class="h-3.5 w-3.5 animate-spin" />
 						Starting
 					{:else}
-						<CircleDot class="h-3 w-3" />
+						<CircleDot class="h-3.5 w-3.5" />
 						Begin
 					{/if}
 				</button>
 			{/if}
 
 			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[9px] font-semibold disabled:pointer-events-none disabled:opacity-45"
+				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-45"
 				onclick={() => void handleExplain()}
 				disabled={isRunning || explainLoading}
 				title={transactionState === 'idle'
@@ -1555,31 +1553,31 @@
 					: 'Commit or roll back the current transaction before using Explain'}
 			>
 				{#if explainLoading}
-					<Loader2 class="h-3 w-3 animate-spin" />
+					<Loader2 class="h-3.5 w-3.5 animate-spin" />
 				{:else}
-					<ChartNoAxesCombined class="h-3 w-3" />
+					<ChartNoAxesCombined class="h-3.5 w-3.5" />
 				{/if}
 				{explainLoading ? 'Explaining…' : 'Explain'}
 			</button>
 
 			{#if isRunning}
 				<button
-					class="border-danger-border bg-danger-soft text-danger-foreground hover:bg-danger-soft inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-[10px] font-bold transition-colors disabled:cursor-wait disabled:opacity-60"
+					class="border-danger-border bg-danger-soft text-danger-foreground hover:bg-danger-soft inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-[12px] font-semibold transition-colors disabled:cursor-wait disabled:opacity-60"
 					onclick={cancelRunningQuery}
 					disabled={queryCancelling}
 					title="Cancel the running query"
 				>
 					{#if queryCancelling}
-						<Loader2 class="h-3 w-3 animate-spin" />
+						<Loader2 class="h-3.5 w-3.5 animate-spin" />
 						Cancelling…
 					{:else}
 						<Square class="h-3 w-3" fill="currentColor" />
-						Cancel <span class="font-mono text-[9px] opacity-75">{queryElapsedSeconds}s</span>
+						Cancel <span class="font-mono text-[11px] opacity-80">{queryElapsedSeconds}s</span>
 					{/if}
 				</button>
 			{:else}
 				<button
-					class="rt-primary-button inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[10px] font-bold disabled:pointer-events-none disabled:opacity-50"
+					class="rt-primary-button inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold disabled:pointer-events-none disabled:opacity-50"
 					onclick={handleRun}
 					disabled={transactionState !== 'idle' && transactionState !== 'active'}
 					title={transactionState === 'failed'
@@ -1587,7 +1585,7 @@
 						: 'Run selected or current statement'}
 				>
 					<Play class="h-3 w-3" fill="currentColor" />
-					Run <span class="text-primary-foreground/70 text-[9px]">⌘ ↵</span>
+					Run <span class="text-primary-foreground/75 text-[11px]">Ctrl+↵</span>
 				</button>
 			{/if}
 		</div>
@@ -1595,14 +1593,14 @@
 
 	{#if navigationNotice}
 		<div
-			class="border-warning-border bg-warning-soft text-warning-foreground mb-2 flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2"
+			class="border-warning-border bg-warning-soft text-warning-foreground mb-2 flex shrink-0 items-center gap-2 rounded-md border px-3 py-2"
 			role="status"
 			aria-live="polite"
 		>
 			<LocateFixed class="h-3.5 w-3.5 shrink-0" />
-			<div class="min-w-0 flex-1 text-[9px]">
-				<span class="font-bold">{navigationNotice.title}</span>
-				<span class="ml-1 opacity-80">{navigationNotice.detail}</span>
+			<div class="min-w-0 flex-1 text-[12px]">
+				<span class="font-semibold">{navigationNotice.title}</span>
+				<span class="ml-1 opacity-90">{navigationNotice.detail}</span>
 			</div>
 			<button
 				type="button"
@@ -1610,22 +1608,20 @@
 				onclick={() => (navigationNotice = null)}
 				aria-label="Dismiss object navigation message"
 			>
-				<X class="h-3 w-3" />
+				<X class="h-3.5 w-3.5" />
 			</button>
 		</div>
 	{/if}
 
 	<!-- History Panel (slide-out) -->
 	{#if showHistory}
-		<div
-			class="mb-2 max-h-52 overflow-auto rounded-lg border bg-[var(--surface-raised)] p-2 shadow-sm"
-		>
-			<div class="mb-2 flex items-center justify-between">
-				<span class="text-[11px] font-bold">Query history</span>
+		<div class="mb-2 max-h-52 overflow-auto rounded-md border bg-[var(--surface-raised)] p-2">
+			<div class="mb-2 flex items-center justify-between px-1">
+				<span class="text-[12px] font-semibold">Query history</span>
 				<div class="flex items-center gap-1">
 					{#if getQueryHistory().length > 0}
 						<button
-							class="hover:bg-destructive/10 hover:text-destructive rounded p-1 text-xs transition-colors"
+							class="hover:bg-danger-soft hover:text-danger-foreground rounded p-1 text-xs transition-colors"
 							onclick={clearQueryHistory}
 							title="Clear all history"
 						>
@@ -1641,7 +1637,7 @@
 				</div>
 			</div>
 			{#if getQueryHistory().length === 0}
-				<div class="text-muted-foreground py-4 text-center text-[11px]">No query history yet</div>
+				<div class="text-muted-foreground py-4 text-center text-[12px]">No query history yet</div>
 			{:else}
 				<div class="space-y-1">
 					{#each getQueryHistory() as item (item.id)}
@@ -1652,7 +1648,7 @@
 							onclick={() => loadQueryFromHistory(item)}
 							onkeydown={(e) => e.key === 'Enter' && loadQueryFromHistory(item)}
 						>
-							<div class="mt-0.5 shrink-0">
+							<div class="mt-1 shrink-0">
 								{#if item.status === 'success'}
 									<div class="bg-success h-2 w-2 rounded-full"></div>
 								{:else}
@@ -1660,19 +1656,19 @@
 								{/if}
 							</div>
 							<div class="min-w-0 flex-1">
-								<div class="truncate font-mono text-[10px]">
+								<div class="truncate font-mono text-[12px]">
 									{item.query.substring(0, 80)}{item.query.length > 80 ? '...' : ''}
 								</div>
-								<div class="text-muted-foreground mt-0.5 flex items-center gap-2 text-[9px]">
+								<div class="text-muted-foreground mt-0.5 flex items-center gap-2 text-[11px]">
 									<span class="flex items-center gap-1">
 										<Clock class="h-3 w-3" />
 										{formatTimestamp(item.timestamp)}
 									</span>
 									{#if item.rowCount !== undefined}
-										<span>{item.rowCount} rows</span>
+										<span class="tabular-nums">{item.rowCount} rows</span>
 									{/if}
 									{#if item.executionTime !== undefined}
-										<span>{item.executionTime}ms</span>
+										<span class="tabular-nums">{item.executionTime}ms</span>
 									{/if}
 								</div>
 							</div>
@@ -1686,7 +1682,7 @@
 								title="Delete query history entry"
 								aria-label="Delete query history entry"
 							>
-								<Trash2 class="h-3 w-3" aria-hidden="true" />
+								<Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
 							</button>
 						</div>
 					{/each}
@@ -1696,22 +1692,23 @@
 	{/if}
 
 	<!-- Editor -->
-	<div class="h-52 flex-shrink-0 overflow-hidden rounded-lg border bg-[var(--code-bg)] shadow-sm">
+	<div class="h-52 flex-shrink-0 overflow-hidden rounded-md border bg-[var(--code-bg)]">
 		<div bind:this={editorContainer} class="h-full w-full"></div>
 	</div>
 
 	<!-- Results -->
 	<div class="mt-3 flex min-h-0 flex-1 flex-col">
-		<div class="mb-2 flex h-6 items-center justify-between">
-			<h4 class="text-[11px] font-bold">
+		<div class="mb-2 flex h-7 items-center justify-between">
+			<h4 class="flex items-center gap-1.5 text-[12px] font-semibold">
 				{explainPlan ? 'Explain plan' : 'Results'}
 				{#if !explainPlan && queryResults.length > 0}
-					<span class="bg-muted text-muted-foreground ml-1 rounded px-1.5 py-0.5 text-[9px]"
+					<span
+						class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums"
 						>{queryResults.length.toLocaleString()}{queryResultTruncated ? '+' : ''} rows</span
 					>
 					{#if queryResultTruncated}
 						<span
-							class="bg-warning-soft text-warning-foreground ml-1 rounded px-1.5 py-0.5 text-[9px] font-semibold"
+							class="border-warning-border bg-warning-soft text-warning-foreground rounded border px-1.5 py-0.5 text-[11px] font-semibold"
 							title={`${APPLICATION.name} caps interactive query results to keep the workspace responsive`}
 						>
 							Limited to {queryResultLimit.toLocaleString()}
@@ -1724,30 +1721,30 @@
 					<div class="flex h-7 items-center rounded-md border bg-[var(--surface-sunken)] p-0.5">
 						<button
 							type="button"
-							class="flex h-6 items-center gap-1.5 rounded px-2 text-[8px] font-semibold {resultView ===
+							class="flex h-6 items-center gap-1.5 rounded px-2 text-[11px] font-medium {resultView ===
 							'grid'
-								? 'bg-[var(--surface-raised)] shadow-sm'
-								: 'text-muted-foreground'}"
+								? 'text-foreground bg-[var(--surface-raised)] font-semibold'
+								: 'text-muted-foreground hover:text-foreground'}"
 							onclick={() => (resultView = 'grid')}
 						>
-							<Table2 class="h-3 w-3" />
+							<Table2 class="h-3.5 w-3.5" />
 							Grid
 						</button>
 						<button
 							type="button"
-							class="flex h-6 items-center gap-1.5 rounded px-2 text-[8px] font-semibold {resultView ===
+							class="flex h-6 items-center gap-1.5 rounded px-2 text-[11px] font-medium {resultView ===
 							'chart'
-								? 'bg-[var(--surface-raised)] shadow-sm'
-								: 'text-muted-foreground'}"
+								? 'text-foreground bg-[var(--surface-raised)] font-semibold'
+								: 'text-muted-foreground hover:text-foreground'}"
 							onclick={() => (resultView = 'chart')}
 						>
-							<BarChart3 class="h-3 w-3" />
+							<BarChart3 class="h-3.5 w-3.5" />
 							Chart
 						</button>
 					</div>
 				{/if}
 				{#if executedQuery && !errorMessage}
-					<span class="text-muted-foreground max-w-56 truncate font-mono text-[9px]">
+					<span class="text-muted-foreground max-w-64 truncate font-mono text-[11px]">
 						{executedQuery.split('\n')[0]}…
 					</span>
 				{/if}
@@ -1756,28 +1753,28 @@
 
 		{#if !explainPlan && queryResultSets.length > 1}
 			<nav
-				class="mb-2 flex shrink-0 items-center gap-1 overflow-x-auto rounded-lg border bg-[var(--surface-sunken)] p-1"
+				class="mb-2 flex shrink-0 items-center gap-1 overflow-x-auto rounded-md border bg-[var(--surface-sunken)] p-1"
 				aria-label="Query result sets"
 			>
 				{#each queryResultSets as result, index (`${result.index}-${index}`)}
 					<button
 						type="button"
-						class="flex h-7 min-w-24 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-left text-[8px] transition-colors {activeResultSetIndex ===
+						class="flex h-7 min-w-28 shrink-0 cursor-pointer items-center gap-1.5 rounded px-2.5 text-left text-[11px] transition-colors {activeResultSetIndex ===
 						index
-							? 'text-foreground bg-[var(--surface-raised)] shadow-sm'
+							? 'text-foreground bg-[var(--surface-raised)] font-semibold'
 							: 'text-muted-foreground hover:text-foreground'}"
 						onclick={() => selectResultSet(index)}
 						title={result.statement}
 					>
 						<span
-							class="bg-muted flex h-4 min-w-4 items-center justify-center rounded px-1 font-bold"
+							class="bg-muted flex h-4 min-w-4 items-center justify-center rounded px-1 font-mono font-semibold"
 						>
 							{index + 1}
 						</span>
-						<span class="max-w-28 truncate font-mono">
+						<span class="max-w-32 truncate font-mono">
 							{result.statement.trim().split(/\s+/).slice(0, 3).join(' ')}
 						</span>
-						<span class="ml-auto tabular-nums">{result.rows?.length || 0}</span>
+						<span class="ml-auto font-mono tabular-nums">{result.rows?.length || 0}</span>
 					</button>
 				{/each}
 			</nav>
@@ -1785,24 +1782,24 @@
 
 		{#if errorMessage}
 			<div
-				class="border-danger-border bg-danger-soft text-danger-foreground flex items-start gap-2.5 rounded-lg border p-3"
+				class="border-danger-border bg-danger-soft text-danger-foreground flex items-start gap-2.5 rounded-md border p-3.5"
 			>
 				<TriangleAlert class="mt-0.5 h-4 w-4 shrink-0" />
 				<div class="min-w-0">
 					<div class="flex flex-wrap items-center gap-2">
-						<strong class="text-xs">{errorMessage}</strong>
+						<strong class="text-[13px]">{errorMessage}</strong>
 						{#if errorCode}
 							<span
-								class="border-danger-border bg-danger-soft rounded border px-1.5 py-0.5 font-mono text-[8px] font-semibold tracking-wide"
+								class="border-danger-border bg-danger-soft rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold"
 								>{errorCode}</span
 							>
 						{/if}
 					</div>
 					{#if errorHint}
-						<p class="mt-1 text-[10px] leading-relaxed opacity-85">{errorHint}</p>
+						<p class="mt-1 text-[12px] leading-relaxed opacity-90">{errorHint}</p>
 					{/if}
 					{#if transactionState === 'failed'}
-						<p class="mt-1.5 text-[10px] font-semibold">
+						<p class="mt-1.5 text-[12px] font-semibold">
 							This transaction cannot continue. Roll it back before running another query.
 						</p>
 					{/if}
@@ -1814,7 +1811,7 @@
 			<div class="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
 				{#if queryResultTruncated}
 					<div
-						class="border-warning-border bg-warning-soft text-warning-foreground flex shrink-0 items-start gap-2 rounded-lg border px-3 py-2 text-[9px]"
+						class="border-warning-border bg-warning-soft text-warning-foreground flex shrink-0 items-start gap-2 rounded-md border px-3 py-2 text-[12px]"
 					>
 						<TriangleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
 						<span>
@@ -1824,7 +1821,7 @@
 						</span>
 					</div>
 				{/if}
-				<div class="min-h-0 flex-1 overflow-hidden">
+				<div class="min-h-0 flex-1 overflow-hidden rounded-md border">
 					{#if resultView === 'chart'}
 						<QueryResultChart data={queryResults} columns={resultColumns} />
 					{:else}
@@ -1848,21 +1845,20 @@
 			</div>
 		{:else}
 			<div
-				class="text-muted-foreground relative flex h-32 items-center justify-center overflow-hidden rounded-lg border border-dashed bg-[var(--surface-raised)] text-xs"
+				class="text-muted-foreground flex h-32 items-center justify-center rounded-md border border-dashed bg-[var(--surface-raised)] text-[12px]"
 			>
-				<div class="rt-empty-grid pointer-events-none absolute inset-0 opacity-60"></div>
-				<div class="relative flex flex-col items-center gap-2">
+				<div class="flex flex-col items-center gap-2">
 					{#if isRunning}
-						<Loader2 class="h-4 w-4 animate-spin opacity-50" />
+						<Loader2 class="h-4 w-4 animate-spin opacity-60" />
 						<span>Query is running · {queryElapsedSeconds}s</span>
 					{:else if queryCancelled}
-						<Square class="h-4 w-4 opacity-50" />
+						<Square class="h-4 w-4 opacity-60" />
 						<span>Query cancelled after {queryElapsedSeconds}s</span>
 					{:else if resultNotice}
-						<Undo2 class="h-4 w-4 opacity-50" />
+						<Undo2 class="h-4 w-4 opacity-60" />
 						<span class="max-w-md text-center">{resultNotice}</span>
 					{:else}
-						<Play class="h-4 w-4 opacity-50" />
+						<Play class="h-4 w-4 opacity-60" />
 						<span
 							>{executedQuery ? 'Query completed with no rows' : 'Run a query to see results'}</span
 						>
@@ -1877,38 +1873,34 @@
 	<div class="fixed inset-0 z-[90] flex items-center justify-center p-6">
 		<button
 			type="button"
-			class="bg-overlay/45 absolute inset-0 cursor-default backdrop-blur-[1px]"
+			class="bg-overlay/50 absolute inset-0 cursor-default"
 			onclick={cancelUnsafeMutation}
 			aria-label="Cancel unfiltered mutation"
 		></button>
 		<div
 			use:focusTrap
-			class="rt-popover relative w-full max-w-md rounded-xl p-4"
+			class="rt-popover relative w-full max-w-md rounded-lg p-4"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="unsafe-mutation-title"
 		>
 			<div class="flex items-start gap-3">
-				<span
-					class="bg-danger-soft text-danger-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-				>
-					<TriangleAlert class="h-4 w-4" />
-				</span>
+				<TriangleAlert class="text-danger-foreground mt-0.5 h-5 w-5 shrink-0" />
 				<div class="min-w-0">
-					<h3 id="unsafe-mutation-title" class="text-sm font-bold">Run unfiltered mutation?</h3>
-					<p class="text-muted-foreground mt-1 text-[10px] leading-relaxed">
+					<h3 id="unsafe-mutation-title" class="text-[14px] font-bold">Run unfiltered mutation?</h3>
+					<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">
 						{unsafeMutationDetail}
 					</p>
 				</div>
 			</div>
 
 			<pre
-				class="bg-muted/60 mt-3 max-h-32 overflow-auto rounded-lg border p-3 font-mono text-[10px] leading-relaxed whitespace-pre-wrap"><code
+				class="bg-muted/60 mt-3 max-h-32 overflow-auto rounded-md border p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap"><code
 					>{unsafeQueryPending}</code
 				></pre>
 
 			<div
-				class="border-warning-border bg-warning-soft text-warning-foreground mt-3 rounded-lg border px-3 py-2 text-[9px] leading-relaxed"
+				class="border-warning-border bg-warning-soft text-warning-foreground mt-3 rounded-md border px-3 py-2 text-[12px] leading-relaxed"
 			>
 				{#if transactionID}
 					The statement will run inside the active transaction. You can inspect the result and roll
@@ -1922,17 +1914,17 @@
 			<div class="mt-4 flex justify-end gap-2">
 				<button
 					type="button"
-					class="rt-toolbar-button h-8 cursor-pointer px-3 text-[10px] font-semibold"
+					class="rt-toolbar-button h-8 cursor-pointer px-3 text-[12px] font-medium"
 					onclick={cancelUnsafeMutation}
 				>
 					Cancel
 				</button>
 				<button
 					type="button"
-					class="bg-danger text-on-solid hover:bg-danger/90 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[10px] font-bold transition-colors"
+					class="bg-danger text-on-solid hover:bg-danger/90 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold transition-colors"
 					onclick={confirmUnsafeMutation}
 				>
-					<TriangleAlert class="h-3 w-3" />
+					<TriangleAlert class="h-3.5 w-3.5" />
 					Run anyway
 				</button>
 			</div>

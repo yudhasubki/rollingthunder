@@ -32,7 +32,7 @@
 		class: className = '',
 		disabled = false,
 		searchable = true,
-		triggerClass = 'h-8 px-2 text-[11px]',
+		triggerClass = 'h-8 px-2.5 text-[12px]',
 		searchPlaceholder = 'Search...',
 		emptyText = 'No results',
 		id = undefined
@@ -127,8 +127,8 @@
 	{#if $open}
 		<div
 			use:melt={$menu}
-			class="rt-popover text-popover-foreground z-[140] max-h-52 min-w-[132px] overflow-hidden rounded-lg p-1.5"
-			transition:fly={{ duration: 100, y: -5 }}
+			class="rt-popover text-popover-foreground z-[140] max-h-56 min-w-[140px] overflow-hidden rounded-md p-1"
+			transition:fly={{ duration: 100, y: -4 }}
 			data-filter-dropdown={id ?? 'options'}
 		>
 			{#if searchable}
@@ -136,7 +136,7 @@
 					<input
 						bind:this={searchInputElement}
 						bind:value={searchQuery}
-						class="rt-input placeholder:text-muted-foreground h-7 w-full px-2 text-[11px]"
+						class="rt-input placeholder:text-muted-foreground h-7 w-full px-2 text-[12px]"
 						placeholder={searchPlaceholder}
 						onkeydown={(event) => event.stopPropagation()}
 					/>
@@ -144,19 +144,19 @@
 			{/if}
 
 			<!-- Options -->
-			<div class="max-h-40 overflow-auto">
+			<div class="max-h-44 overflow-auto">
 				{#if filteredOptions.length === 0}
-					<div class="text-muted-foreground px-2 py-1.5 text-[11px]">{emptyText}</div>
+					<div class="text-muted-foreground px-2 py-1.5 text-[12px]">{emptyText}</div>
 				{:else}
 					{#each filteredOptions as opt (opt.value)}
 						<button
 							type="button"
 							use:melt={$optionEl({ value: opt.value, label: opt.label })}
-							class="hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[selected]:bg-accent flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-left text-[11px] outline-none"
+							class="hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[selected]:bg-accent flex w-full cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-[12px] outline-none"
 						>
-							<span>{opt.label}</span>
+							<span class="truncate">{opt.label}</span>
 							{#if $isSelected(opt.value)}
-								<Check class="h-4 w-4 shrink-0" />
+								<Check class="text-primary h-3.5 w-3.5 shrink-0" />
 							{/if}
 						</button>
 					{/each}

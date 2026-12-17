@@ -523,12 +523,10 @@
 >
 	<div class="flex h-11 shrink-0 items-center justify-between border-b px-3">
 		<div class="flex min-w-0 items-center gap-2">
-			<span class="bg-primary/10 text-primary flex h-6 w-6 items-center justify-center rounded-md">
-				<Database class="h-3.5 w-3.5" />
-			</span>
+			<Database class="text-primary h-4 w-4 shrink-0" />
 			<div class="min-w-0">
-				<div class="truncate text-xs font-bold">Database explorer</div>
-				<div class="text-muted-foreground truncate text-[9px]">
+				<div class="truncate text-[12px] font-semibold">Database explorer</div>
+				<div class="text-muted-foreground truncate text-[11px]">
 					{capabilities?.displayName || 'Database'} · {selectedSchema || 'Select a namespace'}
 				</div>
 			</div>
@@ -570,9 +568,7 @@
 			class="rt-popover text-popover-foreground z-50 min-w-40 rounded-lg p-1.5"
 			transition:fly={{ duration: 130, y: -6 }}
 		>
-			<div class="text-muted-foreground px-2 py-1 text-[10px] font-bold tracking-[0.1em] uppercase">
-				Create
-			</div>
+			<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Create</div>
 			<button
 				type="button"
 				use:melt={$ddItem}
@@ -681,7 +677,7 @@
 			/>
 		</div>
 		<span
-			class="text-muted-foreground flex h-8 min-w-8 items-center justify-center rounded-md border bg-[var(--surface-sunken)] px-1.5 text-[10px] font-semibold"
+			class="text-muted-foreground flex h-8 min-w-8 items-center justify-center rounded-md border bg-[var(--surface-sunken)] px-1.5 font-mono text-[11px] font-semibold tabular-nums"
 			title="Visible database objects"
 		>
 			{visibleObjectCount}
@@ -694,20 +690,18 @@
 				<div
 					class="border-primary h-5 w-5 animate-spin rounded-full border-2 border-t-transparent"
 				></div>
-				<span class="text-muted-foreground mt-2 text-[11px]">Loading database objects…</span>
-				<span class="text-muted-foreground mt-0.5 text-[9px]">{selectedSchema}</span>
+				<span class="text-muted-foreground mt-2 text-[12px]">Loading database objects…</span>
+				<span class="text-muted-foreground mt-0.5 font-mono text-[11px]">{selectedSchema}</span>
 			</div>
 		{:else if objectGroups.length === 0}
 			<div
-				class="text-muted-foreground mx-1 flex flex-col items-center justify-center rounded-lg border border-dashed py-10 text-center"
+				class="text-muted-foreground mx-1 flex flex-col items-center justify-center rounded-md border border-dashed py-10 text-center"
 			>
-				<span class="bg-muted mb-2 flex h-9 w-9 items-center justify-center rounded-lg">
-					<Boxes class="h-4 w-4" />
-				</span>
-				<p class="text-xs font-medium">
+				<Boxes class="mb-2 h-5 w-5 opacity-55" />
+				<p class="text-[12px] font-medium">
 					{searchQuery ? 'No matching objects' : 'No database objects'}
 				</p>
-				<p class="mt-1 max-w-44 text-[9px]">
+				<p class="mt-1 max-w-44 text-[11px]">
 					{searchQuery ? 'Try a different name or type.' : 'This namespace is empty.'}
 				</p>
 			</div>
@@ -722,9 +716,9 @@
 							aria-expanded={isObjectGroupExpanded(group.id)}
 						>
 							{#if isObjectGroupExpanded(group.id)}
-								<ChevronDown class="h-3 w-3 shrink-0" />
+								<ChevronDown class="h-3.5 w-3.5 shrink-0" />
 							{:else}
-								<ChevronRight class="h-3 w-3 shrink-0" />
+								<ChevronRight class="h-3.5 w-3.5 shrink-0" />
 							{/if}
 							{#if group.id === 'tables'}
 								<Table2 class="h-3.5 w-3.5 shrink-0" />
@@ -747,16 +741,14 @@
 							{:else}
 								<ListTree class="h-3.5 w-3.5 shrink-0" />
 							{/if}
-							<span
-								class="min-w-0 flex-1 truncate text-[9px] font-bold tracking-[0.09em] uppercase"
-							>
+							<span class="min-w-0 flex-1 truncate text-[11px] font-semibold">
 								{group.label}
 							</span>
-							<span class="text-[9px] tabular-nums">{group.objects.length}</span>
+							<span class="font-mono text-[11px] tabular-nums">{group.objects.length}</span>
 						</button>
 
 						{#if isObjectGroupExpanded(group.id)}
-							<div class="mt-0.5 space-y-px pl-3">
+							<div class="mt-0.5 space-y-px pl-2">
 								{#each group.objects as object (databaseObjectKey(object.reference))}
 									{@const objectKey = databaseObjectKey(object.reference)}
 									{@const secondary = objectSecondaryLabel(object)}
@@ -764,8 +756,8 @@
 										type="button"
 										class="group relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left transition-colors {selectedItem ===
 										objectKey
-											? 'bg-sidebar-accent text-sidebar-accent-foreground'
-											: 'text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]'}"
+											? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
+											: 'text-foreground/85 hover:text-foreground hover:bg-[var(--surface-hover)]'}"
 										onclick={() => handleObjectClick(object)}
 										oncontextmenu={(event) => handleContextMenu(event, object)}
 										title={databaseObjectQualifiedName(object.reference)}
@@ -775,37 +767,33 @@
 												class="bg-primary absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-r-full"
 											></span>
 										{/if}
-										<span
-											class="flex h-5 w-5 shrink-0 items-center justify-center rounded border bg-[var(--surface-raised)]"
-										>
+										<span class="text-muted-foreground flex shrink-0 items-center">
 											{#if object.reference.kind === 'table'}
-												<Table2 class="h-3 w-3" />
+												<Table2 class="h-3.5 w-3.5" />
 											{:else if object.reference.kind === 'view'}
-												<PanelsTopLeft class="h-3 w-3" />
+												<PanelsTopLeft class="h-3.5 w-3.5" />
 											{:else if object.reference.kind === 'materialized_view'}
-												<Layers3 class="h-3 w-3" />
+												<Layers3 class="h-3.5 w-3.5" />
 											{:else if object.reference.kind === 'function' || object.reference.kind === 'procedure'}
-												<FileCode2 class="h-3 w-3" />
+												<FileCode2 class="h-3.5 w-3.5" />
 											{:else if object.reference.kind === 'trigger'}
-												<Zap class="h-3 w-3" />
+												<Zap class="h-3.5 w-3.5" />
 											{:else if object.reference.kind === 'sequence'}
-												<ListOrdered class="h-3 w-3" />
+												<ListOrdered class="h-3.5 w-3.5" />
 											{:else if object.reference.kind === 'type' || object.reference.kind === 'enum' || object.reference.kind === 'domain'}
-												<Braces class="h-3 w-3" />
+												<Braces class="h-3.5 w-3.5" />
 											{:else if object.reference.kind === 'constraint'}
-												<KeyRound class="h-3 w-3" />
+												<KeyRound class="h-3.5 w-3.5" />
 											{:else if object.reference.kind === 'extension'}
-												<Puzzle class="h-3 w-3" />
+												<Puzzle class="h-3.5 w-3.5" />
 											{:else}
-												<ListTree class="h-3 w-3" />
+												<ListTree class="h-3.5 w-3.5" />
 											{/if}
 										</span>
 										<span class="min-w-0 flex-1">
-											<span class="block truncate text-[10px] font-medium"
-												>{object.displayName}</span
-											>
+											<span class="block truncate font-mono text-[12px]">{object.displayName}</span>
 											{#if secondary}
-												<span class="text-muted-foreground block truncate text-[8px]"
+												<span class="text-muted-foreground block truncate text-[11px]"
 													>{secondary}</span
 												>
 											{/if}
@@ -828,16 +816,16 @@
 		>
 			<div class="flex items-center gap-2">
 				{#if historyExpanded}
-					<ChevronDown class="text-muted-foreground h-3 w-3" />
+					<ChevronDown class="text-muted-foreground h-3.5 w-3.5" />
 				{:else}
-					<ChevronRight class="text-muted-foreground h-3 w-3" />
+					<ChevronRight class="text-muted-foreground h-3.5 w-3.5" />
 				{/if}
 				<History class="h-3.5 w-3.5" />
-				<span class="text-[11px] font-bold">Query history</span>
+				<span class="text-[12px] font-semibold">Query history</span>
 			</div>
 			{#if getQueryHistory().length > 0}
 				<span
-					class="bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 text-[9px] font-semibold"
+					class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums"
 				>
 					{getQueryHistory().length}
 				</span>
@@ -847,7 +835,7 @@
 		{#if historyExpanded}
 			<div class="max-h-40 overflow-auto px-2 pb-2">
 				{#if getQueryHistory().length === 0}
-					<div class="text-muted-foreground py-3 text-center text-[10px]">No recent queries</div>
+					<div class="text-muted-foreground py-3 text-center text-[11px]">No recent queries</div>
 				{:else}
 					<div class="space-y-0.5">
 						{#each getQueryHistory().slice(0, 20) as item (item.id)}
@@ -864,11 +852,11 @@
 										: 'bg-danger'}"
 								></span>
 								<div class="min-w-0 flex-1">
-									<div class="truncate font-mono text-[10px]">
+									<div class="truncate font-mono text-[11px]">
 										{item.query.substring(0, 40)}{item.query.length > 40 ? '…' : ''}
 									</div>
-									<div class="text-muted-foreground mt-0.5 flex items-center gap-1 text-[9px]">
-										<Clock class="h-2.5 w-2.5" />
+									<div class="text-muted-foreground mt-0.5 flex items-center gap-1 text-[11px]">
+										<Clock class="h-3 w-3" />
 										{formatHistoryTime(item.timestamp)}
 										{#if item.rowCount !== undefined}
 											<span>· {item.rowCount} rows</span>
@@ -877,7 +865,7 @@
 								</div>
 								<button
 									type="button"
-									class="text-muted-foreground hover:bg-danger-soft hover:text-danger invisible shrink-0 rounded p-0.5 group-hover:visible"
+									class="text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground invisible shrink-0 rounded p-0.5 group-hover:visible focus-visible:visible"
 									onclick={(e) => {
 										e.stopPropagation();
 										deleteQueryHistoryItem(item.id);
@@ -902,11 +890,13 @@
 		>
 			<div class="flex min-w-0 items-center gap-2">
 				<Database class="text-primary h-3.5 w-3.5 shrink-0" />
-				<span class="truncate">{selectedSchema || 'Select schema'}</span>
+				<span class="truncate font-mono text-[12px]">{selectedSchema || 'Select schema'}</span>
 			</div>
 			<ChevronDown class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
 		</button>
-		<span class="text-muted-foreground shrink-0 text-[9px]">{objects.length} objects</span>
+		<span class="text-muted-foreground shrink-0 text-[11px] tabular-nums"
+			>{objects.length} objects</span
+		>
 
 		{#if $schemaOpen}
 			<button
@@ -919,11 +909,7 @@
 				class="rt-popover text-popover-foreground absolute right-2 bottom-10 left-2 z-50 max-h-52 overflow-auto rounded-lg p-1.5"
 				transition:fly={{ duration: 100, y: 5 }}
 			>
-				<div
-					class="text-muted-foreground px-2 py-1 text-[10px] font-bold tracking-[0.1em] uppercase"
-				>
-					Schemas
-				</div>
+				<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Schemas</div>
 				{#each schemas as schema (schema)}
 					<button
 						type="button"
@@ -1071,7 +1057,7 @@
 <!-- Confirmation Dialog -->
 {#if $dialogOpen}
 	<div use:melt={$portalled}>
-		<div use:melt={$overlay} class="bg-overlay/50 fixed inset-0 z-50 backdrop-blur-sm"></div>
+		<div use:melt={$overlay} class="bg-overlay/50 fixed inset-0 z-50"></div>
 		<div
 			use:melt={$content}
 			class="bg-popover text-popover-foreground fixed top-1/2 left-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg border p-6 shadow-lg"

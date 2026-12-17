@@ -642,28 +642,22 @@
 />
 
 <div class="flex h-full min-h-0 flex-col">
-	<div
-		class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-[var(--surface-raised)] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
-	>
+	<div class="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-raised)]">
 		<!-- Toolbar -->
 		<div
-			class="flex min-h-12 flex-shrink-0 items-center justify-between gap-4 overflow-x-auto border-b px-3"
+			class="flex min-h-11 flex-shrink-0 items-center justify-between gap-4 overflow-x-auto border-b bg-[var(--surface-raised)] px-3.5"
 		>
 			<div class="flex shrink-0 items-center gap-2.5">
+				<Rows3 class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+				<span class="text-foreground text-[12px] font-semibold">{gridTitle}</span>
 				<span
-					class="bg-muted text-muted-foreground flex h-7 w-7 items-center justify-center rounded-md"
+					class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums"
 				>
-					<Rows3 class="h-3.5 w-3.5" />
-				</span>
-				<span class="flex flex-col">
-					<span class="text-[10px] leading-tight font-semibold">{gridTitle}</span>
-					<span class="text-muted-foreground mt-0.5 text-[8px] leading-tight"
-						>{totalRows.toLocaleString()} rows</span
-					>
+					{totalRows.toLocaleString()} rows
 				</span>
 				{#if stagedChangeCount > 0}
 					<span
-						class="border-warning-border bg-warning-soft text-warning inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-[8px] font-semibold"
+						class="border-warning-border bg-warning-soft text-warning-foreground inline-flex h-6 items-center gap-1.5 rounded border px-2 text-[11px] font-semibold"
 						title={`${stagedChanges.data.added.length} inserts · ${stagedChanges.data.updated.length} updates · ${stagedChanges.data.deleted.length} deletes`}
 					>
 						<span class="bg-warning h-1.5 w-1.5 rounded-full"></span>
@@ -672,24 +666,24 @@
 				{/if}
 				{#if onSortingChange && sorting.length > 0}
 					<span
-						class="bg-muted/70 text-muted-foreground inline-flex h-6 max-w-52 items-center gap-1.5 rounded-md px-2 text-[8px] font-medium"
+						class="bg-muted text-foreground inline-flex h-6 max-w-60 items-center gap-1.5 rounded px-2 text-[11px] font-medium"
 						title={sorting
 							.map((sort, index) => `${index + 1}. ${sort.id} ${sort.desc ? 'DESC' : 'ASC'}`)
 							.join('\n')}
 					>
-						<span class="truncate">
+						<span class="truncate font-mono">
 							{sorting.length === 1
-								? `${sorting[0].id} · ${sorting[0].desc ? 'DESC' : 'ASC'}`
+								? `${sorting[0].id} ${sorting[0].desc ? 'DESC' : 'ASC'}`
 								: `${sorting.length} sort levels`}
 						</span>
 						<button
 							type="button"
-							class="hover:text-foreground -mr-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded"
+							class="text-muted-foreground hover:text-foreground -mr-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded"
 							onclick={() => onSortingChange?.([])}
 							title="Clear sorting"
 							aria-label="Clear sorting"
 						>
-							<X class="h-2.5 w-2.5" />
+							<X class="h-3 w-3" />
 						</button>
 					</span>
 				{/if}
@@ -699,7 +693,7 @@
 				{#if onRefresh}
 					<button
 						type="button"
-						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[9px] font-medium disabled:pointer-events-none disabled:opacity-40"
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium disabled:pointer-events-none disabled:opacity-40"
 						onclick={() => onRefresh?.()}
 						disabled={loading}
 						title="Reload the current page from the database. Staged edits are preserved."
@@ -711,19 +705,19 @@
 				{/if}
 				{#if onExport}
 					<button
-						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[9px] font-medium disabled:pointer-events-none disabled:opacity-40"
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium disabled:pointer-events-none disabled:opacity-40"
 						onclick={() => onExport?.(exportSelectedRowIndexes.length > 0 ? 'selected' : undefined)}
 						disabled={exporting || loading}
 					>
 						{#if exporting}
-							<Loader2 class="h-3 w-3 animate-spin" />
+							<Loader2 class="h-3.5 w-3.5 animate-spin" />
 						{:else}
-							<Download class="h-3 w-3" />
+							<Download class="h-3.5 w-3.5" />
 						{/if}
 						Export
 						{#if exportSelectedRowIndexes.length > 0}
 							<span
-								class="bg-primary/10 text-primary inline-flex min-w-4 items-center justify-center rounded px-1 text-[7px] font-bold tabular-nums"
+								class="bg-primary/15 text-primary inline-flex min-w-4 items-center justify-center rounded px-1 text-[11px] font-semibold tabular-nums"
 							>
 								{exportSelectedRowIndexes.length}
 							</span>
@@ -732,51 +726,52 @@
 				{/if}
 				{#if onAddFilter}
 					<button
-						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[9px] font-medium"
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
 						onclick={onAddFilter}
 					>
-						<Filter class="h-3 w-3" />
+						<Filter class="h-3.5 w-3.5" />
 						Filter
 					</button>
 				{/if}
 				<button
-					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[9px] font-medium"
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
 					onclick={() => (columnMenuOpen = !columnMenuOpen)}
 					aria-expanded={columnMenuOpen}
 					title="Choose visible columns"
 				>
-					<Columns3 class="h-3 w-3" />
+					<Columns3 class="h-3.5 w-3.5" />
 					Columns
-					<span class="text-muted-foreground font-mono text-[8px]"
+					<span class="text-muted-foreground font-mono text-[11px] tabular-nums"
 						>{visibleColumns.length}/{columns.length}</span
 					>
 				</button>
 				<button
-					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[9px] font-medium disabled:pointer-events-none disabled:opacity-40"
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium disabled:pointer-events-none disabled:opacity-40"
 					disabled={selectedRowIndex === null}
 					onclick={(event) => openSelectedRowDetails(event.currentTarget)}
 					title={selectedRowIndex === null ? 'Select a row to inspect it' : 'Open row details'}
 				>
-					<PanelRightOpen class="h-3 w-3" />
+					<PanelRightOpen class="h-3.5 w-3.5" />
 					Details
 				</button>
 				{#if !readonly}
+					<span class="bg-border mx-1 h-4 w-px"></span>
 					<button
-						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[9px] font-medium"
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
 						onclick={addNewRow}
 					>
-						<Plus class="h-3 w-3" />
+						<Plus class="h-3.5 w-3.5" />
 						Add row
 					</button>
 					<button
-						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[9px] font-medium disabled:pointer-events-none disabled:opacity-40"
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium disabled:pointer-events-none disabled:opacity-40"
 						disabled={!canDeleteSelectedRow}
 						onclick={deleteSelectedRow}
 						title={selectedRow && !selectedRow._isNew && primaryKeyColumns.length === 0
 							? 'A primary key is required to delete an existing row'
 							: 'Stage selected row for deletion'}
 					>
-						<Trash2 class="h-3 w-3" />
+						<Trash2 class="h-3.5 w-3.5" />
 						Delete
 					</button>
 				{/if}
@@ -784,21 +779,21 @@
 		</div>
 
 		{#if columnMenuOpen}
-			<div class="flex shrink-0 items-center gap-2 overflow-x-auto border-b px-3 py-2">
-				<span class="text-muted-foreground shrink-0 text-[8px] font-bold tracking-wide uppercase">
-					Visible
-				</span>
+			<div
+				class="flex shrink-0 items-center gap-2 overflow-x-auto border-b bg-[var(--surface-sunken)] px-3.5 py-2"
+			>
+				<span class="text-muted-foreground shrink-0 text-[11px] font-semibold"> Visible </span>
 				{#each columns as column (column.name)}
 					<label
-						class="flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-[8px] font-semibold {hiddenColumns.has(
+						class="flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 text-[11px] font-medium {hiddenColumns.has(
 							column.name
 						)
 							? 'text-muted-foreground bg-[var(--surface-sunken)]'
-							: 'bg-[var(--surface-raised)]'}"
+							: 'text-foreground bg-[var(--surface-raised)]'}"
 					>
 						<input
 							type="checkbox"
-							class="accent-primary h-3 w-3"
+							class="accent-primary h-3.5 w-3.5"
 							checked={!hiddenColumns.has(column.name)}
 							onchange={() => toggleColumnVisibility(column.name)}
 						/>
@@ -808,7 +803,7 @@
 				{#if hiddenColumns.size > 0}
 					<button
 						type="button"
-						class="rt-toolbar-button h-6 shrink-0 px-2 text-[8px] font-semibold"
+						class="rt-toolbar-button h-7 shrink-0 px-2.5 text-[11px] font-semibold"
 						onclick={showAllColumns}
 					>
 						Show all
@@ -835,7 +830,7 @@
 				<thead>
 					<tr>
 						<th
-							class="column-header-cell frozen-edge frozen-edge--left row-number-cell text-muted-foreground h-9 border-r border-b px-0 text-center align-middle font-mono text-[9px] font-semibold"
+							class="column-header-cell frozen-edge frozen-edge--left row-number-cell text-muted-foreground h-9 border-r border-b px-0 text-center align-middle font-mono text-[11px] font-semibold"
 							style="width: {rowNumberWidth}px; min-width: {rowNumberWidth}px; max-width: {rowNumberWidth}px;"
 							aria-label="Select rows and row number"
 						>
@@ -876,32 +871,39 @@
 											aria-pressed={sortIndex >= 0}
 										>
 											<span
-												class="text-foreground min-w-0 truncate font-mono text-[9px] font-semibold"
+												class="text-foreground min-w-0 truncate font-mono text-[12px] font-semibold"
 											>
 												{col.name}
 											</span>
+											{#if col.is_primary}
+												<span
+													class="bg-primary/12 text-primary shrink-0 rounded px-1 py-0.5 font-mono text-[10px] leading-none font-semibold"
+												>
+													PK
+												</span>
+											{/if}
 											{#if sortIndex >= 0}
 												{#if sorting[sortIndex]?.desc}
-													<ArrowDown class="text-primary h-3 w-3 shrink-0" />
+													<ArrowDown class="text-primary h-3.5 w-3.5 shrink-0" />
 												{:else}
-													<ArrowUp class="text-primary h-3 w-3 shrink-0" />
+													<ArrowUp class="text-primary h-3.5 w-3.5 shrink-0" />
 												{/if}
 												{#if sorting.length > 1}
 													<span
-														class="bg-primary/10 text-primary inline-flex h-3.5 min-w-3.5 shrink-0 items-center justify-center rounded px-1 font-sans text-[7px] font-semibold"
+														class="bg-primary/15 text-primary inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded px-1 font-sans text-[10px] font-semibold"
 													>
 														{sortIndex + 1}
 													</span>
 												{/if}
 											{:else}
 												<ArrowUpDown
-													class="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover/sort:opacity-35"
+													class="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover/sort:opacity-45"
 												/>
 											{/if}
 										</button>
 									{:else}
 										<span
-											class="text-foreground min-w-0 flex-1 truncate font-mono text-[9px] font-semibold"
+											class="text-foreground min-w-0 flex-1 truncate font-mono text-[12px] font-semibold"
 											title={getColumnMetadataTitle(col)}
 										>
 											{col.name}
@@ -910,9 +912,9 @@
 								</div>
 								<button
 									type="button"
-									class="hover:bg-primary/35 focus:bg-primary/45 absolute inset-y-1 right-0 z-10 w-1.5 cursor-col-resize rounded-full transition-colors focus:outline-none {resizingColumn ===
+									class="hover:bg-primary/40 focus:bg-primary/50 absolute inset-y-1 right-0 z-10 w-1.5 cursor-col-resize rounded-full transition-colors focus:outline-none {resizingColumn ===
 									col.name
-										? 'bg-primary/55'
+										? 'bg-primary/60'
 										: 'bg-transparent'}"
 									onpointerdown={(event) => startColumnResize(event, col)}
 									ondblclick={(event) => resetColumnWidth(event, col)}
@@ -927,7 +929,7 @@
 							style="width: {actionColumnWidth}px; min-width: {actionColumnWidth}px; max-width: {actionColumnWidth}px;"
 							aria-label="Row actions"
 						>
-							<PanelRightOpen class="mx-auto h-3 w-3 opacity-65" />
+							<PanelRightOpen class="mx-auto h-3.5 w-3.5 opacity-65" />
 						</th>
 					</tr>
 				</thead>
@@ -936,13 +938,9 @@
 						<tr class="hover:!bg-transparent">
 							<td colspan={visibleColumns.length + 2} class="h-44 px-6 text-center">
 								<div class="mx-auto flex max-w-sm flex-col items-center">
-									<span
-										class="bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg"
-									>
-										<Loader2 class="h-5 w-5 animate-spin" />
-									</span>
-									<p class="mt-3 text-[11px] font-semibold">{loadingTitle}</p>
-									<p class="text-muted-foreground mt-1 text-[9px]">{loadingDescription}</p>
+									<Loader2 class="text-primary h-5 w-5 animate-spin" />
+									<p class="mt-3 text-[13px] font-semibold">{loadingTitle}</p>
+									<p class="text-muted-foreground mt-1 text-[12px]">{loadingDescription}</p>
 									<div
 										class="rt-loading-progress bg-muted mt-4 h-1 w-full max-w-56 overflow-hidden rounded-full"
 									></div>
@@ -953,16 +951,12 @@
 						<tr>
 							<td
 								colspan={visibleColumns.length + 2}
-								class="text-muted-foreground h-32 text-center"
+								class="text-muted-foreground h-36 text-center"
 							>
 								<div class="mx-auto flex max-w-xs flex-col items-center">
-									<span
-										class="bg-muted flex h-8 w-8 items-center justify-center rounded-md opacity-80"
-									>
-										<Rows3 class="h-3.5 w-3.5" />
-									</span>
-									<p class="text-foreground mt-2.5 text-[10px] font-semibold">No rows to display</p>
-									<p class="mt-1 text-[8px]">The current result set is empty.</p>
+									<Rows3 class="text-muted-foreground h-5 w-5 opacity-60" />
+									<p class="text-foreground mt-2.5 text-[13px] font-semibold">No rows to display</p>
+									<p class="mt-1 text-[12px]">The current result set is empty.</p>
 								</div>
 							</td>
 						</tr>
@@ -977,12 +971,12 @@
 								oncontextmenu={(event) => handleContextMenu(event, row, rowIndex)}
 							>
 								<td
-									class="frozen-edge frozen-edge--left row-number-cell text-muted-foreground relative h-10 border-r border-b p-0 text-center align-middle text-[9px]"
+									class="frozen-edge frozen-edge--left row-number-cell text-muted-foreground relative h-9 border-r border-b p-0 text-center align-middle text-[11px]"
 									style="width: {rowNumberWidth}px; min-width: {rowNumberWidth}px; max-width: {rowNumberWidth}px;"
 								>
 									{#if selectedRowIndex === rowIndex}
 										<span
-											class="bg-primary absolute inset-y-1.5 left-0 w-0.5 rounded-r"
+											class="bg-primary absolute inset-y-1 left-0 w-0.5 rounded-r"
 											aria-hidden="true"
 										></span>
 									{/if}
@@ -997,7 +991,7 @@
 										/>
 										<button
 											type="button"
-											class="hover:bg-accent hover:text-foreground inline-flex h-6 min-w-6 items-center justify-center rounded px-1 font-mono tabular-nums transition-colors"
+											class="hover:bg-accent hover:text-foreground inline-flex h-6 min-w-6 items-center justify-center rounded px-1 font-mono text-[11px] tabular-nums transition-colors"
 											onclick={(event) => {
 												event.stopPropagation();
 												selectedRowIndex = rowIndex;
@@ -1012,7 +1006,7 @@
 								</td>
 								{#each visibleColumns as col, columnIndex (col.name)}
 									<td
-										class="h-10 overflow-hidden border-r border-b p-0 align-middle {isCellSelected(
+										class="h-9 overflow-hidden border-r border-b p-0 align-middle {isCellSelected(
 											rowIndex,
 											columnIndex
 										)
@@ -1023,7 +1017,7 @@
 									>
 										{#if editingCell?.rowIndex === rowIndex && editingCell?.colName === col.name}
 											<input
-												class="bg-background focus:ring-primary h-10 w-full border-0 px-3 font-mono text-[10px] outline-none focus:ring-1 focus:ring-inset"
+												class="bg-background focus:ring-primary h-9 w-full border-0 px-3 font-mono text-[12px] outline-none focus:ring-2 focus:ring-inset"
 												value={editValue}
 												oninput={(event) => (editValue = event.currentTarget.value)}
 												onblur={() => saveEdit(row, rowIndex)}
@@ -1032,11 +1026,11 @@
 										{:else}
 											<button
 												type="button"
-												class="hover:bg-accent/45 flex h-10 w-full min-w-0 items-center overflow-hidden px-3 text-left transition-colors {isCellSelected(
+												class="hover:bg-accent/40 flex h-9 w-full min-w-0 items-center overflow-hidden px-3 text-left transition-colors {isCellSelected(
 													rowIndex,
 													columnIndex
 												)
-													? 'bg-accent/40'
+													? 'bg-primary/10'
 													: ''}"
 												onpointerdown={(event) => selectCell(event, rowIndex, columnIndex)}
 												onclick={(event) => event.stopPropagation()}
@@ -1054,7 +1048,7 @@
 											>
 												{#if row._isNew && row[col.name] === undefined}
 													<span
-														class="text-muted-foreground inline-flex rounded border border-dashed px-1.5 py-0.5 font-mono text-[8px] italic"
+														class="border-border/80 bg-muted/50 text-muted-foreground inline-flex rounded border border-dashed px-1.5 py-0.5 font-mono text-[11px] leading-none italic"
 														title="The database will generate this value"
 													>
 														DEFAULT
@@ -1067,7 +1061,7 @@
 									</td>
 								{/each}
 								<td
-									class="frozen-edge frozen-edge--right detail-action-cell h-10 border-b p-0 text-center align-middle"
+									class="frozen-edge frozen-edge--right detail-action-cell h-9 border-b p-0 text-center align-middle"
 									style="width: {actionColumnWidth}px; min-width: {actionColumnWidth}px; max-width: {actionColumnWidth}px;"
 								>
 									<button
@@ -1075,7 +1069,7 @@
 										class="hover:bg-accent hover:text-foreground inline-flex h-6 w-6 items-center justify-center rounded transition-all {selectedRowIndex ===
 										rowIndex
 											? 'opacity-100'
-											: 'opacity-35 group-hover:opacity-100 focus:opacity-100'}"
+											: 'opacity-40 group-hover:opacity-100 focus:opacity-100'}"
 										onclick={(event) => {
 											event.stopPropagation();
 											selectedRowIndex = rowIndex;
@@ -1084,7 +1078,7 @@
 										title="Open row details"
 										aria-label={`Open details for row ${currentPage * pageSize + rowIndex + 1}`}
 									>
-										<PanelRightOpen class="h-3 w-3" />
+										<PanelRightOpen class="h-3.5 w-3.5" />
 									</button>
 								</td>
 							</tr>
@@ -1095,37 +1089,39 @@
 		</div>
 
 		<!-- Pagination -->
-		<div class="flex min-h-10 flex-shrink-0 items-center justify-between gap-3 border-t px-3">
-			<span class="text-muted-foreground text-[8px]">
+		<div
+			class="flex min-h-10 flex-shrink-0 items-center justify-between gap-3 border-t bg-[var(--surface-raised)] px-3.5"
+		>
+			<span class="text-muted-foreground text-[11px]">
 				Showing
-				<span class="text-foreground font-medium tabular-nums"
-					>{firstVisibleRow.toLocaleString()}–{lastVisibleRow.toLocaleString()}</span
+				<span class="text-foreground font-mono font-medium tabular-nums"
+					>{firstVisibleRow.toLocaleString()}-{lastVisibleRow.toLocaleString()}</span
 				>
-				of <span class="tabular-nums">{totalRows.toLocaleString()}</span>
+				of <span class="font-mono tabular-nums">{totalRows.toLocaleString()}</span>
 			</span>
-			<div class="flex items-center gap-1">
-				<span class="text-muted-foreground mr-1 text-[8px] tabular-nums">
-					Page <span class="text-foreground font-medium">{currentPage + 1}</span> of {totalPages}
+			<div class="flex items-center gap-1.5">
+				<span class="text-muted-foreground mr-1 text-[11px] tabular-nums">
+					Page <span class="text-foreground font-semibold">{currentPage + 1}</span> of {totalPages}
 				</span>
 				<button
 					type="button"
-					class="rt-toolbar-button h-6 w-6 cursor-pointer p-0 disabled:pointer-events-none disabled:opacity-35"
+					class="rt-toolbar-button h-7 w-7 cursor-pointer p-0 disabled:pointer-events-none disabled:opacity-35"
 					disabled={currentPage === 0}
 					onclick={() => onPageChange(currentPage - 1)}
 					title="Previous page"
 					aria-label="Previous page"
 				>
-					<ChevronLeft class="h-3 w-3" />
+					<ChevronLeft class="h-3.5 w-3.5" />
 				</button>
 				<button
 					type="button"
-					class="rt-toolbar-button h-6 w-6 cursor-pointer p-0 disabled:pointer-events-none disabled:opacity-35"
+					class="rt-toolbar-button h-7 w-7 cursor-pointer p-0 disabled:pointer-events-none disabled:opacity-35"
 					disabled={currentPage + 1 >= totalPages}
 					onclick={() => onPageChange(currentPage + 1)}
 					title="Next page"
 					aria-label="Next page"
 				>
-					<ChevronRight class="h-3 w-3" />
+					<ChevronRight class="h-3.5 w-3.5" />
 				</button>
 			</div>
 		</div>
@@ -1159,7 +1155,7 @@
 					<PanelRightOpen class="h-3.5 w-3.5" />
 				</span>
 				<span class="rt-context-label">View row details</span>
-				<span class="text-muted-foreground text-[9px] font-semibold">Drawer</span>
+				<span class="text-muted-foreground text-[11px] font-medium">Drawer</span>
 			</button>
 			<button
 				type="button"
@@ -1174,7 +1170,7 @@
 					<Copy class="h-3.5 w-3.5" />
 				</span>
 				<span class="rt-context-label">Copy as JSON</span>
-				<span class="text-muted-foreground text-[9px] font-semibold">JSON</span>
+				<span class="text-muted-foreground text-[11px] font-medium">JSON</span>
 			</button>
 			{#if !readonly}
 				<button
@@ -1301,9 +1297,22 @@
 
 	.data-grid-table
 		tbody
+		tr.data-row:nth-child(even):not(.row-added):not(.row-updated):not(.row-deleted) {
+		background: color-mix(in oklab, var(--surface-sunken) 45%, var(--surface-raised));
+	}
+
+	.data-grid-table
+		tbody
 		tr.data-row:not(.row-added):not(.row-updated):not(.row-deleted)
 		.frozen-edge {
 		background: var(--surface-raised);
+	}
+
+	.data-grid-table
+		tbody
+		tr.data-row:nth-child(even):not(.row-added):not(.row-updated):not(.row-deleted)
+		.frozen-edge {
+		background: color-mix(in oklab, var(--surface-sunken) 45%, var(--surface-raised));
 	}
 
 	.data-grid-table tbody tr.row-added .frozen-edge {

@@ -119,52 +119,62 @@
 	}
 </script>
 
-<div
-	class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-[var(--surface-raised)]"
->
+<div class="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-raised)]">
 	<div class="grid shrink-0 grid-cols-4 gap-3 border-b bg-[var(--surface-sunken)] p-3">
 		<div>
-			<label for="result-chart-type">Chart</label>
+			<label
+				for="result-chart-type"
+				class="text-muted-foreground mb-1 block text-[11px] font-semibold">Chart</label
+			>
 			<FilterCombobox
 				id="result-chart-type"
 				options={chartTypeOptions}
 				value={chartType}
 				onChange={(value) => (chartType = value)}
 				searchable={false}
-				triggerClass="h-8 px-2.5 text-[9px]"
+				triggerClass="h-8 px-2.5 text-[12px]"
 			/>
 		</div>
 		<div>
-			<label for="result-chart-category">Category / X</label>
+			<label
+				for="result-chart-category"
+				class="text-muted-foreground mb-1 block text-[11px] font-semibold">Category / X</label
+			>
 			<FilterCombobox
 				id="result-chart-category"
 				options={columnOptions}
 				value={categoryColumn}
 				onChange={(value) => (categoryColumn = value)}
-				triggerClass="h-8 px-2.5 text-[9px]"
+				triggerClass="h-8 px-2.5 text-[12px]"
 			/>
 		</div>
 		<div>
-			<label for="result-chart-metric">Metric / Y</label>
+			<label
+				for="result-chart-metric"
+				class="text-muted-foreground mb-1 block text-[11px] font-semibold">Metric / Y</label
+			>
 			<FilterCombobox
 				id="result-chart-metric"
 				options={metricOptions}
 				value={metricColumn}
 				onChange={(value) => (metricColumn = value)}
 				disabled={aggregation === 'count'}
-				triggerClass="h-8 px-2.5 text-[9px]"
+				triggerClass="h-8 px-2.5 text-[12px]"
 				placeholder="Choose numeric column"
 			/>
 		</div>
 		<div>
-			<label for="result-chart-aggregation">Aggregation</label>
+			<label
+				for="result-chart-aggregation"
+				class="text-muted-foreground mb-1 block text-[11px] font-semibold">Aggregation</label
+			>
 			<FilterCombobox
 				id="result-chart-aggregation"
 				options={aggregationOptions}
 				value={aggregation}
 				onChange={(value) => (aggregation = value)}
 				searchable={false}
-				triggerClass="h-8 px-2.5 text-[9px]"
+				triggerClass="h-8 px-2.5 text-[12px]"
 			/>
 		</div>
 	</div>
@@ -173,32 +183,32 @@
 		<div class="flex min-h-48 flex-1 items-center justify-center p-6">
 			<div class="max-w-sm text-center">
 				<TriangleAlert class="text-muted-foreground mx-auto h-5 w-5" />
-				<p class="mt-2 text-[10px] font-bold">No numeric result column</p>
-				<p class="text-muted-foreground mt-1 text-[8px]">
+				<p class="mt-2 text-[13px] font-semibold">No numeric result column</p>
+				<p class="text-muted-foreground mt-1 text-[12px]">
 					Select or calculate a numeric metric in the SQL query to chart these results.
 				</p>
 			</div>
 		</div>
 	{:else if series.length === 0}
-		<div class="text-muted-foreground flex min-h-48 flex-1 items-center justify-center text-[9px]">
+		<div class="text-muted-foreground flex min-h-48 flex-1 items-center justify-center text-[12px]">
 			The selected columns contain no chartable values.
 		</div>
 	{:else}
-		<div class="min-h-0 flex-1 overflow-auto p-3">
+		<div class="min-h-0 flex-1 overflow-auto p-3.5">
 			<div class="min-w-[720px]">
 				<div class="mb-3 grid grid-cols-4 gap-2">
 					{#each [['Points', series.length], ['Minimum', formatNumber(minimum)], ['Maximum', formatNumber(maximum)], ['Average', formatNumber(average)]] as statistic}
-						<div class="rounded-md border bg-[var(--surface-sunken)] px-2.5 py-2">
-							<p class="text-muted-foreground text-[7px] font-bold tracking-wide uppercase">
+						<div class="rounded-md border bg-[var(--surface-sunken)] px-3 py-2">
+							<p class="text-muted-foreground text-[11px] font-medium">
 								{statistic[0]}
 							</p>
-							<p class="mt-1 font-mono text-[10px] font-bold">{statistic[1]}</p>
+							<p class="mt-0.5 font-mono text-[13px] font-bold tabular-nums">{statistic[1]}</p>
 						</div>
 					{/each}
 				</div>
 				<svg
 					viewBox="0 0 800 300"
-					class="h-auto w-full rounded-lg border bg-[var(--background)]"
+					class="h-auto w-full rounded-md border bg-[var(--background)]"
 					role="img"
 					aria-label={`${chartType} chart of ${metricColumn || 'row count'} by ${categoryColumn}`}
 				>
@@ -222,13 +232,13 @@
 						x={plot.left - 8}
 						y={plot.top + 4}
 						text-anchor="end"
-						class="fill-[var(--muted-foreground)] text-[9px]">{formatNumber(chartMaximum)}</text
+						class="fill-[var(--muted-foreground)] text-[11px]">{formatNumber(chartMaximum)}</text
 					>
 					<text
 						x={plot.left - 8}
 						y={plot.top + plot.height}
 						text-anchor="end"
-						class="fill-[var(--muted-foreground)] text-[9px]">{formatNumber(chartMinimum)}</text
+						class="fill-[var(--muted-foreground)] text-[11px]">{formatNumber(chartMinimum)}</text
 					>
 
 					{#if chartType === 'bar'}
@@ -240,7 +250,7 @@
 								width={barWidth}
 								height={Math.max(1, Math.abs(zeroY - y))}
 								rx="2"
-								fill="color-mix(in oklab, var(--primary) 76%, transparent)"
+								fill="color-mix(in oklab, var(--primary) 80%, transparent)"
 							>
 								<title>{point.label}: {formatNumber(point.value)}</title>
 							</rect>
@@ -272,7 +282,7 @@
 								x={pointX(index)}
 								y={plot.top + plot.height + 18}
 								text-anchor="middle"
-								class="fill-[var(--muted-foreground)] text-[8px]"
+								class="fill-[var(--muted-foreground)] text-[10px]"
 							>
 								{point.label.length > 12 ? `${point.label.slice(0, 11)}…` : point.label}
 							</text>
@@ -280,8 +290,8 @@
 					{/each}
 				</svg>
 				{#if truncated}
-					<p class="text-muted-foreground mt-2 flex items-center gap-1.5 text-[8px]">
-						<TriangleAlert class="h-3 w-3" />
+					<p class="text-muted-foreground mt-2 flex items-center gap-1.5 text-[11px]">
+						<TriangleAlert class="h-3.5 w-3.5" />
 						Chart preview is limited to the first 60 points. Aggregate the result for a clearer view.
 					</p>
 				{/if}

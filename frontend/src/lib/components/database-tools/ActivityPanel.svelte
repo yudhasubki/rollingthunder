@@ -239,7 +239,7 @@
 <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden">
 	<div class="flex h-13 shrink-0 items-center gap-3 border-b bg-[var(--surface-sunken)] px-4">
 		<label class="flex min-w-0 flex-1 items-center gap-2">
-			<span class="text-muted-foreground text-[8px] font-bold">Connection</span>
+			<span class="text-muted-foreground text-[11px] font-semibold">Connection</span>
 			<FilterCombobox
 				id="activity-connection"
 				class="max-w-sm min-w-0 flex-1"
@@ -252,11 +252,11 @@
 				}}
 				searchable={connections.length > 8}
 				searchPlaceholder="Find connection…"
-				triggerClass="h-8 px-2 text-[9px]"
+				triggerClass="h-8 px-2.5 text-[12px]"
 			/>
 		</label>
 		<label class="flex items-center gap-2">
-			<span class="text-muted-foreground text-[8px]">Auto refresh</span>
+			<span class="text-muted-foreground text-[11px] font-medium">Auto refresh</span>
 			<FilterCombobox
 				id="activity-refresh"
 				class="w-24"
@@ -264,7 +264,7 @@
 				value={String(refreshSeconds)}
 				onChange={(value) => (refreshSeconds = Number(value))}
 				searchable={false}
-				triggerClass="h-8 px-2 text-[8px]"
+				triggerClass="h-8 px-2.5 text-[12px]"
 			/>
 		</label>
 		<button
@@ -280,9 +280,9 @@
 
 	{#if error}
 		<div
-			class="border-danger-border bg-danger-soft text-danger m-4 mb-0 flex items-start gap-2 rounded-lg border px-3 py-2 text-[8px]"
+			class="border-danger-border bg-danger-soft text-danger-foreground m-4 mb-0 flex items-start gap-2 rounded-md border px-3 py-2 text-[12px]"
 		>
-			<CircleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+			<CircleAlert class="mt-0.5 h-4 w-4 shrink-0" />
 			{error}
 		</div>
 	{/if}
@@ -295,8 +295,8 @@
 		<div class="flex flex-1 items-center justify-center p-8 text-center">
 			<div class="max-w-sm">
 				<Activity class="text-muted-foreground mx-auto h-7 w-7" />
-				<h3 class="mt-3 text-[11px] font-bold">Server activity is not available</h3>
-				<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">{activity.message}</p>
+				<h3 class="mt-3 text-[13px] font-bold">Server activity is not available</h3>
+				<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">{activity.message}</p>
 			</div>
 		</div>
 	{:else if activity}
@@ -304,75 +304,77 @@
 			<div class="mb-4 grid grid-cols-4 gap-3">
 				<button
 					type="button"
-					class="rounded-xl border p-3 text-left {stateFilter === 'all'
+					class="rounded-md border p-3 text-left {stateFilter === 'all'
 						? 'bg-[var(--surface-sunken)]'
 						: 'hover:bg-[var(--surface-hover)]'}"
 					onclick={() => (stateFilter = 'all')}
 				>
 					<div class="flex items-center justify-between">
 						<Database class="text-muted-foreground h-4 w-4" />
-						<span class="text-[16px] font-bold">{activity.sessions.length}</span>
+						<span class="font-mono text-[16px] font-bold tabular-nums"
+							>{activity.sessions.length}</span
+						>
 					</div>
-					<p class="text-muted-foreground mt-2 text-[8px]">All sessions</p>
+					<p class="text-muted-foreground mt-1.5 text-[11px] font-medium">All sessions</p>
 				</button>
 				<button
 					type="button"
-					class="rounded-xl border p-3 text-left {stateFilter === 'active'
-						? 'border-info-border bg-info-soft'
+					class="rounded-md border p-3 text-left {stateFilter === 'active'
+						? 'border-info-border bg-info-soft text-info-foreground'
 						: 'hover:bg-[var(--surface-hover)]'}"
 					onclick={() => (stateFilter = 'active')}
 				>
 					<div class="flex items-center justify-between">
-						<Zap class="text-info h-4 w-4" />
-						<span class="text-[16px] font-bold">{activeCount}</span>
+						<Zap class="text-info-foreground h-4 w-4" />
+						<span class="font-mono text-[16px] font-bold tabular-nums">{activeCount}</span>
 					</div>
-					<p class="text-muted-foreground mt-2 text-[8px]">Active</p>
+					<p class="text-muted-foreground mt-1.5 text-[11px] font-medium">Active</p>
 				</button>
 				<button
 					type="button"
-					class="rounded-xl border p-3 text-left {stateFilter === 'waiting'
-						? 'border-warning-border bg-warning-soft'
+					class="rounded-md border p-3 text-left {stateFilter === 'waiting'
+						? 'border-warning-border bg-warning-soft text-warning-foreground'
 						: 'hover:bg-[var(--surface-hover)]'}"
 					onclick={() => (stateFilter = 'waiting')}
 				>
 					<div class="flex items-center justify-between">
-						<LockKeyhole class="text-warning h-4 w-4" />
-						<span class="text-[16px] font-bold">{waitingCount}</span>
+						<LockKeyhole class="text-warning-foreground h-4 w-4" />
+						<span class="font-mono text-[16px] font-bold tabular-nums">{waitingCount}</span>
 					</div>
-					<p class="text-muted-foreground mt-2 text-[8px]">Waiting / blocked</p>
+					<p class="text-muted-foreground mt-1.5 text-[11px] font-medium">Waiting / blocked</p>
 				</button>
 				<button
 					type="button"
-					class="rounded-xl border p-3 text-left {stateFilter === 'idle'
+					class="rounded-md border p-3 text-left {stateFilter === 'idle'
 						? 'bg-[var(--surface-sunken)]'
 						: 'hover:bg-[var(--surface-hover)]'}"
 					onclick={() => (stateFilter = 'idle')}
 				>
 					<div class="flex items-center justify-between">
 						<Pause class="text-muted-foreground h-4 w-4" />
-						<span class="text-[16px] font-bold">{idleCount}</span>
+						<span class="font-mono text-[16px] font-bold tabular-nums">{idleCount}</span>
 					</div>
-					<p class="text-muted-foreground mt-2 text-[8px]">Idle</p>
+					<p class="text-muted-foreground mt-1.5 text-[11px] font-medium">Idle</p>
 				</button>
 			</div>
 
 			<div class="mb-3 flex items-center justify-between gap-3">
-				<div class="rt-input flex h-8 w-72 items-center gap-2 px-2">
+				<div class="rt-input flex h-8 w-80 items-center gap-2 px-2.5">
 					<Search class="text-muted-foreground h-3.5 w-3.5" />
 					<input
-						class="min-w-0 flex-1 bg-transparent text-[8px] outline-none"
+						class="min-w-0 flex-1 bg-transparent text-[12px] outline-none"
 						bind:value={search}
 						placeholder="Search PID, user, database, or query"
 					/>
 				</div>
-				<p class="text-muted-foreground text-[7px]">
+				<p class="text-muted-foreground font-mono text-[11px] tabular-nums">
 					Snapshot {new Date(activity.capturedAt).toLocaleTimeString()}
 				</p>
 			</div>
 
-			<div class="overflow-hidden rounded-xl border">
+			<div class="overflow-hidden rounded-md border">
 				<div
-					class="text-muted-foreground grid grid-cols-[72px_130px_105px_95px_minmax(220px,1fr)_84px] gap-2 border-b bg-[var(--surface-sunken)] px-3 py-2 text-[7px] font-bold tracking-[0.06em] uppercase"
+					class="text-muted-foreground grid grid-cols-[76px_140px_108px_96px_minmax(220px,1fr)_96px] gap-2 border-b bg-[var(--surface-sunken)] px-3 py-2 text-[11px] font-semibold"
 				>
 					<span>Session</span>
 					<span>User / database</span>
@@ -382,48 +384,49 @@
 					<span class="text-right">Client</span>
 				</div>
 				{#if filteredSessions.length === 0}
-					<div class="text-muted-foreground p-8 text-center text-[8px]">
+					<div class="text-muted-foreground p-8 text-center text-[12px]">
 						No sessions match this view.
 					</div>
 				{:else}
 					{#each filteredSessions as session, index (session.id)}
 						<button
 							type="button"
-							class="grid w-full cursor-pointer grid-cols-[72px_130px_105px_95px_minmax(220px,1fr)_84px] items-center gap-2 px-3 py-2.5 text-left hover:bg-[var(--surface-hover)] {index >
+							class="grid w-full cursor-pointer grid-cols-[76px_140px_108px_96px_minmax(220px,1fr)_96px] items-center gap-2 px-3 py-2.5 text-left hover:bg-[var(--surface-hover)] {index >
 							0
 								? 'border-t'
 								: ''}"
 							onclick={() => openDetails(session)}
 						>
-							<span class="flex items-center gap-1.5 font-mono text-[8px] font-bold">
+							<span class="flex items-center gap-1.5 font-mono text-[12px] font-semibold">
 								{session.id}
 								{#if session.isCurrent}
 									<span class="bg-info h-1.5 w-1.5 rounded-full" title={APPLICATION.name}></span>
 								{/if}
 							</span>
 							<span class="min-w-0">
-								<span class="block truncate text-[8px] font-bold">{session.user}</span>
-								<span class="text-muted-foreground block truncate text-[7px]"
+								<span class="block truncate text-[12px] font-semibold">{session.user}</span>
+								<span class="text-muted-foreground block truncate text-[11px]"
 									>{session.database || '-'}</span
 								>
 							</span>
 							<span
-								class="w-fit rounded-full px-2 py-1 text-[7px] font-bold {sessionState(session) ===
-								'waiting'
-									? 'bg-warning-soft text-warning'
+								class="w-fit rounded px-2 py-0.5 text-[11px] font-semibold {sessionState(
+									session
+								) === 'waiting'
+									? 'bg-warning-soft text-warning-foreground'
 									: sessionState(session) === 'active'
-										? 'bg-info-soft text-info'
+										? 'bg-info-soft text-info-foreground'
 										: 'bg-muted text-muted-foreground'}"
 							>
 								{sessionState(session)}
 							</span>
-							<span class="text-muted-foreground font-mono text-[8px]"
+							<span class="text-muted-foreground font-mono text-[11px] tabular-nums"
 								>{formatDuration(session.durationMs)}</span
 							>
-							<span class="truncate font-mono text-[8px]"
+							<span class="truncate font-mono text-[11px]"
 								>{session.query || session.command || '-'}</span
 							>
-							<span class="text-muted-foreground truncate text-right text-[7px]"
+							<span class="text-muted-foreground truncate text-right font-mono text-[11px]"
 								>{session.client || 'local'}</span
 							>
 						</button>
@@ -434,7 +437,7 @@
 	{/if}
 
 	{#if selectedSession}
-		<div class="bg-overlay/25 absolute inset-0 z-20 flex justify-end backdrop-blur-[1px]">
+		<div class="bg-overlay/35 absolute inset-0 z-20 flex justify-end">
 			<button
 				type="button"
 				class="absolute inset-0 cursor-default"
@@ -445,39 +448,37 @@
 				class="relative flex h-full w-[470px] flex-col border-l bg-[var(--surface-raised)] shadow-2xl"
 			>
 				<header class="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-					<span
-						class="flex h-8 w-8 items-center justify-center rounded-lg {selectedSession.waiting
-							? 'bg-warning-soft text-warning'
-							: 'bg-primary/10 text-primary'}"
-					>
-						<Activity class="h-4 w-4" />
-					</span>
+					<Activity
+						class="h-4 w-4 shrink-0 {selectedSession.waiting
+							? 'text-warning-foreground'
+							: 'text-primary'}"
+					/>
 					<div class="min-w-0 flex-1">
-						<h3 class="text-[10px] font-bold">Session {selectedSession.id}</h3>
-						<p class="text-muted-foreground mt-0.5 text-[7px]">
+						<h3 class="font-mono text-[13px] font-bold">Session {selectedSession.id}</h3>
+						<p class="text-muted-foreground mt-0.5 text-[11px]">
 							{selectedSession.user} · {selectedSession.database || 'no database'}
 						</p>
 					</div>
 					<button
 						type="button"
-						class="rt-toolbar-button h-7 w-7 cursor-pointer"
+						class="rt-toolbar-button h-8 w-8 cursor-pointer"
 						onclick={closeDetails}
 					>
-						<X class="h-3.5 w-3.5" />
+						<X class="h-4 w-4" />
 					</button>
 				</header>
 
 				<div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
 					{#if selectedSession.isCurrent}
 						<div
-							class="border-info-border bg-info-soft text-info rounded-lg border px-3 py-2 text-[8px]"
+							class="border-info-border bg-info-soft text-info-foreground rounded-md border px-3 py-2 text-[12px]"
 						>
 							This session belongs to {APPLICATION.name}. Stop its query from the query tab.
 						</div>
 					{/if}
 					{#if activity.message && (!activity.canCancelQuery || !activity.canTerminateSession)}
 						<div
-							class="rounded-lg border bg-[var(--surface-sunken)] px-3 py-2 text-[8px] leading-relaxed"
+							class="rounded-md border bg-[var(--surface-sunken)] px-3 py-2 text-[12px] leading-relaxed"
 						>
 							{activity.message}
 						</div>
@@ -485,64 +486,68 @@
 					<div class="grid grid-cols-2 gap-2">
 						{#each [['State', selectedSession.state || '-', Play], ['Duration', formatDuration(selectedSession.durationMs), Clock3], ['Client', selectedSession.client || 'local', UserRound], ['Application', selectedSession.application || selectedSession.command || '-', Database]] as detail}
 							{@const DetailIcon = detail[2]}
-							<div class="rounded-lg border p-3">
+							<div class="rounded-md border p-3">
 								<DetailIcon class="text-muted-foreground h-3.5 w-3.5" />
-								<p class="text-muted-foreground mt-2 text-[7px]">{detail[0]}</p>
-								<p class="mt-0.5 truncate text-[8px] font-bold">{detail[1]}</p>
+								<p class="text-muted-foreground mt-1.5 text-[11px]">{detail[0]}</p>
+								<p class="mt-0.5 truncate font-mono text-[12px] font-semibold">{detail[1]}</p>
 							</div>
 						{/each}
 					</div>
 
 					{#if selectedSession.waitEvent}
-						<div class="border-warning-border bg-warning-soft rounded-lg border p-3">
-							<div class="text-warning flex items-center gap-2 text-[8px] font-bold">
+						<div
+							class="border-warning-border bg-warning-soft text-warning-foreground rounded-md border p-3"
+						>
+							<div class="flex items-center gap-2 text-[12px] font-semibold">
 								<LockKeyhole class="h-3.5 w-3.5" />
 								{selectedSession.waitEvent}
 							</div>
 							{#if selectedSession.blockedBy?.length}
-								<p class="text-muted-foreground mt-1 text-[7px]">
+								<p class="mt-1 text-[11px] opacity-90">
 									Blocked by {selectedSession.blockedBy.join(', ')}
 								</p>
 							{/if}
 						</div>
 					{/if}
 
-					<section class="overflow-hidden rounded-xl border">
+					<section class="overflow-hidden rounded-md border">
 						<div class="flex items-center justify-between border-b px-3 py-2">
-							<span class="text-[8px] font-bold">Current statement</span>
-							<span class="text-muted-foreground font-mono text-[7px]"
+							<span class="text-[12px] font-semibold">Current statement</span>
+							<span class="text-muted-foreground font-mono text-[11px]"
 								>{formatDuration(selectedSession.durationMs)}</span
 							>
 						</div>
 						<pre
-							class="rt-code-surface max-h-64 overflow-auto p-3 font-mono text-[8px] leading-relaxed whitespace-pre-wrap">{selectedSession.query ||
+							class="rt-code-surface max-h-64 overflow-auto p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap">{selectedSession.query ||
 								'-- No statement text is available for this session.'}</pre>
 					</section>
 
 					{#if action === 'cancel'}
-						<div class="border-warning-border rounded-xl border p-3">
-							<p class="text-[8px] font-bold">Cancel the current statement?</p>
-							<p class="text-muted-foreground mt-1 text-[7px] leading-relaxed">
+						<div class="border-warning-border rounded-md border p-3">
+							<p class="text-[12px] font-semibold">Cancel the current statement?</p>
+							<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
 								The connection stays open. Its transaction may become aborted depending on the
 								engine.
 							</p>
-							<label class="mt-3 flex cursor-pointer items-center gap-2 text-[8px]">
-								<input type="checkbox" bind:checked={actionConfirmed} />
+							<label class="mt-3 flex cursor-pointer items-center gap-2 text-[12px]">
+								<input type="checkbox" class="accent-primary" bind:checked={actionConfirmed} />
 								I reviewed session {selectedSession.id}
 							</label>
 						</div>
 					{:else if action === 'terminate'}
-						<div class="border-danger-border bg-danger-soft rounded-xl border p-3">
-							<p class="text-danger text-[8px] font-bold">Terminate the entire connection?</p>
-							<p class="text-muted-foreground mt-1 text-[7px] leading-relaxed">
+						<div
+							class="border-danger-border bg-danger-soft text-danger-foreground rounded-md border p-3"
+						>
+							<p class="text-[12px] font-semibold">Terminate the entire connection?</p>
+							<p class="mt-1 text-[11px] leading-relaxed opacity-90">
 								Any open transaction will roll back and the client will be disconnected.
 							</p>
 							<label class="mt-3 block">
-								<span class="text-muted-foreground mb-1 block text-[7px]">
-									Type <strong>{selectedSession.id}</strong> to confirm
+								<span class="mb-1 block text-[11px]">
+									Type <strong class="font-mono">{selectedSession.id}</strong> to confirm
 								</span>
 								<input
-									class="rt-input h-8 w-full px-2 text-[8px]"
+									class="rt-input h-8 w-full px-2.5 font-mono text-[12px]"
 									bind:value={terminateConfirmation}
 								/>
 							</label>
@@ -555,7 +560,7 @@
 						<div class="flex gap-2">
 							<button
 								type="button"
-								class="rt-toolbar-button h-9 flex-1 cursor-pointer text-[8px] font-bold"
+								class="rt-toolbar-button h-9 flex-1 cursor-pointer text-[12px] font-medium"
 								onclick={() => {
 									action = null;
 									actionConfirmed = false;
@@ -566,7 +571,7 @@
 							</button>
 							<button
 								type="button"
-								class="text-on-solid h-9 flex-1 cursor-pointer rounded-md text-[8px] font-bold {action ===
+								class="text-on-solid h-9 flex-1 cursor-pointer rounded-md text-[12px] font-semibold {action ===
 								'terminate'
 									? 'bg-danger'
 									: 'bg-warning'} disabled:cursor-not-allowed disabled:opacity-35"
@@ -585,7 +590,7 @@
 							{#if activity.canCancelQuery}
 								<button
 									type="button"
-									class="rt-toolbar-button h-9 flex-1 cursor-pointer gap-2 text-[8px] font-bold"
+									class="rt-toolbar-button h-9 flex-1 cursor-pointer gap-2 text-[12px] font-medium"
 									onclick={() => (action = 'cancel')}
 									disabled={selectedSession.isCurrent}
 								>
@@ -596,7 +601,7 @@
 							{#if activity.canTerminateSession}
 								<button
 									type="button"
-									class="border-danger-border text-danger hover:bg-danger-soft h-9 flex-1 cursor-pointer rounded-md border text-[8px] font-bold disabled:cursor-not-allowed disabled:opacity-35"
+									class="border-danger-border text-danger-foreground hover:bg-danger-soft h-9 flex-1 cursor-pointer rounded-md border text-[12px] font-semibold disabled:cursor-not-allowed disabled:opacity-35"
 									onclick={() => (action = 'terminate')}
 									disabled={selectedSession.isCurrent}
 								>

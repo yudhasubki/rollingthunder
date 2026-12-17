@@ -426,23 +426,25 @@
 
 <div class="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--background)]">
 	<div
-		class="flex h-11 shrink-0 items-center justify-between border-b bg-[var(--surface-raised)] px-3"
+		class="flex h-12 shrink-0 items-center justify-between border-b bg-[var(--surface-raised)] px-4"
 	>
 		<div class="flex min-w-0 items-center gap-2.5">
-			<span class="bg-primary/10 text-primary flex h-7 w-7 items-center justify-center rounded-md">
-				<Workflow class="h-3.5 w-3.5" />
-			</span>
+			<Workflow class="text-primary h-4 w-4 shrink-0" />
 			<div class="min-w-0">
 				<div class="flex items-center gap-2">
-					<h2 class="truncate text-[11px] font-bold">{schema} schema diagram</h2>
-					<span class="text-muted-foreground rounded border px-1.5 py-0.5 text-[8px] font-semibold">
+					<h2 class="truncate text-[13px] font-semibold">{schema} schema diagram</h2>
+					<span
+						class="text-muted-foreground rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums"
+					>
 						{positionedTables.length}{searchQuery ? ` / ${tables.length}` : ''} tables
 					</span>
-					<span class="text-muted-foreground rounded border px-1.5 py-0.5 text-[8px] font-semibold">
+					<span
+						class="text-muted-foreground rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums"
+					>
 						{relations.length} relations
 					</span>
 				</div>
-				<p class="text-muted-foreground mt-0.5 text-[8px]">
+				<p class="text-muted-foreground mt-0.5 text-[11px]">
 					Foreign-key relationships for the selected schema
 				</p>
 			</div>
@@ -451,11 +453,11 @@
 		<div class="flex items-center gap-1">
 			<div class="relative mr-1">
 				<Search
-					class="text-muted-foreground pointer-events-none absolute top-1/2 left-2 h-3 w-3 -translate-y-1/2"
+					class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
 				/>
 				<input
 					type="search"
-					class="rt-input h-7 w-36 pr-2 pl-7 text-[9px]"
+					class="rt-input h-7 w-40 pr-2 pl-8 text-[12px]"
 					placeholder="Find table"
 					bind:value={searchQuery}
 				/>
@@ -469,7 +471,9 @@
 			>
 				<Minus class="h-3.5 w-3.5" />
 			</button>
-			<span class="text-muted-foreground w-10 text-center text-[9px] font-semibold">
+			<span
+				class="text-muted-foreground w-11 text-center font-mono text-[11px] font-semibold tabular-nums"
+			>
 				{Math.round(zoom * 100)}%
 			</span>
 			<button
@@ -501,7 +505,7 @@
 			</button>
 			<button
 				type="button"
-				class="rt-toolbar-button h-7 px-2 text-[8px] font-semibold"
+				class="rt-toolbar-button h-7 px-2.5 text-[11px] font-medium"
 				onclick={resetLayout}
 				title="Reset table positions"
 			>
@@ -520,11 +524,11 @@
 			<div class="mx-1 h-4 border-l"></div>
 			<button
 				type="button"
-				class="rt-toolbar-button h-7 gap-1.5 px-2 text-[9px] font-semibold"
+				class="rt-toolbar-button h-7 gap-1.5 px-2.5 text-[11px] font-medium"
 				onclick={loadDiagram}
 				disabled={loading}
 			>
-				<RefreshCw class="h-3 w-3 {loading ? 'animate-spin' : ''}" />
+				<RefreshCw class="h-3.5 w-3.5 {loading ? 'animate-spin' : ''}" />
 				Refresh
 			</button>
 		</div>
@@ -532,25 +536,19 @@
 
 	<div bind:this={viewport} class="rt-diagram-viewport relative min-h-0 flex-1 overflow-auto">
 		{#if loading}
-			<div
-				class="bg-background/80 absolute inset-0 z-30 flex items-center justify-center backdrop-blur-sm"
-			>
-				<div class="rt-form-card w-[340px] rounded-xl p-5">
+			<div class="bg-background/90 absolute inset-0 z-30 flex items-center justify-center">
+				<div class="rt-form-card w-[340px] rounded-lg p-5">
 					<div class="flex items-center gap-3">
-						<span
-							class="bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg"
-						>
-							<Loader2 class="h-5 w-5 animate-spin" />
-						</span>
+						<Loader2 class="text-primary h-5 w-5 shrink-0 animate-spin" />
 						<div class="min-w-0 flex-1">
-							<h3 class="text-[11px] font-bold">Building schema diagram</h3>
-							<p class="text-muted-foreground mt-1 truncate text-[9px]">{loadStage}</p>
+							<h3 class="text-[13px] font-bold">Building schema diagram</h3>
+							<p class="text-muted-foreground mt-0.5 truncate text-[11px]">{loadStage}</p>
 						</div>
 					</div>
 					<div class="mt-4">
-						<div class="flex items-center justify-between text-[8px] font-semibold">
+						<div class="flex items-center justify-between text-[11px] font-medium">
 							<span class="text-muted-foreground">Metadata loaded</span>
-							<span>{loadedCount} / {totalCount || '-'}</span>
+							<span class="font-mono tabular-nums">{loadedCount} / {totalCount || '-'}</span>
 						</div>
 						<div class="bg-muted mt-2 h-1.5 overflow-hidden rounded-full">
 							<div
@@ -563,15 +561,13 @@
 			</div>
 		{:else if errorMessage}
 			<div class="absolute inset-0 flex items-center justify-center p-6">
-				<div
-					class="max-w-sm rounded-xl border bg-[var(--surface-raised)] p-5 text-center shadow-sm"
-				>
-					<AlertCircle class="text-destructive mx-auto h-6 w-6" />
-					<h3 class="mt-3 text-xs font-bold">Diagram could not be loaded</h3>
-					<p class="text-muted-foreground mt-1 text-[9px] leading-relaxed">{errorMessage}</p>
+				<div class="max-w-sm rounded-lg border bg-[var(--surface-raised)] p-5 text-center">
+					<AlertCircle class="text-danger-foreground mx-auto h-6 w-6" />
+					<h3 class="mt-3 text-[13px] font-bold">Diagram could not be loaded</h3>
+					<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">{errorMessage}</p>
 					<button
 						type="button"
-						class="rt-primary-button mt-4 h-8 rounded-md px-3 text-[10px] font-bold"
+						class="rt-primary-button mt-4 h-8 rounded-md px-3.5 text-[12px] font-semibold"
 						onclick={loadDiagram}
 					>
 						Try again
@@ -582,10 +578,10 @@
 			<div class="absolute inset-0 flex items-center justify-center">
 				<div class="text-muted-foreground text-center">
 					<Database class="mx-auto h-7 w-7 opacity-50" />
-					<p class="mt-2 text-[11px] font-bold">
+					<p class="mt-2 text-[13px] font-semibold">
 						{tables.length === 0 ? `No tables in ${schema}` : 'No matching tables'}
 					</p>
-					<p class="mt-1 text-[9px]">
+					<p class="mt-1 text-[12px]">
 						{tables.length === 0
 							? 'Create a table to start mapping this schema.'
 							: 'Clear the table search to restore the full diagram.'}
@@ -640,9 +636,9 @@
 
 					{#each positionedTables as table (table.name)}
 						<article
-							class="absolute z-10 overflow-hidden rounded-lg border bg-[var(--surface-raised)] shadow-md transition-shadow {highlightedTable ===
+							class="absolute z-10 overflow-hidden rounded-md border bg-[var(--surface-raised)] shadow-sm transition-shadow {highlightedTable ===
 							table.name
-								? 'ring-primary/30 ring-2'
+								? 'ring-primary/40 ring-2'
 								: ''}"
 							style="left: {table.x}px; top: {table.y}px; width: {nodeWidth}px; height: {table.height}px;"
 							onpointerenter={() => (highlightedTable = table.name)}
@@ -662,18 +658,16 @@
 								</button>
 								<button
 									type="button"
-									class="flex h-full min-w-0 flex-1 items-center gap-2.5 pr-3 text-left hover:bg-[var(--surface-hover)]"
+									class="flex h-full min-w-0 flex-1 items-center gap-2 pr-3 text-left hover:bg-[var(--surface-hover)]"
 									onclick={() => openTable(table.name)}
 									title="Open {schema}.{table.name}"
 								>
-									<span
-										class="bg-primary/10 text-primary flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
-									>
-										<Table2 class="h-3.5 w-3.5" />
-									</span>
+									<Table2 class="text-primary h-4 w-4 shrink-0" />
 									<span class="min-w-0 flex-1">
-										<span class="block truncate text-[10px] font-bold">{table.name}</span>
-										<span class="text-muted-foreground mt-0.5 block text-[8px]"
+										<span class="block truncate font-mono text-[12px] font-semibold"
+											>{table.name}</span
+										>
+										<span class="text-muted-foreground mt-0.5 block text-[11px]"
 											>{table.columns.length} columns</span
 										>
 									</span>
@@ -686,24 +680,24 @@
 									<div class="flex h-[25px] items-center gap-2 border-b px-3 last:border-b-0">
 										<span class="flex h-4 w-4 shrink-0 items-center justify-center">
 											{#if column.is_primary}
-												<KeyRound class="text-foreground h-3 w-3" />
+												<KeyRound class="text-primary h-3 w-3" />
 											{:else if getForeignRelation(column, schema)}
-												<Link2 class="text-primary h-3 w-3" />
+												<Link2 class="text-info-foreground h-3 w-3" />
 											{:else}
-												<span class="bg-muted-foreground/35 h-1.5 w-1.5 rounded-full"></span>
+												<span class="bg-muted-foreground/40 h-1.5 w-1.5 rounded-full"></span>
 											{/if}
 										</span>
-										<span class="min-w-0 flex-1 truncate font-mono text-[8px] font-semibold">
+										<span class="min-w-0 flex-1 truncate font-mono text-[11px] font-medium">
 											{column.name}
 										</span>
-										<span class="text-muted-foreground max-w-20 truncate font-mono text-[7px]">
+										<span class="text-muted-foreground max-w-20 truncate font-mono text-[10px]">
 											{getColumnTypeLabel(column)}
 										</span>
 									</div>
 								{/each}
 								{#if table.hiddenColumnCount > 0}
 									<div
-										class="text-muted-foreground flex h-[27px] items-center justify-center bg-[var(--surface-sunken)] text-[8px] font-semibold"
+										class="text-muted-foreground flex h-[27px] items-center justify-center bg-[var(--surface-sunken)] text-[11px] font-medium"
 									>
 										+{table.hiddenColumnCount} more columns
 									</div>

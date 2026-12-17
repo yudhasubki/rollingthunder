@@ -132,13 +132,13 @@
 	<div class="fixed inset-0 z-[140] flex items-start justify-center p-4 pt-[12vh]">
 		<button
 			type="button"
-			class="bg-overlay/45 absolute inset-0 cursor-default backdrop-blur-[2px]"
+			class="bg-overlay/50 absolute inset-0 cursor-default"
 			onclick={onClose}
 			aria-label="Close command palette"
 		></button>
 		<div
 			use:focusTrap
-			class="rt-popover relative flex max-h-[72vh] w-full max-w-[620px] flex-col overflow-hidden rounded-xl shadow-2xl"
+			class="rt-popover relative flex max-h-[72vh] w-full max-w-[620px] flex-col overflow-hidden rounded-lg shadow-2xl"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="command-palette-title"
@@ -154,17 +154,17 @@
 						<ArrowLeft class="h-3.5 w-3.5" />
 					</button>
 					<div class="min-w-0 flex-1">
-						<h2 id="command-palette-title" class="text-[12px] font-bold">Keyboard shortcuts</h2>
-						<p class="text-muted-foreground text-[8px]">
+						<h2 id="command-palette-title" class="text-[13px] font-bold">Keyboard shortcuts</h2>
+						<p class="text-muted-foreground text-[11px]">
 							Select a binding, then press the new key combination.
 						</p>
 					</div>
 					<button
 						type="button"
-						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[8px] font-semibold"
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[11px] font-medium"
 						onclick={resetShortcuts}
 					>
-						<RotateCcw class="h-3 w-3" />
+						<RotateCcw class="h-3.5 w-3.5" />
 						Reset
 					</button>
 				{:else}
@@ -183,10 +183,10 @@
 					</label>
 					<button
 						type="button"
-						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[8px] font-semibold"
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[11px] font-medium"
 						onclick={openShortcutSettings}
 					>
-						<Settings2 class="h-3 w-3" />
+						<Settings2 class="h-3.5 w-3.5" />
 						Shortcuts
 					</button>
 				{/if}
@@ -196,7 +196,7 @@
 					onclick={onClose}
 					aria-label="Close command palette"
 				>
-					<X class="h-3.5 w-3.5" />
+					<X class="h-4 w-4" />
 				</button>
 			</div>
 
@@ -204,15 +204,15 @@
 				<div class="min-h-0 flex-1 overflow-y-auto p-2">
 					{#each commandDefinitions as command (command.id)}
 						<div
-							class="grid min-h-12 grid-cols-[minmax(0,1fr)_180px] items-center gap-3 rounded-lg px-3 hover:bg-[var(--surface-hover)]"
+							class="grid min-h-12 grid-cols-[minmax(0,1fr)_180px] items-center gap-3 rounded-md px-3 hover:bg-[var(--surface-hover)]"
 						>
 							<div class="min-w-0">
-								<div class="truncate text-[10px] font-semibold">{command.label}</div>
-								<div class="text-muted-foreground truncate text-[8px]">{command.description}</div>
+								<div class="truncate text-[12px] font-semibold">{command.label}</div>
+								<div class="text-muted-foreground truncate text-[11px]">{command.description}</div>
 							</div>
 							<button
 								type="button"
-								class="rt-input flex h-8 cursor-pointer items-center justify-center font-mono text-[9px] {captureCommand ===
+								class="rt-input flex h-8 cursor-pointer items-center justify-center font-mono text-[11px] {captureCommand ===
 								command.id
 									? 'border-primary text-primary ring-primary/20 ring-2'
 									: ''}"
@@ -228,15 +228,15 @@
 					{/each}
 				</div>
 				<footer
-					class="text-muted-foreground flex h-10 shrink-0 items-center border-t px-4 text-[8px]"
+					class="text-muted-foreground flex h-10 shrink-0 items-center border-t px-4 text-[11px]"
 				>
-					<Keyboard class="mr-1.5 h-3 w-3" />
+					<Keyboard class="mr-1.5 h-3.5 w-3.5" />
 					{shortcutMessage || 'Custom bindings are stored locally on this device.'}
 				</footer>
 			{:else}
 				<div class="min-h-0 flex-1 overflow-y-auto p-2" role="listbox" aria-label="Commands">
 					{#if availableCommands.length === 0}
-						<div class="text-muted-foreground flex flex-col items-center py-12 text-[10px]">
+						<div class="text-muted-foreground flex flex-col items-center py-12 text-[12px]">
 							<Search class="mb-2 h-5 w-5 opacity-50" />
 							No matching command
 						</div>
@@ -244,7 +244,7 @@
 						{#each availableCommands as command, index (command.id)}
 							<button
 								type="button"
-								class="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left {selectedIndex ===
+								class="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left {selectedIndex ===
 								index
 									? 'bg-[var(--surface-hover)]'
 									: ''}"
@@ -253,32 +253,28 @@
 								onmouseenter={() => (selectedIndex = index)}
 								onclick={() => execute(command)}
 							>
-								<span
-									class="bg-muted text-muted-foreground flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
-								>
-									<Command class="h-3.5 w-3.5" />
-								</span>
+								<Command class="text-muted-foreground h-4 w-4 shrink-0" />
 								<span class="min-w-0 flex-1">
-									<span class="block truncate text-[10px] font-semibold">{command.label}</span>
-									<span class="text-muted-foreground block truncate text-[8px]">
+									<span class="block truncate text-[12px] font-semibold">{command.label}</span>
+									<span class="text-muted-foreground block truncate text-[11px]">
 										{command.description}
 									</span>
 								</span>
-								<span
-									class="text-muted-foreground rounded-md border px-2 py-1 font-mono text-[8px]"
+								<kbd
+									class="border-border bg-muted text-muted-foreground rounded border px-2 py-0.5 font-mono text-[11px]"
 								>
 									{shortcutStore.get(command.id)}
-								</span>
+								</kbd>
 							</button>
 						{/each}
 					{/if}
 				</div>
 				<footer
-					class="text-muted-foreground flex h-9 shrink-0 items-center justify-between border-t px-4 text-[8px]"
+					class="text-muted-foreground flex h-9 shrink-0 items-center justify-between border-t px-4 text-[11px]"
 				>
-					<span>{availableCommands.length} available commands</span>
+					<span class="tabular-nums">{availableCommands.length} available commands</span>
 					<span class="flex items-center gap-1">
-						<CornerDownLeft class="h-3 w-3" />
+						<CornerDownLeft class="h-3.5 w-3.5" />
 						run
 					</span>
 				</footer>

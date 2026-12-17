@@ -88,14 +88,14 @@
 				<div use:melt={$group(category)}>
 					<div
 						use:melt={$groupLabel(category)}
-						class="text-muted-foreground px-2 py-1.5 text-[9px] font-bold tracking-wide uppercase"
+						class="text-muted-foreground px-2 py-1.5 text-[11px] font-semibold"
 					>
 						{category}
 					</div>
 					{#each types as dt}
 						<div
 							use:melt={$option({ value: dt.name, label: dt.name })}
-							class="data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground flex cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-[11px] outline-none"
+							class="data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground flex cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-[12px] outline-none"
 						>
 							<span>{dt.name}</span>
 							{#if $isSelected(dt.name)}

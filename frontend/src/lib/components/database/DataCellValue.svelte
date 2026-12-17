@@ -13,17 +13,19 @@
 
 {#if presentation.kind === 'null'}
 	<span
-		class="text-muted-foreground inline-flex rounded border border-dashed px-1.5 py-0.5 font-mono text-[8px] italic"
+		class="border-border/80 bg-muted/50 text-muted-foreground inline-flex rounded border border-dashed px-1.5 py-0.5 font-mono text-[11px] leading-none italic"
 	>
 		NULL
 	</span>
 {:else if presentation.kind === 'boolean'}
 	<span
-		class="inline-flex items-center gap-1.5 font-mono text-[9px] font-semibold"
+		class="inline-flex items-center gap-1.5 font-mono text-[12px] font-medium {presentation.booleanValue
+			? 'text-success-foreground'
+			: 'text-muted-foreground'}"
 		title={presentation.title}
 	>
 		<span
-			class="h-1.5 w-1.5 rounded-full {presentation.booleanValue
+			class="h-1.5 w-1.5 shrink-0 rounded-full {presentation.booleanValue
 				? 'bg-success'
 				: 'bg-muted-foreground/55'}"
 		></span>
@@ -31,31 +33,32 @@
 	</span>
 {:else if presentation.kind === 'json'}
 	<span
-		class="bg-muted text-muted-foreground inline-flex max-w-full items-center gap-1.5 rounded px-1.5 py-1 font-mono text-[9px]"
+		class="bg-muted/80 text-foreground/90 inline-flex max-w-full items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-[11px]"
 		title={presentation.title}
 	>
-		<Braces class="h-3 w-3 shrink-0" />
+		<Braces class="text-muted-foreground h-3 w-3 shrink-0" />
 		<span class="truncate">{presentation.text}</span>
 	</span>
 {:else if presentation.kind === 'datetime'}
 	<span
-		class="text-muted-foreground flex min-w-0 items-center gap-1.5 font-mono text-[9px]"
+		class="text-muted-foreground flex min-w-0 items-center gap-1.5 font-mono text-[12px] tabular-nums"
 		title={presentation.title}
 	>
-		<CalendarClock class="h-3 w-3 shrink-0 opacity-55" />
+		<CalendarClock class="h-3 w-3 shrink-0 opacity-60" />
 		<span class="truncate">{presentation.text}</span>
 	</span>
 {:else if presentation.kind === 'binary'}
 	<span
-		class="text-muted-foreground flex min-w-0 items-center gap-1.5 font-mono text-[9px]"
+		class="text-muted-foreground flex min-w-0 items-center gap-1.5 font-mono text-[11px]"
 		title={presentation.title}
 	>
-		<FileDigit class="h-3 w-3 shrink-0 opacity-55" />
+		<FileDigit class="h-3 w-3 shrink-0 opacity-60" />
 		<span class="truncate">{presentation.text}</span>
 	</span>
 {:else}
 	<span
-		class="block min-w-0 truncate font-mono text-[10px] {presentation.kind === 'number'
+		class="text-foreground block min-w-0 truncate font-mono text-[12px] {presentation.kind ===
+		'number'
 			? 'font-medium tabular-nums'
 			: ''}"
 		title={presentation.title}

@@ -152,41 +152,37 @@
 	<div class="fixed inset-0 z-[135] flex items-center justify-center p-5">
 		<button
 			type="button"
-			class="bg-overlay/45 absolute inset-0 cursor-default backdrop-blur-[2px]"
+			class="bg-overlay/50 absolute inset-0 cursor-default"
 			onclick={onClose}
 			aria-label="Close privacy and diagnostics"
 		></button>
 		<div
 			use:focusTrap
-			class="rt-popover relative flex max-h-[86vh] w-full max-w-[620px] flex-col overflow-hidden rounded-xl"
+			class="rt-popover relative flex max-h-[86vh] w-full max-w-[620px] flex-col overflow-hidden rounded-lg"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="diagnostics-title"
 		>
 			<header class="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-				<span
-					class="bg-primary/10 text-primary flex h-8 w-8 items-center justify-center rounded-lg"
-				>
-					<ShieldCheck class="h-4 w-4" />
-				</span>
+				<ShieldCheck class="text-primary h-4 w-4 shrink-0" />
 				<div class="min-w-0 flex-1">
 					<h2
 						id="diagnostics-title"
 						bind:this={heading}
 						tabindex="-1"
-						class="text-[12px] font-bold outline-none"
+						class="text-[14px] font-bold outline-none"
 					>
 						Privacy & diagnostics
 					</h2>
-					<p class="text-muted-foreground mt-0.5 text-[8px]">Nothing is uploaded automatically.</p>
+					<p class="text-muted-foreground mt-0.5 text-[11px]">Nothing is uploaded automatically.</p>
 				</div>
 				<button
 					type="button"
-					class="rt-toolbar-button h-7 w-7 cursor-pointer"
+					class="rt-toolbar-button h-8 w-8 cursor-pointer"
 					onclick={onClose}
 					aria-label="Close privacy and diagnostics"
 				>
-					<X class="h-3.5 w-3.5" />
+					<X class="h-4 w-4" />
 				</button>
 			</header>
 
@@ -196,11 +192,11 @@
 						<Loader2 class="text-muted-foreground h-5 w-5 animate-spin" />
 					</div>
 				{:else}
-					<section class="overflow-hidden rounded-xl border">
+					<section class="overflow-hidden rounded-md border">
 						<label class="flex cursor-pointer items-start gap-3 p-4">
 							<input
 								type="checkbox"
-								class="mt-0.5"
+								class="accent-primary mt-0.5 h-4 w-4"
 								checked={settings.enabled}
 								onchange={(event) =>
 									(settings = new diagnostics.Settings({
@@ -212,8 +208,8 @@
 									}))}
 							/>
 							<span class="min-w-0 flex-1">
-								<span class="block text-[10px] font-bold">Optional error diagnostics</span>
-								<span class="text-muted-foreground mt-1 block text-[8px] leading-relaxed">
+								<span class="block text-[12px] font-semibold">Optional error diagnostics</span>
+								<span class="text-muted-foreground mt-1 block text-[11px] leading-relaxed">
 									When enabled, frontend error messages and redacted stack traces are retained
 									locally. Reports rotate automatically and stay on this device until you export
 									them.
@@ -227,7 +223,7 @@
 						>
 							<input
 								type="checkbox"
-								class="mt-0.5"
+								class="accent-primary mt-0.5 h-4 w-4"
 								checked={settings.includeSystemInfo}
 								disabled={!settings.enabled}
 								onchange={(event) =>
@@ -237,8 +233,9 @@
 									}))}
 							/>
 							<span class="min-w-0 flex-1">
-								<span class="block text-[10px] font-bold">Include basic system information</span>
-								<span class="text-muted-foreground mt-1 block text-[8px]">
+								<span class="block text-[12px] font-semibold">Include basic system information</span
+								>
+								<span class="text-muted-foreground mt-1 block text-[11px]">
 									Operating system, architecture, Go runtime, and CPU count only.
 								</span>
 							</span>
@@ -246,18 +243,18 @@
 					</section>
 
 					<section class="grid grid-cols-2 gap-3">
-						<div class="rounded-xl border p-4">
+						<div class="rounded-md border p-4">
 							<FileWarning class="text-muted-foreground h-4 w-4" />
-							<h3 class="mt-2 text-[9px] font-bold">Local crash reports</h3>
-							<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+							<h3 class="mt-2 text-[12px] font-semibold">Local crash reports</h3>
+							<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
 								A minimal redacted crash report may be kept locally even while optional diagnostics
 								are off. It contains no query text, row data, or saved profile.
 							</p>
 						</div>
-						<div class="rounded-xl border p-4">
+						<div class="rounded-md border p-4">
 							<DatabaseZap class="text-muted-foreground h-4 w-4" />
-							<h3 class="mt-2 text-[9px] font-bold">Automatic redaction</h3>
-							<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+							<h3 class="mt-2 text-[12px] font-semibold">Automatic redaction</h3>
+							<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
 								Connection URLs, passwords, home paths, and quoted values are replaced before a
 								report is written.
 							</p>
@@ -267,7 +264,7 @@
 					<div class="grid grid-cols-2 gap-2">
 						<button
 							type="button"
-							class="rt-toolbar-button h-9 cursor-pointer gap-2 px-3 text-[9px] font-semibold"
+							class="rt-toolbar-button h-9 cursor-pointer gap-2 px-3 text-[12px] font-medium"
 							onclick={exportReports}
 							disabled={exporting || clearing}
 						>
@@ -278,7 +275,7 @@
 						</button>
 						<button
 							type="button"
-							class="rt-toolbar-button hover:text-destructive h-9 cursor-pointer gap-2 px-3 text-[9px] font-semibold"
+							class="rt-toolbar-button hover:text-destructive h-9 cursor-pointer gap-2 px-3 text-[12px] font-medium"
 							onclick={clearReports}
 							disabled={exporting || clearing}
 						>
@@ -291,7 +288,7 @@
 
 					{#if message}
 						<div
-							class="border-success-border bg-success-soft text-success-foreground flex items-center gap-2 rounded-lg border px-3 py-2 text-[10px]"
+							class="border-success-border bg-success-soft text-success-foreground flex items-center gap-2 rounded-md border px-3 py-2 text-[12px]"
 							role="status"
 						>
 							<Check class="h-3.5 w-3.5" aria-hidden="true" />
@@ -300,7 +297,7 @@
 					{/if}
 					{#if error}
 						<div
-							class="border-danger-border bg-danger-soft text-danger-foreground flex items-center gap-2 rounded-lg border px-3 py-2 text-[10px]"
+							class="border-danger-border bg-danger-soft text-danger-foreground flex items-center gap-2 rounded-md border px-3 py-2 text-[12px]"
 							role="alert"
 						>
 							{error}
@@ -310,11 +307,11 @@
 			</div>
 
 			<footer class="flex h-13 shrink-0 items-center justify-between border-t px-4">
-				<span class="text-muted-foreground text-[8px]"> Export is always user-initiated. </span>
+				<span class="text-muted-foreground text-[11px]"> Export is always user-initiated. </span>
 				<div class="flex gap-2">
 					<button
 						type="button"
-						class="rt-toolbar-button h-8 cursor-pointer px-3 text-[9px] font-semibold"
+						class="rt-toolbar-button h-8 cursor-pointer px-3 text-[12px] font-medium"
 						onclick={onClose}
 						disabled={saving}
 					>
@@ -322,7 +319,7 @@
 					</button>
 					<button
 						type="button"
-						class="rt-primary-button flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[9px] font-bold"
+						class="rt-primary-button flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3.5 text-[12px] font-semibold"
 						onclick={save}
 						disabled={loading || saving}
 					>

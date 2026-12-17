@@ -176,15 +176,13 @@
 <div class="flex h-full flex-col overflow-hidden">
 	<!-- Header -->
 	<div class="flex h-12 shrink-0 items-center gap-3 border-b bg-[var(--surface-raised)] px-4">
-		<span class="bg-primary/10 text-primary flex h-8 w-8 items-center justify-center rounded-lg">
-			<Table2 class="h-4 w-4" />
-		</span>
+		<Table2 class="text-primary h-4 w-4 shrink-0" />
 		<div>
-			<h1 class="text-xs font-bold">Create new table</h1>
-			<p class="text-muted-foreground mt-0.5 font-mono text-[9px]">{schema}</p>
+			<h1 class="text-[13px] font-bold">Create new table</h1>
+			<p class="text-muted-foreground mt-0.5 font-mono text-[11px]">{schema}</p>
 		</div>
 		{#if !isValid}
-			<span class="text-muted-foreground ml-auto text-[9px]"
+			<span class="text-muted-foreground ml-auto text-[11px]"
 				>Add a table name and at least one valid column</span
 			>
 		{/if}
@@ -192,12 +190,12 @@
 
 	<!-- Content -->
 	<div class="flex-1 overflow-auto bg-[var(--background)] p-4">
-		<div class="mx-auto max-w-4xl space-y-3">
+		<div class="mx-auto max-w-4xl space-y-4">
 			<!-- Table Name -->
-			<div class="rounded-lg border bg-[var(--surface-raised)] p-4 shadow-sm">
+			<div class="rounded-md border bg-[var(--surface-raised)] p-4">
 				<div class="mb-3">
-					<label for="new-table-name" class="block text-xs font-bold">Table name</label>
-					<p class="text-muted-foreground mt-0.5 text-[9px]">
+					<label for="new-table-name" class="block text-[12px] font-semibold">Table name</label>
+					<p class="text-muted-foreground mt-0.5 text-[11px]">
 						Choose a clear, schema-friendly name.
 					</p>
 				</div>
@@ -220,18 +218,20 @@
 			</div>
 
 			<!-- Columns -->
-			<div class="overflow-hidden rounded-lg border bg-[var(--surface-raised)] shadow-sm">
+			<div class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
 				<div class="flex h-11 items-center justify-between border-b px-4">
 					<div>
-						<span class="text-xs font-bold">Columns</span>
-						<span class="text-muted-foreground ml-1.5 text-[9px]">{columns.length} defined</span>
+						<span class="text-[12px] font-semibold">Columns</span>
+						<span class="text-muted-foreground ml-1.5 text-[11px] tabular-nums"
+							>{columns.length} defined</span
+						>
 					</div>
 					<button
 						type="button"
-						class="bg-primary/10 text-primary hover:bg-primary/20 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--brand-border)] px-2.5 text-[10px] font-bold transition-colors"
+						class="bg-primary/10 text-primary hover:bg-primary/20 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--brand-border)] px-2.5 text-[12px] font-semibold transition-colors"
 						onclick={addColumn}
 					>
-						<Plus class="h-3 w-3" />
+						<Plus class="h-3.5 w-3.5" />
 						Add column
 					</button>
 				</div>

@@ -531,47 +531,41 @@
 	<div class="fixed inset-0 z-[130] flex items-center justify-center p-6">
 		<button
 			type="button"
-			class="bg-overlay/50 absolute inset-0 cursor-default backdrop-blur-[2px]"
+			class="bg-overlay/50 absolute inset-0 cursor-default"
 			onclick={closeDialog}
 			aria-label="Close structural change dialog"
 		></button>
 		<div
 			use:focusTrap
-			class="rt-popover relative flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl"
+			class="rt-popover relative flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="object-change-title"
 		>
 			<header class="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-				<span
-					class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {preview?.destructive
-						? 'bg-danger-soft text-danger'
-						: 'bg-primary/10 text-primary'}"
-				>
-					{#if preview?.destructive}
-						<Trash2 class="h-4 w-4" />
-					{:else}
-						<ShieldCheck class="h-4 w-4" />
-					{/if}
-				</span>
+				{#if preview?.destructive}
+					<Trash2 class="text-danger-foreground h-5 w-5 shrink-0" />
+				{:else}
+					<ShieldCheck class="text-primary h-5 w-5 shrink-0" />
+				{/if}
 				<div class="min-w-0 flex-1">
-					<h2 id="object-change-title" class="truncate text-[13px] font-bold">{title}</h2>
-					<p class="text-muted-foreground mt-0.5 text-[9px]">
+					<h2 id="object-change-title" class="truncate text-[14px] font-bold">{title}</h2>
+					<p class="text-muted-foreground mt-0.5 text-[11px]">
 						{preview
 							? 'Review the exact SQL before it reaches the database.'
 							: 'Configure the change, then generate a driver-owned SQL preview.'}
 					</p>
 				</div>
-				<div class="text-muted-foreground flex items-center gap-1.5 text-[8px] font-bold uppercase">
+				<div class="text-muted-foreground flex items-center gap-1.5 text-[11px] font-semibold">
 					<span
-						class="flex h-5 w-5 items-center justify-center rounded-full {preview
-							? 'bg-success-soft text-success'
+						class="flex h-5 w-5 items-center justify-center rounded-full font-mono text-[11px] {preview
+							? 'bg-success-soft text-success-foreground'
 							: 'bg-primary text-primary-foreground'}">1</span
 					>
 					<span>Configure</span>
 					<span class="bg-border h-px w-5"></span>
 					<span
-						class="flex h-5 w-5 items-center justify-center rounded-full {preview
+						class="flex h-5 w-5 items-center justify-center rounded-full font-mono text-[11px] {preview
 							? 'bg-primary text-primary-foreground'
 							: 'bg-muted'}">2</span
 					>
@@ -584,20 +578,20 @@
 					disabled={previewing || applying}
 					aria-label="Close"
 				>
-					<X class="h-3.5 w-3.5" />
+					<X class="h-4 w-4" />
 				</button>
 			</header>
 
 			<div class="min-h-0 flex-1 overflow-auto bg-[var(--surface-sunken)] p-4">
 				{#if error}
 					<div
-						class="border-danger-border bg-danger-soft mb-3 flex items-start gap-2.5 rounded-lg border p-3"
+						class="border-danger-border bg-danger-soft text-danger-foreground mb-3 flex items-start gap-2.5 rounded-md border p-3"
 					>
-						<AlertTriangle class="text-danger mt-0.5 h-4 w-4 shrink-0" />
+						<AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
 						<div>
-							<p class="text-danger text-[10px] font-semibold">{error}</p>
+							<p class="text-[12px] font-semibold">{error}</p>
 							{#if errorHint}
-								<p class="text-muted-foreground mt-1 text-[9px]">{errorHint}</p>
+								<p class="mt-1 text-[11px] opacity-90">{errorHint}</p>
 							{/if}
 						</div>
 					</div>
@@ -606,32 +600,30 @@
 				{#if preview}
 					<div class="space-y-3">
 						<div class="grid gap-3 sm:grid-cols-3">
-							<div class="rounded-lg border bg-[var(--surface-raised)] p-3 sm:col-span-2">
-								<div class="text-muted-foreground text-[8px] font-bold tracking-[0.1em] uppercase">
-									Change summary
-								</div>
-								<div class="mt-1 text-[11px] font-bold">{preview.summary}</div>
+							<div class="rounded-md border bg-[var(--surface-raised)] p-3 sm:col-span-2">
+								<div class="text-muted-foreground text-[11px] font-semibold">Change summary</div>
+								<div class="mt-1 text-[13px] font-semibold">{preview.summary}</div>
 							</div>
-							<div class="rounded-lg border bg-[var(--surface-raised)] p-3">
-								<div class="text-muted-foreground text-[8px] font-bold tracking-[0.1em] uppercase">
-									Execution
-								</div>
-								<div class="mt-1 text-[10px] font-semibold">
+							<div class="rounded-md border bg-[var(--surface-raised)] p-3">
+								<div class="text-muted-foreground text-[11px] font-semibold">Execution</div>
+								<div class="mt-1 text-[12px] font-semibold">
 									{preview.statementCount} statement{preview.statementCount === 1 ? '' : 's'}
 								</div>
-								<div class="text-muted-foreground mt-0.5 text-[8px]">
+								<div class="text-muted-foreground mt-0.5 text-[11px]">
 									{preview.transactional ? 'Atomic transaction' : 'Engine auto-commit'}
 								</div>
 							</div>
 						</div>
 
 						{#if (preview.warnings || []).length > 0}
-							<div class="border-warning-border bg-warning-soft rounded-lg border p-3">
-								<div class="text-warning flex items-center gap-2 text-[9px] font-bold">
-									<AlertTriangle class="h-3.5 w-3.5" />
+							<div
+								class="border-warning-border bg-warning-soft text-warning-foreground rounded-md border p-3"
+							>
+								<div class="flex items-center gap-2 text-[12px] font-semibold">
+									<AlertTriangle class="h-4 w-4" />
 									Review impact
 								</div>
-								<ul class="text-muted-foreground mt-1.5 space-y-1 pl-5 text-[9px]">
+								<ul class="mt-1.5 space-y-1 pl-5 text-[11px] opacity-90">
 									{#each preview.warnings || [] as warning}
 										<li class="list-disc">{warning}</li>
 									{/each}
@@ -639,25 +631,25 @@
 							</div>
 						{/if}
 
-						<div class="overflow-hidden rounded-xl border bg-[var(--surface-raised)]">
+						<div class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
 							<div class="flex h-9 items-center justify-between border-b px-3">
 								<div class="flex items-center gap-2">
 									<Code2 class="h-3.5 w-3.5" />
-									<span class="text-[9px] font-bold">SQL preview</span>
+									<span class="text-[12px] font-semibold">SQL preview</span>
 								</div>
-								<span class="text-muted-foreground font-mono text-[8px]">
+								<span class="text-muted-foreground font-mono text-[11px]">
 									Reviewed fingerprint {preview.fingerprint.slice(0, 10)}
 								</span>
 							</div>
 							<pre
-								class="rt-code-surface max-h-[42vh] min-h-44 overflow-auto p-4 font-mono text-[10px] leading-[1.65] whitespace-pre"><code
+								class="rt-code-surface max-h-[42vh] min-h-44 overflow-auto p-4 font-mono text-[12px] leading-relaxed whitespace-pre"><code
 									>{preview.sql}</code
 								></pre>
 						</div>
 
 						{#if preview.destructive}
 							<label
-								class="border-danger-border bg-danger-soft flex cursor-pointer items-start gap-2.5 rounded-lg border p-3"
+								class="border-danger-border bg-danger-soft text-danger-foreground flex cursor-pointer items-start gap-2.5 rounded-md border p-3"
 							>
 								<input
 									type="checkbox"
@@ -665,10 +657,10 @@
 									bind:checked={destructiveConfirmed}
 								/>
 								<span>
-									<span class="text-danger block text-[10px] font-bold">
+									<span class="block text-[12px] font-semibold">
 										I understand this structural change is destructive.
 									</span>
-									<span class="text-muted-foreground mt-0.5 block text-[8px]">
+									<span class="mt-0.5 block text-[11px] opacity-90">
 										The operation can remove an object, constraint, or dependent metadata
 										permanently.
 									</span>
@@ -679,43 +671,47 @@
 				{:else}
 					<div class="mx-auto max-w-2xl space-y-4">
 						{#if intent === 'rename'}
-							<section class="rounded-xl border bg-[var(--surface-raised)] p-4">
-								<label class="text-[9px] font-bold" for="object-new-name">New name</label>
+							<section class="rounded-md border bg-[var(--surface-raised)] p-4">
+								<label class="text-[11px] font-semibold" for="object-new-name">New name</label>
 								<input
 									id="object-new-name"
-									class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+									class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 									bind:value={newName}
 									placeholder="new_object_name"
 								/>
 							</section>
 						{:else if intent === 'drop'}
 							<section
-								class="border-danger-border rounded-xl border bg-[var(--surface-raised)] p-4"
+								class="border-danger-border rounded-md border bg-[var(--surface-raised)] p-4"
 							>
 								<div class="flex items-start gap-3">
-									<AlertTriangle class="text-danger mt-0.5 h-4 w-4 shrink-0" />
+									<AlertTriangle class="text-danger-foreground mt-0.5 h-4 w-4 shrink-0" />
 									<div>
-										<h3 class="text-[10px] font-bold">Permanent object removal</h3>
-										<p class="text-muted-foreground mt-1 text-[9px] leading-relaxed">
+										<h3 class="text-[13px] font-semibold">Permanent object removal</h3>
+										<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">
 											The preview will show the exact DROP statement for
 											<span class="text-foreground font-mono font-semibold"
 												>{reference?.schema}.{reference?.name}</span
 											>.
 										</p>
-										<label class="mt-3 flex cursor-pointer items-center gap-2 text-[9px]">
-											<input type="checkbox" class="h-3.5 w-3.5" bind:checked={cascade} />
+										<label class="mt-3 flex cursor-pointer items-center gap-2 text-[12px]">
+											<input
+												type="checkbox"
+												class="accent-primary h-3.5 w-3.5"
+												bind:checked={cascade}
+											/>
 											Use CASCADE for dependent objects
 										</label>
 									</div>
 								</div>
 							</section>
 						{:else if isDirectIntent}
-							<section class="rounded-xl border bg-[var(--surface-raised)] p-4">
+							<section class="rounded-md border bg-[var(--surface-raised)] p-4">
 								<div class="flex items-start gap-3">
 									<ShieldCheck class="text-primary mt-0.5 h-4 w-4 shrink-0" />
 									<div>
-										<h3 class="text-[10px] font-bold">{title}</h3>
-										<p class="text-muted-foreground mt-1 text-[9px]">
+										<h3 class="text-[13px] font-semibold">{title}</h3>
+										<p class="text-muted-foreground mt-1 text-[12px]">
 											Generate the SQL preview to verify the target table and trigger.
 										</p>
 									</div>
@@ -723,20 +719,20 @@
 							</section>
 						{:else if intent === 'create-index'}
 							<section
-								class="grid gap-3 rounded-xl border bg-[var(--surface-raised)] p-4 sm:grid-cols-2"
+								class="grid gap-3 rounded-md border bg-[var(--surface-raised)] p-4 sm:grid-cols-2"
 							>
 								<label class="sm:col-span-2">
-									<span class="text-[9px] font-bold">Index name</span>
+									<span class="text-[11px] font-semibold">Index name</span>
 									<input
-										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 										bind:value={objectName}
 										placeholder="orders_customer_idx"
 									/>
 								</label>
 								<label class="sm:col-span-2">
-									<span class="text-[9px] font-bold">Columns</span>
+									<span class="text-[11px] font-semibold">Columns</span>
 									<input
-										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 										bind:value={indexColumns}
 										placeholder={columns.length
 											? columns
@@ -745,34 +741,39 @@
 													.join(', ')
 											: 'column_a, column_b'}
 									/>
-									<span class="text-muted-foreground mt-1 block text-[8px]">
+									<span class="text-muted-foreground mt-1 block text-[11px]">
 										Comma-separated, in index priority order.
 									</span>
 								</label>
 								<label>
-									<span class="text-[9px] font-bold">Method</span>
+									<span class="text-[11px] font-semibold">Method</span>
 									<FilterCombobox
 										id="structural-index-method"
 										options={indexMethodOptions}
 										value={indexMethod}
 										onChange={(value) => (indexMethod = value)}
 										searchable={false}
-										triggerClass="mt-1.5 h-9 px-2 font-mono text-[10px]"
+										triggerClass="mt-1.5 h-9 px-2.5 font-mono text-[12px]"
 									/>
 								</label>
 								<label class="flex items-end pb-2">
-									<span class="flex cursor-pointer items-center gap-2 text-[9px] font-semibold">
-										<input type="checkbox" class="h-3.5 w-3.5" bind:checked={indexUnique} />
+									<span class="flex cursor-pointer items-center gap-2 text-[12px] font-medium">
+										<input
+											type="checkbox"
+											class="accent-primary h-3.5 w-3.5"
+											bind:checked={indexUnique}
+										/>
 										Unique index
 									</span>
 								</label>
 								{#if capabilities?.engine !== 'mysql' && capabilities?.engine !== 'oracle'}
 									<label class="sm:col-span-2">
-										<span class="text-[9px] font-bold"
-											>Predicate <span class="text-muted-foreground">(optional)</span></span
+										<span class="text-[11px] font-semibold"
+											>Predicate <span class="text-muted-foreground font-normal">(optional)</span
+											></span
 										>
 										<input
-											class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+											class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 											bind:value={indexWhere}
 											placeholder="deleted_at IS NULL"
 										/>
@@ -781,38 +782,40 @@
 							</section>
 						{:else if intent === 'add-column'}
 							<section
-								class="grid gap-3 rounded-xl border bg-[var(--surface-raised)] p-4 sm:grid-cols-2"
+								class="grid gap-3 rounded-md border bg-[var(--surface-raised)] p-4 sm:grid-cols-2"
 							>
 								<label>
-									<span class="text-[9px] font-bold">Column name</span>
+									<span class="text-[11px] font-semibold">Column name</span>
 									<input
-										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 										bind:value={addColumnName}
 										placeholder="new_column"
 									/>
 								</label>
 								<label>
-									<span class="text-[9px] font-bold">Data type</span>
+									<span class="text-[11px] font-semibold">Data type</span>
 									<input
-										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 										bind:value={addColumnType}
 										placeholder="text"
 									/>
 								</label>
 								<label class="sm:col-span-2">
-									<span class="text-[9px] font-bold"
+									<span class="text-[11px] font-semibold"
 										>Default expression
-										<span class="text-muted-foreground">(optional)</span></span
+										<span class="text-muted-foreground font-normal">(optional)</span></span
 									>
 									<input
-										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 										bind:value={addColumnDefault}
 										placeholder={addColumnNullable ? 'NULL' : "'pending'"}
 									/>
 								</label>
 								{#if capabilities?.engine === 'mysql'}
 									<div>
-										<label class="text-[9px] font-bold" for="add-column-position">Position</label>
+										<label class="text-[11px] font-semibold" for="add-column-position"
+											>Position</label
+										>
 										<FilterCombobox
 											id="add-column-position"
 											class="mt-1.5"
@@ -820,12 +823,13 @@
 											value={addColumnPosition}
 											onChange={selectAddColumnPosition}
 											searchable={false}
-											triggerClass="h-9 px-3 text-[10px]"
+											triggerClass="h-9 px-3 text-[12px]"
 										/>
 									</div>
 									{#if addColumnPosition === 'after'}
 										<div>
-											<label class="text-[9px] font-bold" for="add-column-after">After column</label
+											<label class="text-[11px] font-semibold" for="add-column-after"
+												>After column</label
 											>
 											<FilterCombobox
 												id="add-column-after"
@@ -835,29 +839,33 @@
 												onChange={(value) => (addColumnAfter = value)}
 												placeholder="Select a column"
 												searchPlaceholder="Search columns…"
-												triggerClass="h-9 px-3 text-[10px] font-mono"
+												triggerClass="h-9 px-3 text-[12px] font-mono"
 											/>
 										</div>
 									{/if}
 								{/if}
 								<div class="flex flex-wrap gap-4 border-t pt-3 sm:col-span-2">
-									<label class="flex cursor-pointer items-center gap-2 text-[9px] font-semibold">
-										<input type="checkbox" class="h-3.5 w-3.5" bind:checked={addColumnNullable} />
-										Nullable
-									</label>
-									<label class="flex cursor-pointer items-center gap-2 text-[9px] font-semibold">
+									<label class="flex cursor-pointer items-center gap-2 text-[12px] font-medium">
 										<input
 											type="checkbox"
-											class="h-3.5 w-3.5"
+											class="accent-primary h-3.5 w-3.5"
+											bind:checked={addColumnNullable}
+										/>
+										Nullable
+									</label>
+									<label class="flex cursor-pointer items-center gap-2 text-[12px] font-medium">
+										<input
+											type="checkbox"
+											class="accent-primary h-3.5 w-3.5"
 											bind:checked={addColumnUnique}
 											disabled={capabilities?.engine === 'sqlite'}
 										/>
 										Unique
 									</label>
-									<label class="flex cursor-pointer items-center gap-2 text-[9px] font-semibold">
+									<label class="flex cursor-pointer items-center gap-2 text-[12px] font-medium">
 										<input
 											type="checkbox"
-											class="h-3.5 w-3.5"
+											class="accent-primary h-3.5 w-3.5"
 											bind:checked={addColumnPrimary}
 											disabled={capabilities?.engine === 'sqlite'}
 										/>
@@ -865,7 +873,7 @@
 									</label>
 								</div>
 								{#if capabilities?.engine === 'sqlite'}
-									<p class="text-muted-foreground text-[8px] leading-relaxed sm:col-span-2">
+									<p class="text-muted-foreground text-[11px] leading-relaxed sm:col-span-2">
 										SQLite appends columns. A required column needs a non-NULL default; primary and
 										unique constraints must be created separately.
 									</p>
@@ -873,10 +881,10 @@
 							</section>
 						{:else if intent === 'alter-column'}
 							<section
-								class="grid gap-3 rounded-xl border bg-[var(--surface-raised)] p-4 sm:grid-cols-2"
+								class="grid gap-3 rounded-md border bg-[var(--surface-raised)] p-4 sm:grid-cols-2"
 							>
 								<div class="sm:col-span-2">
-									<label class="text-[9px] font-bold" for="alter-column-source">Column</label>
+									<label class="text-[11px] font-semibold" for="alter-column-source">Column</label>
 									<FilterCombobox
 										id="alter-column-source"
 										class="mt-1.5"
@@ -886,45 +894,47 @@
 										placeholder="Select a column"
 										searchPlaceholder="Search columns…"
 										emptyText="No matching columns"
-										triggerClass="h-9 px-3 text-[10px] font-mono"
+										triggerClass="h-9 px-3 text-[12px] font-mono"
 									/>
 								</div>
 								<label>
-									<span class="text-[9px] font-bold"
-										>Rename to <span class="text-muted-foreground">(optional)</span></span
+									<span class="text-[11px] font-semibold"
+										>Rename to <span class="text-muted-foreground font-normal">(optional)</span
+										></span
 									>
 									<input
-										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 										bind:value={columnNewName}
 										placeholder={selectedColumn}
 									/>
 								</label>
 								<label>
-									<span class="text-[9px] font-bold"
-										>New data type <span class="text-muted-foreground">(optional)</span></span
+									<span class="text-[11px] font-semibold"
+										>New data type <span class="text-muted-foreground font-normal">(optional)</span
+										></span
 									>
 									<input
-										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 										bind:value={columnDataType}
 										placeholder={selectedColumnMetadata?.data_type || 'text'}
 									/>
 								</label>
 								{#if capabilities?.engine === 'postgres'}
 									<label class="sm:col-span-2">
-										<span class="text-[9px] font-bold"
-											>USING expression <span class="text-muted-foreground"
+										<span class="text-[11px] font-semibold"
+											>USING expression <span class="text-muted-foreground font-normal"
 												>(for type conversion)</span
 											></span
 										>
 										<input
-											class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+											class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 											bind:value={columnUsing}
 											placeholder={`${selectedColumn}::text`}
 										/>
 									</label>
 								{/if}
 								<div>
-									<label class="text-[9px] font-bold" for="alter-column-nullability"
+									<label class="text-[11px] font-semibold" for="alter-column-nullability"
 										>Nullability</label
 									>
 									<FilterCombobox
@@ -934,11 +944,12 @@
 										value={nullableMode}
 										onChange={selectNullableMode}
 										searchable={false}
-										triggerClass="h-9 px-3 text-[10px]"
+										triggerClass="h-9 px-3 text-[12px]"
 									/>
 								</div>
 								<div>
-									<label class="text-[9px] font-bold" for="alter-column-default">Default</label>
+									<label class="text-[11px] font-semibold" for="alter-column-default">Default</label
+									>
 									<FilterCombobox
 										id="alter-column-default"
 										class="mt-1.5"
@@ -946,14 +957,14 @@
 										value={defaultMode}
 										onChange={selectDefaultMode}
 										searchable={false}
-										triggerClass="h-9 px-3 text-[10px]"
+										triggerClass="h-9 px-3 text-[12px]"
 									/>
 								</div>
 								{#if defaultMode === 'set'}
 									<label class="sm:col-span-2">
-										<span class="text-[9px] font-bold">Default expression</span>
+										<span class="text-[11px] font-semibold">Default expression</span>
 										<input
-											class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+											class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 											bind:value={columnDefault}
 											placeholder="now()"
 										/>
@@ -962,17 +973,19 @@
 							</section>
 						{:else if intent === 'drop-column'}
 							<section
-								class="border-danger-border rounded-xl border bg-[var(--surface-raised)] p-4"
+								class="border-danger-border rounded-md border bg-[var(--surface-raised)] p-4"
 							>
 								<div class="flex items-start gap-3">
-									<AlertTriangle class="text-danger mt-0.5 h-4 w-4 shrink-0" />
+									<AlertTriangle class="text-danger-foreground mt-0.5 h-4 w-4 shrink-0" />
 									<div class="min-w-0 flex-1">
-										<h3 class="text-[10px] font-bold">Permanent column removal</h3>
-										<p class="text-muted-foreground mt-1 text-[9px] leading-relaxed">
+										<h3 class="text-[13px] font-semibold">Permanent column removal</h3>
+										<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">
 											All values stored in this column will be permanently removed.
 										</p>
 										<div class="mt-3">
-											<label class="text-[9px] font-bold" for="drop-column-source">Column</label>
+											<label class="text-[11px] font-semibold" for="drop-column-source"
+												>Column</label
+											>
 											<FilterCombobox
 												id="drop-column-source"
 												class="mt-1.5"
@@ -981,12 +994,16 @@
 												onChange={selectColumn}
 												placeholder="Select a column"
 												searchPlaceholder="Search columns…"
-												triggerClass="h-9 px-3 text-[10px] font-mono"
+												triggerClass="h-9 px-3 text-[12px] font-mono"
 											/>
 										</div>
 										{#if capabilities?.engine === 'postgres'}
-											<label class="mt-3 flex cursor-pointer items-center gap-2 text-[9px]">
-												<input type="checkbox" class="h-3.5 w-3.5" bind:checked={cascade} />
+											<label class="mt-3 flex cursor-pointer items-center gap-2 text-[12px]">
+												<input
+													type="checkbox"
+													class="accent-primary h-3.5 w-3.5"
+													bind:checked={cascade}
+												/>
 												Also drop dependent objects with CASCADE
 											</label>
 										{/if}
@@ -994,56 +1011,60 @@
 								</div>
 							</section>
 						{:else if intent === 'add-constraint' || intent === 'drop-constraint'}
-							<section class="space-y-3 rounded-xl border bg-[var(--surface-raised)] p-4">
+							<section class="space-y-3 rounded-md border bg-[var(--surface-raised)] p-4">
 								<label>
-									<span class="text-[9px] font-bold">Constraint name</span>
+									<span class="text-[11px] font-semibold">Constraint name</span>
 									<input
-										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+										class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 										bind:value={constraintName}
 										readonly={intent === 'drop-constraint' && Boolean(reference?.name)}
 									/>
 								</label>
 								{#if intent === 'add-constraint'}
 									<label>
-										<span class="text-[9px] font-bold">Constraint definition</span>
+										<span class="text-[11px] font-semibold">Constraint definition</span>
 										<textarea
-											class="rt-input mt-1.5 min-h-28 w-full resize-y p-3 font-mono text-[10px] leading-relaxed"
+											class="rt-input mt-1.5 min-h-28 w-full resize-y p-3 font-mono text-[12px] leading-relaxed"
 											bind:value={constraintDefinition}
 											placeholder="FOREIGN KEY (customer_id) REFERENCES customers(id)"
 										></textarea>
 									</label>
 								{:else}
-									<label class="flex cursor-pointer items-center gap-2 text-[9px]">
-										<input type="checkbox" class="h-3.5 w-3.5" bind:checked={cascade} />
+									<label class="flex cursor-pointer items-center gap-2 text-[12px]">
+										<input
+											type="checkbox"
+											class="accent-primary h-3.5 w-3.5"
+											bind:checked={cascade}
+										/>
 										Drop dependent objects with CASCADE
 									</label>
 								{/if}
 							</section>
 						{:else if isDefinitionIntent}
-							<section class="space-y-3 rounded-xl border bg-[var(--surface-raised)] p-4">
+							<section class="space-y-3 rounded-md border bg-[var(--surface-raised)] p-4">
 								{#if intent !== 'edit'}
 									<div class="grid gap-3 sm:grid-cols-2">
 										<label>
-											<span class="text-[9px] font-bold">Object name</span>
+											<span class="text-[11px] font-semibold">Object name</span>
 											<input
-												class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+												class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 												bind:value={objectName}
 											/>
 										</label>
 										{#if intent === 'create-trigger'}
 											<label>
-												<span class="text-[9px] font-bold">Parent table</span>
+												<span class="text-[11px] font-semibold">Parent table</span>
 												<input
-													class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[10px]"
+													class="rt-input mt-1.5 h-9 w-full px-3 font-mono text-[12px]"
 													bind:value={parentTableName}
 													placeholder="table_name"
 												/>
 											</label>
 										{:else}
 											<div>
-												<span class="text-[9px] font-bold">Namespace</span>
+												<span class="text-[11px] font-semibold">Namespace</span>
 												<div
-													class="text-muted-foreground mt-1.5 flex h-9 items-center rounded-md border bg-[var(--surface-sunken)] px-3 font-mono text-[10px]"
+													class="text-muted-foreground mt-1.5 flex h-9 items-center rounded-md border bg-[var(--surface-sunken)] px-3 font-mono text-[12px]"
 												>
 													{schema || 'database'}
 												</div>
@@ -1052,13 +1073,13 @@
 									</div>
 								{/if}
 								<label>
-									<span class="text-[9px] font-bold">
+									<span class="text-[11px] font-semibold">
 										{intent === 'create-view' || intent === 'create-materialized-view'
 											? 'View query'
 											: 'DDL definition'}
 									</span>
 									<textarea
-										class="rt-code-surface mt-1.5 min-h-64 w-full resize-y rounded-lg border p-3 font-mono text-[10px] leading-[1.6] outline-none"
+										class="rt-code-surface mt-1.5 min-h-64 w-full resize-y rounded-md border p-3 font-mono text-[12px] leading-relaxed outline-none"
 										bind:value={definition}
 										spellcheck="false"
 									></textarea>
@@ -1066,7 +1087,7 @@
 								{#if intent !== 'edit'}
 									<button
 										type="button"
-										class="rt-toolbar-button h-7 cursor-pointer px-2.5 text-[9px] font-semibold"
+										class="rt-toolbar-button h-7 cursor-pointer px-2.5 text-[11px] font-medium"
 										onclick={() =>
 											(definition = createObjectDefinitionTemplate(
 												intent,
@@ -1086,8 +1107,8 @@
 			</div>
 
 			<footer class="flex shrink-0 items-center justify-between gap-3 border-t p-4">
-				<div class="text-muted-foreground flex min-w-0 items-start gap-2 text-[8px]">
-					<ShieldCheck class="text-success mt-0.5 h-3.5 w-3.5 shrink-0" />
+				<div class="text-muted-foreground flex min-w-0 items-start gap-2 text-[11px]">
+					<ShieldCheck class="text-success-foreground mt-0.5 h-4 w-4 shrink-0" />
 					<span>
 						The backend regenerates and fingerprints this SQL. A changed payload must be reviewed
 						again.
@@ -1097,33 +1118,33 @@
 					{#if preview}
 						<button
 							type="button"
-							class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-3 text-[9px] font-semibold"
+							class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-3 text-[12px] font-medium"
 							onclick={backToEditor}
 							disabled={applying}
 						>
-							<ArrowLeft class="h-3 w-3" />
+							<ArrowLeft class="h-3.5 w-3.5" />
 							Back
 						</button>
 						<button
 							type="button"
 							class="{preview.destructive
 								? 'bg-danger text-on-solid hover:bg-danger/90'
-								: 'rt-primary-button'} inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[9px] font-bold disabled:pointer-events-none disabled:opacity-45"
+								: 'rt-primary-button'} inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3.5 text-[12px] font-semibold disabled:pointer-events-none disabled:opacity-45"
 							onclick={applyChange}
 							disabled={applying || (preview.destructive && !destructiveConfirmed)}
 						>
 							{#if applying}
-								<Loader2 class="h-3 w-3 animate-spin" />
+								<Loader2 class="h-3.5 w-3.5 animate-spin" />
 								Applying…
 							{:else}
-								<Check class="h-3 w-3" />
+								<Check class="h-3.5 w-3.5" />
 								Apply reviewed SQL
 							{/if}
 						</button>
 					{:else}
 						<button
 							type="button"
-							class="rt-toolbar-button h-8 cursor-pointer px-3 text-[9px] font-semibold"
+							class="rt-toolbar-button h-8 cursor-pointer px-3 text-[12px] font-medium"
 							onclick={closeDialog}
 							disabled={previewing}
 						>
@@ -1131,15 +1152,15 @@
 						</button>
 						<button
 							type="button"
-							class="rt-primary-button inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[9px] font-bold disabled:opacity-45"
+							class="rt-primary-button inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3.5 text-[12px] font-semibold disabled:opacity-45"
 							onclick={generatePreview}
 							disabled={previewing}
 						>
 							{#if previewing}
-								<Loader2 class="h-3 w-3 animate-spin" />
+								<Loader2 class="h-3.5 w-3.5 animate-spin" />
 								Generating…
 							{:else}
-								<Eye class="h-3 w-3" />
+								<Eye class="h-3.5 w-3.5" />
 								Generate SQL preview
 							{/if}
 						</button>

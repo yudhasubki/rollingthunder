@@ -149,14 +149,18 @@
 		<!-- Content -->
 		<div
 			use:melt={$content}
-			class="bg-background fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[700px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-lg border shadow-lg"
-			transition:fly={{ duration: 200, y: 10 }}
+			class="rt-popover fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[min(720px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-lg"
+			transition:fly={{ duration: 160, y: 8 }}
 		>
 			<!-- Header -->
-			<div class="flex items-center justify-between border-b px-4 py-3">
-				<h2 use:melt={$title} class="text-lg font-semibold">Create New Table</h2>
-				<button use:melt={$close} class="hover:bg-muted rounded p-1 transition-colors">
-					<X class="h-5 w-5" />
+			<div class="flex h-13 items-center justify-between border-b px-4">
+				<h2 use:melt={$title} class="text-[14px] font-bold">Create new table</h2>
+				<button
+					use:melt={$close}
+					class="rt-toolbar-button h-8 w-8"
+					aria-label="Close create table dialog"
+				>
+					<X class="h-4 w-4" />
 				</button>
 			</div>
 
@@ -164,12 +168,16 @@
 			<div class="max-h-[60vh] overflow-y-auto p-4">
 				<!-- Table Name -->
 				<div class="mb-4">
-					<label class="text-sm font-medium">Table Name</label>
+					<label
+						for="create-table-dialog-name"
+						class="text-muted-foreground block text-[11px] font-semibold">Table name</label
+					>
 					<div class="mt-1.5 flex items-center gap-2">
-						<span class="text-muted-foreground text-sm">{schema}.</span>
+						<span class="text-muted-foreground font-mono text-[12px]">{schema}.</span>
 						<input
+							id="create-table-dialog-name"
 							type="text"
-							class="border-input bg-background focus:ring-primary h-9 flex-1 rounded-md border px-3 text-sm focus:ring-2 focus:outline-none"
+							class="rt-input h-9 flex-1 px-3 font-mono text-[12px]"
 							placeholder="table_name"
 							bind:value={tableName}
 						/>
@@ -179,20 +187,20 @@
 				<!-- Columns -->
 				<div class="mb-4">
 					<div class="mb-2 flex items-center justify-between">
-						<label class="text-sm font-medium">Columns</label>
+						<span class="text-muted-foreground text-[11px] font-semibold">Columns</span>
 						<button
 							type="button"
-							class="hover:bg-accent inline-flex h-7 cursor-pointer items-center gap-1 rounded-md px-2 text-xs transition-colors"
+							class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
 							onclick={addColumn}
 						>
 							<Plus class="h-3.5 w-3.5" />
-							Add Column
+							Add column
 						</button>
 					</div>
 
 					<!-- Column Headers -->
 					<div
-						class="text-muted-foreground mb-1 grid grid-cols-[1fr_1fr_80px_80px_60px_60px_32px] gap-2 px-1 text-xs font-medium"
+						class="text-muted-foreground mb-1.5 grid grid-cols-[1fr_1fr_92px_68px_48px_56px_32px] gap-2 px-1 text-[11px] font-semibold"
 					>
 						<span>Name</span>
 						<span>Type</span>
@@ -206,11 +214,11 @@
 					<!-- Column Rows -->
 					<div class="space-y-2">
 						{#each columns as col (col.id)}
-							<div class="grid grid-cols-[1fr_1fr_80px_80px_60px_60px_32px] items-center gap-2">
+							<div class="grid grid-cols-[1fr_1fr_92px_68px_48px_56px_32px] items-center gap-2">
 								<!-- Name -->
 								<input
 									type="text"
-									class="border-input bg-background focus:ring-primary h-8 rounded-md border px-2 text-sm focus:ring-1 focus:outline-none"
+									class="rt-input h-8 px-2.5 font-mono text-[12px]"
 									placeholder="column_name"
 									bind:value={col.name}
 								/>
@@ -229,7 +237,7 @@
 								<!-- Default -->
 								<input
 									type="text"
-									class="border-input bg-background focus:ring-primary h-8 rounded-md border px-2 text-xs focus:ring-1 focus:outline-none"
+									class="rt-input h-8 px-2 font-mono text-[12px]"
 									placeholder="NULL"
 									bind:value={col.defaultValue}
 								/>
@@ -269,11 +277,12 @@
 								<!-- Remove -->
 								<button
 									type="button"
-									class="hover:bg-destructive/10 hover:text-destructive flex h-8 w-8 items-center justify-center rounded transition-colors disabled:opacity-30"
+									class="hover:bg-danger-soft hover:text-danger-foreground flex h-8 w-8 items-center justify-center rounded transition-colors disabled:opacity-30"
 									onclick={() => removeColumn(col.id)}
 									disabled={columns.length === 1}
+									aria-label="Remove column"
 								>
-									<Trash2 class="h-4 w-4" />
+									<Trash2 class="h-3.5 w-3.5" />
 								</button>
 							</div>
 						{/each}
@@ -282,21 +291,23 @@
 			</div>
 
 			<!-- Footer -->
-			<div class="flex items-center justify-end gap-2 border-t px-4 py-3">
+			<div
+				class="flex items-center justify-end gap-2 border-t bg-[var(--surface-sunken)] px-4 py-3"
+			>
 				<button
 					type="button"
-					class="hover:bg-accent h-9 rounded-md px-4 text-sm font-medium transition-colors"
+					class="rt-toolbar-button h-8 px-3 text-[12px] font-medium"
 					onclick={() => openStore.set(false)}
 				>
 					Cancel
 				</button>
 				<button
 					type="button"
-					class="bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50"
+					class="rt-primary-button h-8 rounded-md px-3.5 text-[12px] font-semibold disabled:opacity-50"
 					onclick={handleSubmit}
 					disabled={loading}
 				>
-					{loading ? 'Creating...' : 'Create Table'}
+					{loading ? 'Creating...' : 'Create table'}
 				</button>
 			</div>
 		</div>

@@ -210,44 +210,40 @@
 
 <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
 	<header class="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-		<span
-			class="bg-primary/10 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-		>
-			<Boxes class="h-4 w-4" />
-		</span>
+		<Boxes class="text-primary h-5 w-5 shrink-0" />
 		<div class="min-w-0 flex-1">
 			<div class="flex min-w-0 items-center gap-2">
-				<h1 class="truncate text-[13px] font-bold">{qualifiedName}</h1>
+				<h1 class="truncate font-mono text-[14px] font-bold">{qualifiedName}</h1>
 				<span
-					class="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-[8px] font-bold tracking-[0.08em] uppercase"
+					class="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium"
 				>
 					{databaseObjectKindLabel(objectKind)}
 				</span>
 			</div>
-			<p class="text-muted-foreground mt-0.5 truncate text-[9px]">
+			<p class="text-muted-foreground mt-0.5 truncate text-[11px]">
 				{detail?.comment || 'Definition, metadata, and object relationships'}
 			</p>
 		</div>
 		<div class="flex shrink-0 items-center gap-1">
 			<button
 				type="button"
-				class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-2 text-[9px] font-semibold"
+				class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
 				onclick={() => copyText(detail?.object.reference.name || reference.name, 'name')}
 				title="Copy object name"
 			>
-				{#if copied === 'name'}<Check class="text-success h-3 w-3" />{:else}<Copy
-						class="h-3 w-3"
+				{#if copied === 'name'}<Check class="text-success h-3.5 w-3.5" />{:else}<Copy
+						class="h-3.5 w-3.5"
 					/>{/if}
 				Name
 			</button>
 			<button
 				type="button"
-				class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-2 text-[9px] font-semibold"
+				class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
 				onclick={() => copyText(qualifiedName, 'qualified')}
 				title="Copy qualified name"
 			>
-				{#if copied === 'qualified'}<Check class="text-success h-3 w-3" />{:else}<Copy
-						class="h-3 w-3"
+				{#if copied === 'qualified'}<Check class="text-success h-3.5 w-3.5" />{:else}<Copy
+						class="h-3.5 w-3.5"
 					/>{/if}
 				Qualified
 			</button>
@@ -265,7 +261,7 @@
 				<div class="relative">
 					<button
 						type="button"
-						class="rt-primary-button inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[9px] font-semibold"
+						class="rt-primary-button inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold"
 						onclick={() => (manageMenuOpen = !manageMenuOpen)}
 						aria-expanded={manageMenuOpen}
 					>
@@ -279,10 +275,8 @@
 							onclick={() => (manageMenuOpen = false)}
 							aria-label="Close object management menu"
 						></button>
-						<div class="rt-popover absolute top-9 right-0 z-50 w-56 rounded-lg p-1.5">
-							<div
-								class="text-muted-foreground px-2 py-1 text-[8px] font-bold tracking-[0.1em] uppercase"
-							>
+						<div class="rt-popover absolute top-9 right-0 z-50 w-60 rounded-lg p-1.5">
+							<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">
 								Reviewed structural changes
 							</div>
 							{#if canEditDefinition && canChange('replace')}
@@ -293,8 +287,8 @@
 								>
 									<Pencil class="mt-0.5 h-3.5 w-3.5" />
 									<span>
-										<span class="block text-[9px] font-semibold">Edit definition</span>
-										<span class="text-muted-foreground block text-[8px]"
+										<span class="block text-[12px] font-semibold">Edit definition</span>
+										<span class="text-muted-foreground block text-[11px]"
 											>Preview replacement DDL</span
 										>
 									</span>
@@ -308,8 +302,8 @@
 								>
 									<Pencil class="mt-0.5 h-3.5 w-3.5" />
 									<span>
-										<span class="block text-[9px] font-semibold">Rename</span>
-										<span class="text-muted-foreground block text-[8px]"
+										<span class="block text-[12px] font-semibold">Rename</span>
+										<span class="text-muted-foreground block text-[11px]"
 											>Keep the object identity</span
 										>
 									</span>
@@ -327,10 +321,10 @@
 										<Power class="mt-0.5 h-3.5 w-3.5" />
 									{/if}
 									<span>
-										<span class="block text-[9px] font-semibold">
+										<span class="block text-[12px] font-semibold">
 											{triggerEnabled ? 'Disable trigger' : 'Enable trigger'}
 										</span>
-										<span class="text-muted-foreground block text-[8px]">
+										<span class="text-muted-foreground block text-[11px]">
 											{triggerEnabled ? 'Stop firing without dropping' : 'Resume trigger execution'}
 										</span>
 									</span>
@@ -340,13 +334,13 @@
 								<div class="bg-border my-1 h-px"></div>
 								<button
 									type="button"
-									class="text-danger hover:bg-danger-soft flex w-full cursor-pointer items-start gap-2 rounded-md px-2 py-2 text-left"
+									class="text-danger-foreground hover:bg-danger-soft flex w-full cursor-pointer items-start gap-2 rounded-md px-2 py-2 text-left"
 									onclick={() => openChange('drop')}
 								>
 									<Trash2 class="mt-0.5 h-3.5 w-3.5" />
 									<span>
-										<span class="block text-[9px] font-semibold">Drop object</span>
-										<span class="block text-[8px] opacity-75">Permanent structural removal</span>
+										<span class="block text-[12px] font-semibold">Drop object</span>
+										<span class="block text-[11px] opacity-80">Permanent structural removal</span>
 									</span>
 								</button>
 							{/if}
@@ -360,7 +354,7 @@
 	<nav class="flex h-10 shrink-0 items-end gap-1 border-b px-3" aria-label="Object detail sections">
 		<button
 			type="button"
-			class="relative flex h-9 cursor-pointer items-center gap-1.5 px-3 text-[10px] font-semibold {activeSection ===
+			class="relative flex h-9 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-semibold {activeSection ===
 			'definition'
 				? 'text-foreground'
 				: 'text-muted-foreground hover:text-foreground'}"
@@ -374,7 +368,7 @@
 		</button>
 		<button
 			type="button"
-			class="relative flex h-9 cursor-pointer items-center gap-1.5 px-3 text-[10px] font-semibold {activeSection ===
+			class="relative flex h-9 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-semibold {activeSection ===
 			'dependencies'
 				? 'text-foreground'
 				: 'text-muted-foreground hover:text-foreground'}"
@@ -382,7 +376,7 @@
 		>
 			<GitBranch class="h-3.5 w-3.5" />
 			Relationships
-			<span class="bg-muted rounded px-1.5 py-0.5 text-[8px] tabular-nums">
+			<span class="bg-muted rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums">
 				{dependencies.length + dependents.length}
 			</span>
 			{#if activeSection === 'dependencies'}
@@ -391,7 +385,7 @@
 		</button>
 		<button
 			type="button"
-			class="relative flex h-9 cursor-pointer items-center gap-1.5 px-3 text-[10px] font-semibold {activeSection ===
+			class="relative flex h-9 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-semibold {activeSection ===
 			'properties'
 				? 'text-foreground'
 				: 'text-muted-foreground hover:text-foreground'}"
@@ -409,24 +403,26 @@
 		{#if loading && !detail}
 			<div class="text-muted-foreground flex h-full min-h-56 flex-col items-center justify-center">
 				<Loader2 class="h-5 w-5 animate-spin" />
-				<p class="mt-2 text-[10px] font-semibold">Inspecting {qualifiedName}…</p>
-				<p class="mt-1 text-[9px]">Loading definition and relationships</p>
+				<p class="mt-2 text-[12px] font-semibold">Inspecting {qualifiedName}…</p>
+				<p class="mt-1 text-[11px]">Loading definition and relationships</p>
 			</div>
 		{:else if error}
-			<div class="border-danger-border bg-danger-soft mx-auto mt-8 max-w-lg rounded-xl border p-4">
+			<div
+				class="border-danger-border bg-danger-soft text-danger-foreground mx-auto mt-8 max-w-lg rounded-md border p-4"
+			>
 				<div class="flex items-start gap-3">
-					<AlertCircle class="text-danger mt-0.5 h-4 w-4 shrink-0" />
+					<AlertCircle class="mt-0.5 h-4 w-4 shrink-0" />
 					<div>
-						<h2 class="text-danger text-[11px] font-bold">{error}</h2>
+						<h2 class="text-[13px] font-bold">{error}</h2>
 						{#if errorHint}
-							<p class="text-muted-foreground mt-1 text-[9px] leading-relaxed">{errorHint}</p>
+							<p class="mt-1 text-[12px] leading-relaxed opacity-90">{errorHint}</p>
 						{/if}
 						<button
 							type="button"
-							class="rt-toolbar-button mt-3 h-7 cursor-pointer gap-1.5 px-2.5 text-[9px] font-semibold"
+							class="rt-toolbar-button mt-3 h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
 							onclick={() => void loadObject()}
 						>
-							<RefreshCw class="h-3 w-3" />
+							<RefreshCw class="h-3.5 w-3.5" />
 							Try again
 						</button>
 					</div>
@@ -436,45 +432,45 @@
 			{#if activeSection === 'definition'}
 				<div class="mx-auto flex max-w-5xl flex-col gap-3">
 					<div
-						class="flex items-center justify-between rounded-lg border bg-[var(--surface-raised)] px-3 py-2"
+						class="flex items-center justify-between rounded-md border bg-[var(--surface-raised)] px-3.5 py-2.5"
 					>
 						<div>
-							<div class="text-[10px] font-bold">Database definition</div>
-							<div class="text-muted-foreground mt-0.5 text-[8px]">
+							<div class="text-[12px] font-semibold">Database definition</div>
+							<div class="text-muted-foreground mt-0.5 text-[11px]">
 								{definitionLines} lines · generated from live metadata
 							</div>
 						</div>
-						<div class="flex items-center gap-1">
+						<div class="flex items-center gap-1.5">
 							<button
 								type="button"
-								class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[9px] font-semibold"
+								class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
 								onclick={() => copyText(detail?.definition || '', 'definition')}
 								disabled={!detail.definition}
 							>
-								{#if copied === 'definition'}<Check class="text-success h-3 w-3" />{:else}<Copy
-										class="h-3 w-3"
+								{#if copied === 'definition'}<Check class="text-success h-3.5 w-3.5" />{:else}<Copy
+										class="h-3.5 w-3.5"
 									/>{/if}
 								Copy SQL
 							</button>
 							<button
 								type="button"
-								class="rt-primary-button inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[9px] font-semibold disabled:opacity-40"
+								class="rt-primary-button inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[12px] font-semibold disabled:opacity-40"
 								onclick={openDefinitionInQuery}
 								disabled={!detail.definition}
 							>
-								<ArrowUpRight class="h-3 w-3" />
+								<ArrowUpRight class="h-3.5 w-3.5" />
 								Open in query
 							</button>
 						</div>
 					</div>
 					{#if detail.definition}
 						<pre
-							class="rt-code-surface min-h-52 overflow-auto rounded-xl border p-4 font-mono text-[10px] leading-[1.65] whitespace-pre"><code
+							class="rt-code-surface min-h-52 overflow-auto rounded-md border p-4 font-mono text-[12px] leading-relaxed whitespace-pre"><code
 								>{detail.definition}</code
 							></pre>
 					{:else}
 						<div
-							class="text-muted-foreground flex min-h-52 items-center justify-center rounded-xl border border-dashed bg-[var(--surface-raised)] text-[10px]"
+							class="text-muted-foreground flex min-h-52 items-center justify-center rounded-md border border-dashed bg-[var(--surface-raised)] text-[12px]"
 						>
 							No definition is available for this object.
 						</div>
@@ -482,69 +478,71 @@
 				</div>
 			{:else if activeSection === 'dependencies'}
 				<div class="mx-auto max-w-5xl space-y-4">
-					<section class="overflow-hidden rounded-xl border bg-[var(--surface-raised)]">
-						<header class="flex h-10 items-center justify-between border-b px-3">
+					<section class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
+						<header class="flex h-10 items-center justify-between border-b px-3.5">
 							<div class="flex items-center gap-2">
-								<GitBranch class="text-info h-3.5 w-3.5" />
-								<h2 class="text-[10px] font-bold">Dependency graph</h2>
+								<GitBranch class="text-info-foreground h-3.5 w-3.5" />
+								<h2 class="text-[12px] font-semibold">Dependency graph</h2>
 							</div>
-							<span class="text-muted-foreground text-[8px]"> Direct relationships </span>
+							<span class="text-muted-foreground text-[11px]"> Direct relationships </span>
 						</header>
 						<div
 							class="grid items-center gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(170px,0.7fr)_auto_minmax(0,1fr)]"
 						>
 							<div class="space-y-1.5">
-								<p class="text-muted-foreground mb-2 text-[7px] font-bold uppercase">Uses</p>
+								<p class="text-muted-foreground mb-2 text-[11px] font-semibold">Uses</p>
 								{#if dependencies.length > 0}
 									{#each dependencies.slice(0, 6) as dependency}
 										<button
 											type="button"
-											class="flex w-full cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-left hover:bg-[var(--surface-hover)] disabled:cursor-default"
+											class="flex w-full cursor-pointer items-center gap-2 rounded-md border px-2.5 py-2 text-left hover:bg-[var(--surface-hover)] disabled:cursor-default"
 											onclick={() => openDependency(dependency)}
 											disabled={dependency.reference.kind === 'unknown'}
 										>
-											<Boxes class="text-muted-foreground h-3 w-3 shrink-0" />
-											<span class="min-w-0 flex-1 truncate text-[8px] font-semibold">
+											<Boxes class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+											<span class="min-w-0 flex-1 truncate font-mono text-[11px] font-medium">
 												{dependencyTitle(dependency)}
 											</span>
 										</button>
 									{/each}
 								{:else}
 									<div
-										class="text-muted-foreground rounded-lg border border-dashed px-2.5 py-3 text-center text-[8px]"
+										class="text-muted-foreground rounded-md border border-dashed px-2.5 py-3 text-center text-[11px]"
 									>
 										No direct inputs
 									</div>
 								{/if}
 							</div>
 							<ArrowRight class="text-muted-foreground mx-auto h-4 w-4 rotate-90 lg:rotate-0" />
-							<div class="border-info-border bg-info-soft rounded-xl border p-3 text-center">
-								<Boxes class="text-info mx-auto h-4 w-4" />
-								<p class="mt-2 truncate font-mono text-[9px] font-bold">{qualifiedName}</p>
-								<p class="text-info mt-1 text-[7px]">
+							<div
+								class="border-info-border bg-info-soft text-info-foreground rounded-md border p-3 text-center"
+							>
+								<Boxes class="mx-auto h-4 w-4" />
+								<p class="mt-2 truncate font-mono text-[12px] font-semibold">{qualifiedName}</p>
+								<p class="mt-0.5 text-[11px] opacity-85">
 									{databaseObjectKindLabel(objectKind)}
 								</p>
 							</div>
 							<ArrowRight class="text-muted-foreground mx-auto h-4 w-4 rotate-90 lg:rotate-0" />
 							<div class="space-y-1.5">
-								<p class="text-muted-foreground mb-2 text-[7px] font-bold uppercase">Used by</p>
+								<p class="text-muted-foreground mb-2 text-[11px] font-semibold">Used by</p>
 								{#if dependents.length > 0}
 									{#each dependents.slice(0, 6) as dependent}
 										<button
 											type="button"
-											class="flex w-full cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-left hover:bg-[var(--surface-hover)] disabled:cursor-default"
+											class="flex w-full cursor-pointer items-center gap-2 rounded-md border px-2.5 py-2 text-left hover:bg-[var(--surface-hover)] disabled:cursor-default"
 											onclick={() => openDependency(dependent)}
 											disabled={dependent.reference.kind === 'unknown'}
 										>
-											<Boxes class="text-muted-foreground h-3 w-3 shrink-0" />
-											<span class="min-w-0 flex-1 truncate text-[8px] font-semibold">
+											<Boxes class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+											<span class="min-w-0 flex-1 truncate font-mono text-[11px] font-medium">
 												{dependencyTitle(dependent)}
 											</span>
 										</button>
 									{/each}
 								{:else}
 									<div
-										class="text-muted-foreground rounded-lg border border-dashed px-2.5 py-3 text-center text-[8px]"
+										class="text-muted-foreground rounded-md border border-dashed px-2.5 py-3 text-center text-[11px]"
 									>
 										No direct consumers
 									</div>
@@ -552,7 +550,7 @@
 							</div>
 						</div>
 						{#if dependencies.length > 6 || dependents.length > 6}
-							<p class="text-muted-foreground border-t px-3 py-2 text-[7px]">
+							<p class="text-muted-foreground border-t px-3.5 py-2 text-[11px]">
 								The graph shows the first six objects on each side. The complete relationship list
 								remains below.
 							</p>
@@ -560,87 +558,87 @@
 					</section>
 
 					<div class="grid gap-4 lg:grid-cols-2">
-						<section class="overflow-hidden rounded-xl border bg-[var(--surface-raised)]">
-							<header class="flex h-10 items-center justify-between border-b px-3">
+						<section class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
+							<header class="flex h-10 items-center justify-between border-b px-3.5">
 								<div class="flex items-center gap-2">
 									<GitBranch class="text-muted-foreground h-3.5 w-3.5" />
-									<h2 class="text-[10px] font-bold">Uses</h2>
+									<h2 class="text-[12px] font-semibold">Uses</h2>
 								</div>
-								<span class="text-muted-foreground text-[9px]">{dependencies.length}</span>
+								<span class="text-muted-foreground font-mono text-[11px] tabular-nums"
+									>{dependencies.length}</span
+								>
 							</header>
 							{#if dependencies.length > 0}
 								<div class="divide-y">
 									{#each dependencies as dependency}
 										<button
 											type="button"
-											class="flex w-full cursor-pointer items-start gap-2.5 px-3 py-2.5 text-left hover:bg-[var(--surface-hover)] disabled:cursor-default"
+											class="flex w-full cursor-pointer items-start gap-2.5 px-3.5 py-2.5 text-left hover:bg-[var(--surface-hover)] disabled:cursor-default"
 											onclick={() => openDependency(dependency)}
 											disabled={dependency.reference.kind === 'unknown'}
 										>
-											<span
-												class="bg-muted mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded"
-											>
-												<Boxes class="h-3 w-3" />
-											</span>
+											<Boxes class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
 											<span class="min-w-0 flex-1">
-												<span class="block truncate text-[10px] font-semibold"
+												<span class="block truncate font-mono text-[12px] font-medium"
 													>{dependencyTitle(dependency)}</span
 												>
-												<span class="text-muted-foreground mt-0.5 block truncate text-[8px]"
+												<span class="text-muted-foreground mt-0.5 block truncate text-[11px]"
 													>{dependency.description}</span
 												>
 											</span>
 											{#if dependency.reference.kind !== 'unknown'}
-												<ArrowUpRight class="text-muted-foreground mt-1 h-3 w-3 shrink-0" />
+												<ArrowUpRight class="text-muted-foreground mt-1 h-3.5 w-3.5 shrink-0" />
 											{/if}
 										</button>
 									{/each}
 								</div>
 							{:else}
-								<div class="text-muted-foreground flex h-28 items-center justify-center text-[9px]">
+								<div
+									class="text-muted-foreground flex h-28 items-center justify-center text-[12px]"
+								>
 									No direct dependencies detected
 								</div>
 							{/if}
 						</section>
 
-						<section class="overflow-hidden rounded-xl border bg-[var(--surface-raised)]">
-							<header class="flex h-10 items-center justify-between border-b px-3">
+						<section class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
+							<header class="flex h-10 items-center justify-between border-b px-3.5">
 								<div class="flex items-center gap-2">
 									<GitBranch class="text-muted-foreground h-3.5 w-3.5 rotate-180" />
-									<h2 class="text-[10px] font-bold">Used by</h2>
+									<h2 class="text-[12px] font-semibold">Used by</h2>
 								</div>
-								<span class="text-muted-foreground text-[9px]">{dependents.length}</span>
+								<span class="text-muted-foreground font-mono text-[11px] tabular-nums"
+									>{dependents.length}</span
+								>
 							</header>
 							{#if dependents.length > 0}
 								<div class="divide-y">
 									{#each dependents as dependent}
 										<button
 											type="button"
-											class="flex w-full cursor-pointer items-start gap-2.5 px-3 py-2.5 text-left hover:bg-[var(--surface-hover)] disabled:cursor-default"
+											class="flex w-full cursor-pointer items-start gap-2.5 px-3.5 py-2.5 text-left hover:bg-[var(--surface-hover)] disabled:cursor-default"
 											onclick={() => openDependency(dependent)}
 											disabled={dependent.reference.kind === 'unknown'}
 										>
-											<span
-												class="bg-muted mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded"
-											>
-												<Boxes class="h-3 w-3" />
-											</span>
+											<Boxes class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
 											<span class="min-w-0 flex-1">
-												<span class="block truncate text-[10px] font-semibold"
+												<span class="block truncate font-mono text-[12px] font-medium"
 													>{dependencyTitle(dependent)}</span
 												>
-												<span class="text-muted-foreground mt-0.5 block truncate text-[8px]"
+												<span class="text-muted-foreground mt-0.5 block truncate text-[11px]"
 													>{dependent.description}</span
 												>
 											</span>
 											{#if dependent.reference.kind !== 'unknown'}
-												<ArrowUpRight class="text-muted-foreground mt-1 h-3 w-3 shrink-0" />
+												<ArrowUpRight class="text-muted-foreground mt-1 h-3.5 w-3.5 shrink-0" />
 											{/if}
 										</button>
 									{/each}
 								</div>
 							{:else}
-								<div class="text-muted-foreground flex h-28 items-center justify-center text-[9px]">
+								<div
+									class="text-muted-foreground flex h-28 items-center justify-center text-[12px]"
+								>
 									No direct dependents detected
 								</div>
 							{/if}
@@ -649,73 +647,77 @@
 				</div>
 			{:else}
 				<div class="mx-auto max-w-5xl space-y-4">
-					<section class="overflow-hidden rounded-xl border bg-[var(--surface-raised)]">
-						<header class="flex h-10 items-center justify-between border-b px-3">
-							<h2 class="text-[10px] font-bold">Object properties</h2>
-							<span class="text-muted-foreground text-[8px]">
+					<section class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
+						<header class="flex h-10 items-center justify-between border-b px-3.5">
+							<h2 class="text-[12px] font-semibold">Object properties</h2>
+							<span class="text-muted-foreground text-[11px]">
 								{databaseObjectKindLabel(objectKind)}
 							</span>
 						</header>
 						<div class="grid sm:grid-cols-2 xl:grid-cols-3">
-							<div class="border-b px-3 py-2.5 sm:border-r">
-								<div class="text-muted-foreground text-[8px] font-bold uppercase">Name</div>
-								<div class="mt-1 truncate font-mono text-[9px]">{detail.object.reference.name}</div>
+							<div class="border-b px-3.5 py-2.5 sm:border-r">
+								<div class="text-muted-foreground text-[11px] font-semibold">Name</div>
+								<div class="mt-0.5 truncate font-mono text-[12px]">
+									{detail.object.reference.name}
+								</div>
 							</div>
-							<div class="border-b px-3 py-2.5 xl:border-r">
-								<div class="text-muted-foreground text-[8px] font-bold uppercase">Namespace</div>
-								<div class="mt-1 truncate font-mono text-[9px]">
+							<div class="border-b px-3.5 py-2.5 xl:border-r">
+								<div class="text-muted-foreground text-[11px] font-semibold">Namespace</div>
+								<div class="mt-0.5 truncate font-mono text-[12px]">
 									{detail.object.reference.schema || 'database'}
 								</div>
 							</div>
-							<div class="border-b px-3 py-2.5">
-								<div class="text-muted-foreground text-[8px] font-bold uppercase">Type</div>
-								<div class="mt-1 text-[9px]">{databaseObjectKindLabel(objectKind)}</div>
+							<div class="border-b px-3.5 py-2.5">
+								<div class="text-muted-foreground text-[11px] font-semibold">Type</div>
+								<div class="mt-0.5 text-[12px]">{databaseObjectKindLabel(objectKind)}</div>
 							</div>
 							{#each properties as property}
-								<div class="border-r border-b px-3 py-2.5 last:border-r-0">
-									<div class="text-muted-foreground text-[8px] font-bold uppercase">
+								<div class="border-r border-b px-3.5 py-2.5 last:border-r-0">
+									<div class="text-muted-foreground text-[11px] font-semibold">
 										{property.name}
 									</div>
-									<div class="mt-1 font-mono text-[9px] break-words">{property.value}</div>
+									<div class="mt-0.5 font-mono text-[12px] break-words">{property.value}</div>
 								</div>
 							{/each}
 						</div>
 					</section>
 
 					{#if columns.length > 0}
-						<section class="overflow-hidden rounded-xl border bg-[var(--surface-raised)]">
-							<header class="flex h-10 items-center justify-between border-b px-3">
+						<section class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
+							<header class="flex h-10 items-center justify-between border-b px-3.5">
 								<div class="flex items-center gap-2">
 									<Columns3 class="text-muted-foreground h-3.5 w-3.5" />
-									<h2 class="text-[10px] font-bold">Columns</h2>
+									<h2 class="text-[12px] font-semibold">Columns</h2>
 								</div>
-								<span class="text-muted-foreground text-[9px]">{columns.length}</span>
+								<span class="text-muted-foreground font-mono text-[11px] tabular-nums"
+									>{columns.length}</span
+								>
 							</header>
 							<div class="divide-y">
 								{#each columns as column}
 									<div
-										class="grid grid-cols-[minmax(140px,1fr)_minmax(120px,0.8fr)_auto] items-center gap-3 px-3 py-2"
+										class="grid grid-cols-[minmax(140px,1fr)_minmax(120px,0.8fr)_auto] items-center gap-3 px-3.5 py-2"
 									>
-										<span class="truncate font-mono text-[9px] font-semibold">{column.name}</span>
-										<span class="text-muted-foreground truncate font-mono text-[9px]"
+										<span class="truncate font-mono text-[12px] font-semibold">{column.name}</span>
+										<span class="text-muted-foreground truncate font-mono text-[11px]"
 											>{column.data_type}</span
 										>
 										<div class="flex justify-end gap-1">
 											{#if column.is_primary}
 												<span
-													class="bg-muted text-foreground rounded px-1.5 py-0.5 text-[7px] font-bold"
+													class="bg-primary/12 text-primary rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold"
 													>PK</span
 												>
 											{/if}
 											{#if column.foreign_table}
 												<span
-													class="bg-info-soft text-info rounded px-1.5 py-0.5 text-[7px] font-bold"
+													class="bg-info-soft text-info-foreground rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold"
 													>FK</span
 												>
 											{/if}
 											{#if !column.nullable}
 												<span
-													class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[7px] font-bold"
+													class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] font-medium"
 													>NOT NULL</span
 												>
 											{/if}

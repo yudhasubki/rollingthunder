@@ -375,33 +375,29 @@
 	<div class="fixed inset-0 z-[130] flex items-center justify-center p-5">
 		<button
 			type="button"
-			class="bg-overlay/45 absolute inset-0 cursor-default backdrop-blur-[2px]"
+			class="bg-overlay/50 absolute inset-0 cursor-default"
 			onclick={() => !busy && onClose()}
 			aria-label="Close import data"
 		></button>
 		<div
 			use:focusTrap
-			class="rt-popover relative flex max-h-[88vh] w-full max-w-[920px] flex-col overflow-hidden rounded-xl"
+			class="rt-popover relative flex max-h-[88vh] w-full max-w-[920px] flex-col overflow-hidden rounded-lg"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="import-data-title"
 		>
 			<header class="flex h-15 shrink-0 items-center gap-3 border-b px-5">
-				<span
-					class="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-				>
-					<Import class="h-4 w-4" />
-				</span>
+				<Import class="text-primary h-5 w-5 shrink-0" />
 				<div class="min-w-0 flex-1">
 					<h2
 						id="import-data-title"
 						bind:this={titleElement}
 						tabindex="-1"
-						class="text-[13px] font-bold outline-none"
+						class="text-[14px] font-bold outline-none"
 					>
 						Import CSV or JSON
 					</h2>
-					<p class="text-muted-foreground mt-0.5 text-[9px]">
+					<p class="text-muted-foreground mt-0.5 text-[11px]">
 						Preview, map, and review before any rows are written.
 					</p>
 				</div>
@@ -409,14 +405,15 @@
 					<div class="flex items-center gap-1.5">
 						{#each ['Source', 'Target', 'Review'] as label, index}
 							<span
-								class="flex items-center gap-1.5 text-[8px] font-semibold {step === index + 1
+								class="flex items-center gap-1.5 text-[11px] font-semibold {step === index + 1
 									? 'text-primary'
 									: index + 1 < step
 										? 'text-foreground'
 										: 'text-muted-foreground'}"
 							>
 								<span
-									class="flex h-5 w-5 items-center justify-center rounded-full border {index + 1 <=
+									class="flex h-5 w-5 items-center justify-center rounded-full border font-mono text-[11px] {index +
+										1 <=
 									step
 										? 'border-primary/40 bg-primary/10'
 										: ''}"
@@ -443,18 +440,18 @@
 			{#if success}
 				<div class="flex min-h-[360px] flex-col items-center justify-center p-8 text-center">
 					<span
-						class="bg-success-soft text-success mb-4 flex h-14 w-14 items-center justify-center rounded-full"
+						class="bg-success-soft text-success-foreground mb-4 flex h-14 w-14 items-center justify-center rounded-full"
 					>
 						<Check class="h-7 w-7" />
 					</span>
 					<h3 class="text-base font-bold">Import committed</h3>
-					<p class="text-muted-foreground mt-1 text-[10px]">
+					<p class="text-muted-foreground mt-1 text-[12px]">
 						{success.rowsInserted.toLocaleString()} rows inserted into
 						<span class="text-foreground font-mono">{success.schema}.{success.table}</span>.
 					</p>
 					{#if success.warnings?.length}
 						<div
-							class="border-warning-border bg-warning-soft text-warning mt-4 max-w-lg rounded-lg border px-4 py-3 text-left text-[9px]"
+							class="border-warning-border bg-warning-soft text-warning-foreground mt-4 max-w-lg rounded-md border px-4 py-3 text-left text-[12px]"
 						>
 							{#each success.warnings as warning}
 								<p>{warning}</p>
@@ -463,7 +460,7 @@
 					{/if}
 					<button
 						type="button"
-						class="rt-primary-button mt-6 h-8 cursor-pointer rounded-md px-4 text-[10px] font-bold"
+						class="rt-primary-button mt-6 h-8 cursor-pointer rounded-md px-4 text-[12px] font-semibold"
 						onclick={onClose}
 					>
 						Done
@@ -475,31 +472,27 @@
 						<div class="space-y-4">
 							<button
 								type="button"
-								class="hover:border-primary/40 flex min-h-24 w-full cursor-pointer items-center gap-4 rounded-xl border border-dashed p-5 text-left transition-colors"
+								class="hover:border-primary/40 flex min-h-24 w-full cursor-pointer items-center gap-4 rounded-md border border-dashed p-5 text-left transition-colors"
 								onclick={chooseFile}
 								disabled={busy}
 							>
-								<span
-									class="bg-muted text-muted-foreground flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-								>
-									{#if selection?.format === 'json'}
-										<FileJson2 class="h-5 w-5" />
-									{:else}
-										<FileSpreadsheet class="h-5 w-5" />
-									{/if}
-								</span>
+								{#if selection?.format === 'json'}
+									<FileJson2 class="text-muted-foreground h-6 w-6 shrink-0" />
+								{:else}
+									<FileSpreadsheet class="text-muted-foreground h-6 w-6 shrink-0" />
+								{/if}
 								<span class="min-w-0 flex-1">
-									<span class="block truncate text-[11px] font-bold">
+									<span class="block truncate text-[13px] font-semibold">
 										{selection?.name || 'Choose a CSV or JSON file'}
 									</span>
-									<span class="text-muted-foreground mt-1 block text-[9px]">
+									<span class="text-muted-foreground mt-0.5 block text-[11px]">
 										{selection
 											? `${selection.format.toUpperCase()} · ${formatBytes(selection.size)} · selected with the native picker`
 											: 'CSV, JSON array, JSONL, and NDJSON are supported'}
 									</span>
 								</span>
 								<span
-									class="rt-toolbar-button flex h-8 items-center gap-1.5 px-3 text-[9px] font-semibold"
+									class="rt-toolbar-button flex h-8 items-center gap-1.5 px-3 text-[12px] font-medium"
 								>
 									{#if busy}<Loader2 class="h-3.5 w-3.5 animate-spin" />{:else}<FolderOpen
 											class="h-3.5 w-3.5"
@@ -509,9 +502,9 @@
 							</button>
 
 							{#if selection?.format === 'csv'}
-								<section class="grid grid-cols-3 gap-3 rounded-xl border p-4">
+								<section class="grid grid-cols-3 gap-3 rounded-md border p-4">
 									<label>
-										<span class="text-muted-foreground mb-1 block text-[8px] font-semibold"
+										<span class="text-muted-foreground mb-1 block text-[11px] font-semibold"
 											>Delimiter</span
 										>
 										<FilterCombobox
@@ -524,14 +517,15 @@
 													delimiter: value
 												}))}
 											searchable={false}
-											triggerClass="h-8 px-2 text-[9px]"
+											triggerClass="h-8 px-2.5 text-[12px]"
 										/>
 									</label>
 									<label
-										class="flex h-8 items-center gap-2 self-end rounded-md border px-2.5 text-[9px]"
+										class="flex h-8 items-center gap-2 self-end rounded-md border px-2.5 text-[12px]"
 									>
 										<input
 											type="checkbox"
+											class="accent-primary"
 											checked={options.header}
 											onchange={(event) =>
 												(options = new database.ImportOptions({
@@ -542,10 +536,11 @@
 										First row is header
 									</label>
 									<label
-										class="flex h-8 items-center gap-2 self-end rounded-md border px-2.5 text-[9px]"
+										class="flex h-8 items-center gap-2 self-end rounded-md border px-2.5 text-[12px]"
 									>
 										<input
 											type="checkbox"
+											class="accent-primary"
 											checked={options.emptyAsNull}
 											onchange={(event) =>
 												(options = new database.ImportOptions({
@@ -557,7 +552,7 @@
 									</label>
 									<button
 										type="button"
-										class="rt-toolbar-button col-span-3 h-8 cursor-pointer gap-1.5 px-3 text-[9px] font-semibold"
+										class="rt-toolbar-button col-span-3 h-8 cursor-pointer gap-1.5 px-3 text-[12px] font-medium"
 										onclick={refreshPreview}
 										disabled={!selection || busy}
 									>
@@ -568,24 +563,26 @@
 							{/if}
 
 							{#if preview}
-								<section class="overflow-hidden rounded-xl border">
-									<div class="flex h-10 items-center justify-between border-b px-3">
+								<section class="overflow-hidden rounded-md border">
+									<div class="flex h-11 items-center justify-between border-b px-3.5">
 										<div>
-											<h3 class="text-[10px] font-bold">Source preview</h3>
-											<p class="text-muted-foreground text-[8px]">
+											<h3 class="text-[12px] font-semibold">Source preview</h3>
+											<p class="text-muted-foreground text-[11px]">
 												{preview.sampled} sampled rows · {columns.length} detected columns
 											</p>
 										</div>
-										<span class="text-muted-foreground text-[8px]"
+										<span class="text-muted-foreground text-[11px]"
 											>Preview only · file stays local</span
 										>
 									</div>
 									<div class="max-h-56 overflow-auto">
 										<table class="w-full min-w-max text-left">
-											<thead class="bg-muted/60 sticky top-0 z-10">
+											<thead class="sticky top-0 z-10 bg-[var(--surface-sunken)]">
 												<tr>
 													{#each columns as column}
-														<th class="h-8 border-r px-3 text-[8px] font-bold last:border-r-0">
+														<th
+															class="h-8 border-r px-3 font-mono text-[11px] font-semibold last:border-r-0"
+														>
 															{column.sourceName}
 															<span class="text-muted-foreground ml-1 font-normal"
 																>{column.inferredType}</span
@@ -599,7 +596,7 @@
 													<tr class="border-t">
 														{#each columns as column}
 															<td
-																class="text-muted-foreground max-w-56 truncate border-r px-3 py-2 font-mono text-[8px] last:border-r-0"
+																class="text-muted-foreground max-w-56 truncate border-r px-3 py-2 font-mono text-[11px] last:border-r-0"
 															>
 																{previewValue(row[column.sourceName])}
 															</td>
@@ -614,9 +611,9 @@
 						</div>
 					{:else if step === 2}
 						<div class="space-y-4">
-							<section class="grid grid-cols-[180px_1fr] gap-3 rounded-xl border p-4">
+							<section class="grid grid-cols-[180px_1fr] gap-3 rounded-md border p-4">
 								<label>
-									<span class="text-muted-foreground mb-1 block text-[8px] font-semibold"
+									<span class="text-muted-foreground mb-1 block text-[11px] font-semibold"
 										>Namespace</span
 									>
 									<FilterCombobox
@@ -625,28 +622,28 @@
 										value={schema}
 										onChange={(value) => void setSchema(value)}
 										searchable={schemas.length > 8}
-										triggerClass="h-8 px-2 text-[9px]"
+										triggerClass="h-8 px-2.5 text-[12px]"
 										disabled={loadingTarget}
 									/>
 								</label>
 								<div>
-									<span class="text-muted-foreground mb-1 block text-[8px] font-semibold"
+									<span class="text-muted-foreground mb-1 block text-[11px] font-semibold"
 										>Target mode</span
 									>
-									<div class="grid grid-cols-2 rounded-lg border bg-[var(--surface-sunken)] p-1">
+									<div class="grid grid-cols-2 rounded-md border bg-[var(--surface-sunken)] p-0.5">
 										<button
 											type="button"
-											class="h-7 cursor-pointer rounded-md text-[9px] font-semibold {createTable
+											class="h-7 cursor-pointer rounded text-[12px] font-medium {createTable
 												? 'text-muted-foreground'
-												: 'bg-[var(--surface-raised)] shadow-sm'}"
+												: 'text-foreground bg-[var(--surface-raised)] font-semibold'}"
 											onclick={() => void setTargetMode(false)}
 										>
 											Existing table
 										</button>
 										<button
 											type="button"
-											class="h-7 cursor-pointer rounded-md text-[9px] font-semibold {createTable
-												? 'bg-[var(--surface-raised)] shadow-sm'
+											class="h-7 cursor-pointer rounded text-[12px] font-medium {createTable
+												? 'text-foreground bg-[var(--surface-raised)] font-semibold'
 												: 'text-muted-foreground'}"
 											onclick={() => void setTargetMode(true)}
 										>
@@ -656,12 +653,12 @@
 								</div>
 								<div class="col-span-2">
 									<label>
-										<span class="text-muted-foreground mb-1 block text-[8px] font-semibold"
+										<span class="text-muted-foreground mb-1 block text-[11px] font-semibold"
 											>Table</span
 										>
 										{#if createTable}
 											<input
-												class="rt-input h-8 w-full px-2.5 font-mono text-[9px]"
+												class="rt-input h-8 w-full px-2.5 font-mono text-[12px]"
 												placeholder="new_table"
 												bind:value={table}
 												autocomplete="off"
@@ -674,7 +671,7 @@
 												onChange={(value) => void setTargetTable(value)}
 												placeholder="Choose an existing table"
 												searchable={true}
-												triggerClass="h-8 px-2 text-[9px]"
+												triggerClass="h-8 px-2.5 text-[12px]"
 												disabled={loadingTarget}
 											/>
 										{/if}
@@ -682,11 +679,11 @@
 								</div>
 							</section>
 
-							<section class="overflow-hidden rounded-xl border">
-								<div class="flex h-10 items-center justify-between border-b px-3">
+							<section class="overflow-hidden rounded-md border">
+								<div class="flex h-11 items-center justify-between border-b px-3.5">
 									<div>
-										<h3 class="text-[10px] font-bold">Column mapping</h3>
-										<p class="text-muted-foreground text-[8px]">
+										<h3 class="text-[12px] font-semibold">Column mapping</h3>
+										<p class="text-muted-foreground text-[11px]">
 											{includedColumnCount} of {columns.length} source columns included
 										</p>
 									</div>
@@ -697,25 +694,28 @@
 								<div class="max-h-[330px] overflow-y-auto">
 									{#each columns as column, index (column.sourceName)}
 										<div
-											class="grid min-h-12 grid-cols-[28px_minmax(120px,0.8fr)_24px_minmax(180px,1fr)_130px] items-center gap-2 border-b px-3 last:border-b-0"
+											class="grid min-h-12 grid-cols-[28px_minmax(120px,0.8fr)_24px_minmax(180px,1fr)_130px] items-center gap-2 border-b px-3.5 last:border-b-0"
 										>
 											<input
 												type="checkbox"
+												class="accent-primary"
 												checked={column.included}
 												onchange={(event) =>
 													updateColumn(index, { included: event.currentTarget.checked })}
 												aria-label="Include {column.sourceName}"
 											/>
 											<div class="min-w-0">
-												<div class="truncate font-mono text-[9px]">{column.sourceName}</div>
-												<div class="text-muted-foreground text-[7px]">
+												<div class="truncate font-mono text-[12px] font-medium">
+													{column.sourceName}
+												</div>
+												<div class="text-muted-foreground text-[11px]">
 													detected {column.inferredType}
 												</div>
 											</div>
-											<ArrowRight class="text-muted-foreground h-3 w-3" />
+											<ArrowRight class="text-muted-foreground h-3.5 w-3.5" />
 											{#if createTable}
 												<input
-													class="rt-input h-8 min-w-0 px-2 font-mono text-[9px]"
+													class="rt-input h-8 min-w-0 px-2.5 font-mono text-[12px]"
 													value={column.targetName}
 													oninput={(event) =>
 														updateColumn(index, { targetName: event.currentTarget.value })}
@@ -730,7 +730,7 @@
 													onChange={(value) => updateColumn(index, { targetName: value })}
 													placeholder="Choose target"
 													searchable={true}
-													triggerClass="h-8 px-2 text-[9px]"
+													triggerClass="h-8 px-2.5 text-[12px]"
 													disabled={!column.included || !table}
 												/>
 											{/if}
@@ -740,7 +740,7 @@
 												value={column.inferredType}
 												onChange={(value) => updateColumn(index, { inferredType: value })}
 												searchable={false}
-												triggerClass="h-8 px-2 text-[9px]"
+												triggerClass="h-8 px-2.5 text-[12px]"
 												disabled={!column.included || !createTable}
 											/>
 										</div>
@@ -750,40 +750,46 @@
 						</div>
 					{:else}
 						<div class="space-y-4">
-							<section class="grid grid-cols-3 divide-x overflow-hidden rounded-xl border">
+							<section class="grid grid-cols-3 divide-x overflow-hidden rounded-md border">
 								<div class="p-4">
-									<div class="text-muted-foreground text-[8px] font-semibold">Source</div>
-									<div class="mt-1 truncate text-[10px] font-bold">{selection?.name}</div>
-									<div class="text-muted-foreground mt-1 text-[8px]">
+									<div class="text-muted-foreground text-[11px] font-semibold">Source</div>
+									<div class="mt-1 truncate text-[13px] font-semibold">{selection?.name}</div>
+									<div class="text-muted-foreground mt-0.5 text-[11px]">
 										{selection?.format.toUpperCase()} · {selection
 											? formatBytes(selection.size)
 											: ''}
 									</div>
 								</div>
 								<div class="p-4">
-									<div class="text-muted-foreground text-[8px] font-semibold">Target</div>
-									<div class="mt-1 truncate font-mono text-[10px] font-bold">{schema}.{table}</div>
-									<div class="text-muted-foreground mt-1 text-[8px]">
+									<div class="text-muted-foreground text-[11px] font-semibold">Target</div>
+									<div class="mt-1 truncate font-mono text-[13px] font-semibold">
+										{schema}.{table}
+									</div>
+									<div class="text-muted-foreground mt-0.5 text-[11px]">
 										{createTable ? 'Create table, then insert' : 'Insert into existing table'}
 									</div>
 								</div>
 								<div class="p-4">
-									<div class="text-muted-foreground text-[8px] font-semibold">Mapping</div>
-									<div class="mt-1 text-[10px] font-bold">{includedColumnCount} columns</div>
-									<div class="text-muted-foreground mt-1 text-[8px]">Transactional row import</div>
+									<div class="text-muted-foreground text-[11px] font-semibold">Mapping</div>
+									<div class="mt-1 text-[13px] font-semibold">{includedColumnCount} columns</div>
+									<div class="text-muted-foreground mt-0.5 text-[11px]">
+										Transactional row import
+									</div>
 								</div>
 							</section>
-							<section class="overflow-hidden rounded-xl border">
-								<div class="h-9 border-b px-3 py-2 text-[9px] font-bold">Review mappings</div>
+							<section class="overflow-hidden rounded-md border">
+								<div class="flex h-9 items-center border-b px-3.5 text-[12px] font-semibold">
+									Review mappings
+								</div>
 								<div class="max-h-64 overflow-y-auto">
 									{#each columns.filter((column) => column.included) as column}
 										<div
-											class="grid grid-cols-[1fr_32px_1fr_120px] items-center gap-2 border-b px-3 py-2 last:border-b-0"
+											class="grid grid-cols-[1fr_32px_1fr_120px] items-center gap-2 border-b px-3.5 py-2 last:border-b-0"
 										>
-											<code class="truncate text-[9px]">{column.sourceName}</code>
-											<ArrowRight class="text-muted-foreground mx-auto h-3 w-3" />
-											<code class="truncate text-[9px]">{column.targetName}</code>
-											<span class="text-muted-foreground text-right text-[8px]"
+											<code class="truncate text-[12px]">{column.sourceName}</code>
+											<ArrowRight class="text-muted-foreground mx-auto h-3.5 w-3.5" />
+											<code class="truncate text-[12px]">{column.targetName}</code>
+											<span class="text-muted-foreground text-right font-mono text-[11px]"
 												>{column.inferredType}</span
 											>
 										</div>
@@ -791,9 +797,9 @@
 								</div>
 							</section>
 							<div
-								class="border-warning-border bg-warning-soft text-warning flex items-start gap-2 rounded-lg border px-3 py-2.5 text-[9px]"
+								class="border-warning-border bg-warning-soft text-warning-foreground flex items-start gap-2 rounded-md border px-3.5 py-2.5 text-[12px]"
 							>
-								<TriangleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+								<TriangleAlert class="mt-0.5 h-4 w-4 shrink-0" />
 								<span>
 									Existing constraints, required columns, and unique keys are enforced by the
 									database. Row inserts are rolled back together if any batch fails.
@@ -804,10 +810,10 @@
 
 					{#if error}
 						<div
-							class="border-danger-border bg-danger-soft text-danger mt-4 flex items-start gap-2 rounded-lg border px-3 py-2.5 text-[9px]"
+							class="border-danger-border bg-danger-soft text-danger-foreground mt-4 flex items-start gap-2 rounded-md border px-3.5 py-2.5 text-[12px]"
 							role="alert"
 						>
-							<TriangleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+							<TriangleAlert class="mt-0.5 h-4 w-4 shrink-0" />
 							<span>{error}</span>
 						</div>
 					{/if}
@@ -818,7 +824,7 @@
 						{#if step > 1}
 							<button
 								type="button"
-								class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-3 text-[9px] font-semibold"
+								class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-3 text-[12px] font-medium"
 								onclick={() => {
 									error = '';
 									step -= 1;
@@ -833,7 +839,7 @@
 					<div class="flex items-center gap-2">
 						<button
 							type="button"
-							class="rt-toolbar-button h-8 cursor-pointer px-3 text-[9px] font-semibold"
+							class="rt-toolbar-button h-8 cursor-pointer px-3 text-[12px] font-medium"
 							onclick={onClose}
 							disabled={busy}
 						>
@@ -842,7 +848,7 @@
 						{#if step === 1}
 							<button
 								type="button"
-								class="rt-primary-button flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[9px] font-bold"
+								class="rt-primary-button flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3.5 text-[12px] font-semibold"
 								onclick={continueToTarget}
 								disabled={!preview || busy}
 							>
@@ -852,7 +858,7 @@
 						{:else if step === 2}
 							<button
 								type="button"
-								class="rt-primary-button flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[9px] font-bold"
+								class="rt-primary-button flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3.5 text-[12px] font-semibold"
 								onclick={continueToReview}
 								disabled={busy || loadingTarget}
 							>
@@ -862,7 +868,7 @@
 						{:else}
 							<button
 								type="button"
-								class="rt-primary-button flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[9px] font-bold"
+								class="rt-primary-button flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3.5 text-[12px] font-semibold"
 								onclick={runImport}
 								disabled={busy}
 							>

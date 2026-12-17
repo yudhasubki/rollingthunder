@@ -379,7 +379,7 @@
 			: 'xl:grid-cols-3'}"
 	>
 		<label>
-			<span class="text-muted-foreground mb-1 block text-[8px]">Connection</span>
+			<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">Connection</span>
 			<FilterCombobox
 				id="backup-connection"
 				options={connectionOptions}
@@ -391,11 +391,11 @@
 				}}
 				searchable={connections.length > 8}
 				searchPlaceholder="Find connection…"
-				triggerClass="h-9 px-2 text-[9px]"
+				triggerClass="h-9 px-2.5 text-[12px]"
 			/>
 		</label>
 		<label>
-			<span class="text-muted-foreground mb-1 block text-[8px]">Backup scope</span>
+			<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">Backup scope</span>
 			<FilterCombobox
 				id="backup-scope"
 				options={backupScopeOptions}
@@ -403,11 +403,11 @@
 				onChange={(value) => (scope = value as 'full' | 'schema' | 'data')}
 				disabled={!capabilities?.supportsScope || backupRunning || restoreRunning}
 				searchable={false}
-				triggerClass="h-9 px-2 text-[9px]"
+				triggerClass="h-9 px-2.5 text-[12px]"
 			/>
 		</label>
 		<label>
-			<span class="text-muted-foreground mb-1 block text-[8px]">
+			<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">
 				{capabilities?.serverSideFiles
 					? 'Backup coverage'
 					: capabilities?.engine === 'oracle'
@@ -415,7 +415,7 @@
 						: 'Schema filter (optional)'}
 			</span>
 			<input
-				class="rt-input h-9 w-full px-2 text-[9px]"
+				class="rt-input h-9 w-full px-2.5 text-[12px]"
 				bind:value={schema}
 				disabled={capabilities?.engine === 'sqlite' ||
 					capabilities?.serverSideFiles ||
@@ -432,7 +432,7 @@
 		</label>
 		{#if capabilities?.requiresDirectory}
 			<label>
-				<span class="text-muted-foreground mb-1 block text-[8px]">
+				<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">
 					Data Pump server directory
 				</span>
 				<FilterCombobox
@@ -447,7 +447,7 @@
 					searchable={directoryOptions.length > 6}
 					searchPlaceholder="Find server directory…"
 					emptyText="No accessible directories"
-					triggerClass="h-9 px-2 text-[9px]"
+					triggerClass="h-9 px-2.5 text-[12px]"
 				/>
 			</label>
 		{/if}
@@ -456,19 +456,19 @@
 	<div class="min-h-0 flex-1 overflow-y-auto p-4">
 		{#if error}
 			<div
-				class="border-danger-border bg-danger-soft text-danger mb-4 flex items-start gap-2 rounded-lg border px-3 py-2 text-[8px]"
+				class="border-danger-border bg-danger-soft text-danger-foreground mb-4 flex items-start gap-2 rounded-md border px-3 py-2 text-[12px]"
 				role="alert"
 			>
-				<CircleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+				<CircleAlert class="mt-0.5 h-4 w-4 shrink-0" />
 				{error}
 			</div>
 		{/if}
 		{#if message}
 			<div
-				class="border-success-border bg-success-soft text-success mb-4 flex items-center gap-2 rounded-lg border px-3 py-2 text-[8px]"
+				class="border-success-border bg-success-soft text-success-foreground mb-4 flex items-center gap-2 rounded-md border px-3 py-2 text-[12px]"
 				role="status"
 			>
-				<Check class="h-3.5 w-3.5" />
+				<Check class="h-4 w-4" />
 				{message}
 			</div>
 		{/if}
@@ -479,43 +479,39 @@
 			</div>
 		{:else}
 			<div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-				<section class="flex min-h-[360px] flex-col rounded-xl border">
+				<section class="flex min-h-[360px] flex-col rounded-md border">
 					<header class="flex items-center gap-3 border-b p-4">
-						<span
-							class="bg-primary/10 text-primary flex h-9 w-9 items-center justify-center rounded-lg"
-						>
-							<DatabaseBackup class="h-4 w-4" />
-						</span>
+						<DatabaseBackup class="text-primary h-5 w-5 shrink-0" />
 						<div class="min-w-0 flex-1">
-							<h3 class="text-[10px] font-bold">Create backup</h3>
-							<p class="text-muted-foreground mt-0.5 truncate text-[8px]">
+							<h3 class="text-[13px] font-semibold">Create backup</h3>
+							<p class="text-muted-foreground mt-0.5 truncate text-[11px]">
 								{capabilities?.builtIn
 									? 'Consistent online snapshot'
 									: `Uses ${capabilities?.backupTool || 'database client tools'}`}
 							</p>
 						</div>
-						<span class="bg-muted rounded-full px-2 py-1 text-[7px] font-semibold">
+						<span class="bg-muted rounded px-2 py-0.5 font-mono text-[11px] font-medium">
 							{capabilities?.extension || '-'}
 						</span>
 					</header>
 
 					<div class="flex flex-1 flex-col p-4">
 						{#if capabilities?.available}
-							<div class="space-y-2 text-[8px]">
+							<div class="space-y-2 text-[12px]">
 								<div
-									class="flex items-center justify-between rounded-lg bg-[var(--surface-sunken)] p-3"
+									class="flex items-center justify-between rounded-md bg-[var(--surface-sunken)] px-3 py-2.5"
 								>
 									<span class="text-muted-foreground">Engine</span>
-									<strong class="uppercase">{capabilities.engine}</strong>
+									<strong class="font-mono uppercase">{capabilities.engine}</strong>
 								</div>
 								<div
-									class="flex items-center justify-between rounded-lg bg-[var(--surface-sunken)] p-3"
+									class="flex items-center justify-between rounded-md bg-[var(--surface-sunken)] px-3 py-2.5"
 								>
 									<span class="text-muted-foreground">Target</span>
-									<strong>{connection?.database}</strong>
+									<strong class="font-mono">{connection?.database}</strong>
 								</div>
 								<div
-									class="flex items-center justify-between rounded-lg bg-[var(--surface-sunken)] p-3"
+									class="flex items-center justify-between rounded-md bg-[var(--surface-sunken)] px-3 py-2.5"
 								>
 									<span class="text-muted-foreground">Method</span>
 									<strong>{capabilities.builtIn ? 'Built in' : capabilities.backupTool}</strong>
@@ -523,18 +519,18 @@
 							</div>
 
 							{#if capabilities.serverSideFiles}
-								<div class="mt-3 rounded-lg border bg-[var(--surface-sunken)] p-3">
-									<label for="sqlserver-backup-path" class="text-[8px] font-bold">
+								<div class="mt-3 rounded-md border bg-[var(--surface-sunken)] p-3">
+									<label for="sqlserver-backup-path" class="text-[11px] font-semibold">
 										SQL Server destination path
 									</label>
 									<input
 										id="sqlserver-backup-path"
-										class="rt-input mt-1.5 h-9 w-full px-2 font-mono text-[8px]"
+										class="rt-input mt-1.5 h-9 w-full px-2.5 font-mono text-[12px]"
 										bind:value={serverBackupPath}
 										disabled={backupRunning || restoreRunning}
 										placeholder="/var/opt/mssql/backup/database.bak or C:\Backups\database.bak"
 									/>
-									<p class="text-muted-foreground mt-2 text-[7px] leading-relaxed">
+									<p class="text-muted-foreground mt-2 text-[11px] leading-relaxed">
 										This is a path on the database server. The SQL Server service account must be
 										able to write it; an existing file at this path is replaced.
 									</p>
@@ -542,12 +538,14 @@
 							{/if}
 
 							{#if backupResult}
-								<div class="border-success-border bg-success-soft mt-3 rounded-lg border p-3">
-									<div class="text-success flex items-center gap-2 text-[8px] font-bold">
-										<FileCheck2 class="h-3.5 w-3.5" />
+								<div
+									class="border-success-border bg-success-soft text-success-foreground mt-3 rounded-md border p-3"
+								>
+									<div class="flex items-center gap-2 text-[12px] font-semibold">
+										<FileCheck2 class="h-4 w-4" />
 										Backup complete
 									</div>
-									<p class="text-muted-foreground mt-1 text-[7px] break-all">
+									<p class="mt-1 font-mono text-[11px] break-all opacity-90">
 										{backupResult.path}
 									</p>
 								</div>
@@ -557,7 +555,7 @@
 								{#if backupRunning}
 									<button
 										type="button"
-										class="rt-toolbar-button flex h-9 w-full cursor-pointer items-center justify-center gap-2 text-[9px] font-bold"
+										class="rt-toolbar-button flex h-9 w-full cursor-pointer items-center justify-center gap-2 text-[12px] font-semibold"
 										onclick={() => cancelJob(backupJobId)}
 									>
 										<Square class="h-3 w-3 fill-current" />
@@ -566,7 +564,7 @@
 								{:else}
 									<button
 										type="button"
-										class="rt-primary-button flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg text-[9px] font-bold"
+										class="rt-primary-button flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md text-[12px] font-semibold"
 										onclick={startBackup}
 										disabled={restoreRunning}
 									>
@@ -581,8 +579,8 @@
 							<div class="flex flex-1 items-center justify-center text-center">
 								<div class="max-w-xs">
 									<HardDrive class="text-muted-foreground mx-auto h-6 w-6" />
-									<p class="mt-3 text-[9px] font-bold">Backup tool unavailable</p>
-									<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+									<p class="mt-3 text-[13px] font-semibold">Backup tool unavailable</p>
+									<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">
 										{capabilities?.message || 'No backup provider is available for this engine.'}
 									</p>
 								</div>
@@ -591,16 +589,12 @@
 					</div>
 				</section>
 
-				<section class="flex min-h-[360px] flex-col rounded-xl border">
+				<section class="flex min-h-[360px] flex-col rounded-md border">
 					<header class="flex items-center gap-3 border-b p-4">
-						<span
-							class="bg-warning-soft text-warning flex h-9 w-9 items-center justify-center rounded-lg"
-						>
-							<RotateCcw class="h-4 w-4" />
-						</span>
+						<RotateCcw class="text-warning-foreground h-5 w-5 shrink-0" />
 						<div class="min-w-0 flex-1">
-							<h3 class="text-[10px] font-bold">Restore backup</h3>
-							<p class="text-muted-foreground mt-0.5 truncate text-[8px]">
+							<h3 class="text-[13px] font-semibold">Restore backup</h3>
+							<p class="text-muted-foreground mt-0.5 truncate text-[11px]">
 								Preview and explicit target confirmation required
 							</p>
 						</div>
@@ -611,8 +605,8 @@
 							<div class="flex flex-1 items-center justify-center text-center">
 								<div class="max-w-xs">
 									<HardDrive class="text-muted-foreground mx-auto h-6 w-6" />
-									<p class="mt-3 text-[9px] font-bold">Restore tool unavailable</p>
-									<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+									<p class="mt-3 text-[13px] font-semibold">Restore tool unavailable</p>
+									<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">
 										{capabilities?.message || 'Install the matching restore client first.'}
 									</p>
 								</div>
@@ -621,24 +615,24 @@
 							<div class="flex flex-1 items-center justify-center text-center">
 								<div class="max-w-xs">
 									<FolderOpen class="text-muted-foreground mx-auto h-6 w-6" />
-									<p class="mt-3 text-[9px] font-bold">
+									<p class="mt-3 text-[13px] font-semibold">
 										{capabilities.serverSideFiles
 											? 'Review a server backup'
 											: 'Choose a compatible backup'}
 									</p>
-									<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+									<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">
 										{capabilities.serverSideFiles
 											? 'SQL Server reads and verifies this .bak from its own filesystem before confirmation is enabled.'
 											: 'The file stays backend-only and is hashed before the restore can run.'}
 									</p>
 									{#if capabilities.serverSideFiles}
 										<label class="mt-4 block text-left" for="sqlserver-restore-path">
-											<span class="text-muted-foreground mb-1 block text-[7px]">
+											<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">
 												Absolute SQL Server path
 											</span>
 											<input
 												id="sqlserver-restore-path"
-												class="rt-input h-9 w-full px-2 font-mono text-[8px]"
+												class="rt-input h-9 w-full px-2.5 font-mono text-[12px]"
 												bind:value={serverRestorePath}
 												disabled={backupRunning}
 												placeholder="/var/opt/mssql/backup/database.bak"
@@ -647,7 +641,7 @@
 									{/if}
 									<button
 										type="button"
-										class="rt-toolbar-button mt-4 h-9 cursor-pointer gap-2 px-3 text-[9px] font-bold"
+										class="rt-toolbar-button mt-4 h-9 cursor-pointer gap-2 px-3.5 text-[12px] font-semibold"
 										onclick={chooseRestore}
 										disabled={backupRunning ||
 											(capabilities.serverSideFiles && !serverRestorePath.trim())}
@@ -658,12 +652,16 @@
 								</div>
 							</div>
 						{:else}
-							<div class="border-warning-border bg-warning-soft rounded-lg border p-3">
+							<div
+								class="border-warning-border bg-warning-soft text-warning-foreground rounded-md border p-3"
+							>
 								<div class="flex items-start gap-2">
-									<ShieldAlert class="text-warning mt-0.5 h-4 w-4 shrink-0" />
+									<ShieldAlert class="mt-0.5 h-4 w-4 shrink-0" />
 									<div class="min-w-0">
-										<p class="truncate text-[9px] font-bold">{restorePreview.file}</p>
-										<p class="text-muted-foreground mt-0.5 text-[7px]">
+										<p class="truncate font-mono text-[12px] font-semibold">
+											{restorePreview.file}
+										</p>
+										<p class="mt-0.5 text-[11px] opacity-90">
 											{formatBytes(restorePreview.size)} · {restorePreview.format} ·
 											{restorePreview.transactional ? 'rollback protected' : 'external restore'}
 										</p>
@@ -673,24 +671,24 @@
 
 							<ul class="mt-3 space-y-1.5">
 								{#each restorePreview.warnings as warning}
-									<li class="text-muted-foreground flex gap-2 text-[7px] leading-relaxed">
-										<span class="bg-warning mt-1 h-1 w-1 shrink-0 rounded-full"></span>
+									<li class="text-muted-foreground flex gap-2 text-[11px] leading-relaxed">
+										<span class="bg-warning mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"></span>
 										{warning}
 									</li>
 								{/each}
 							</ul>
 
-							<div class="mt-auto space-y-2 pt-4">
-								<label class="flex cursor-pointer items-center gap-2 text-[8px]">
-									<input type="checkbox" bind:checked={restoreReviewed} />
+							<div class="mt-auto space-y-2.5 pt-4">
+								<label class="flex cursor-pointer items-center gap-2 text-[12px]">
+									<input type="checkbox" class="accent-primary" bind:checked={restoreReviewed} />
 									I reviewed the target and backup warnings
 								</label>
 								<label class="block">
-									<span class="text-muted-foreground mb-1 block text-[7px]">
-										Type <strong>{restorePreview.database}</strong> to confirm
+									<span class="text-muted-foreground mb-1 block text-[11px]">
+										Type <strong class="font-mono">{restorePreview.database}</strong> to confirm
 									</span>
 									<input
-										class="rt-input h-8 w-full px-2 text-[8px]"
+										class="rt-input h-8 w-full px-2.5 font-mono text-[12px]"
 										bind:value={restoreConfirmation}
 										placeholder={restorePreview.database}
 									/>
@@ -698,7 +696,7 @@
 								{#if restoreRunning}
 									<button
 										type="button"
-										class="rt-toolbar-button flex h-9 w-full cursor-pointer items-center justify-center gap-2 text-[9px] font-bold"
+										class="rt-toolbar-button flex h-9 w-full cursor-pointer items-center justify-center gap-2 text-[12px] font-semibold"
 										onclick={() => cancelJob(restoreJobId)}
 									>
 										<Square class="h-3 w-3 fill-current" />
@@ -708,7 +706,7 @@
 								{:else}
 									<button
 										type="button"
-										class="bg-danger text-on-solid flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg text-[9px] font-bold disabled:cursor-not-allowed disabled:opacity-35"
+										class="bg-danger text-on-solid flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md text-[12px] font-semibold disabled:cursor-not-allowed disabled:opacity-35"
 										onclick={applyRestore}
 										disabled={!canRestore}
 									>

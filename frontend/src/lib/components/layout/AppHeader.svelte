@@ -364,11 +364,11 @@
 					>
 						<div class="flex items-center justify-between px-2 pt-0.5 pb-2">
 							<div>
-								<p class="text-[11px] font-bold">Connections</p>
-								<p class="text-muted-foreground mt-0.5 text-[9px]">Switch active workspace</p>
+								<p class="text-[12px] font-semibold">Connections</p>
+								<p class="text-muted-foreground mt-0.5 text-[11px]">Switch active workspace</p>
 							</div>
 							<span
-								class="bg-muted text-muted-foreground rounded-md px-2 py-1 text-[10px] font-semibold"
+								class="bg-muted text-muted-foreground rounded px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums"
 							>
 								{connectionStore.connections.length} open
 							</span>
@@ -377,7 +377,7 @@
 						<div class="space-y-1">
 							{#each connectionStore.connections as conn (conn.id)}
 								<div
-									class="group flex items-center rounded-lg border transition-colors {conn.isActive
+									class="group flex items-center rounded-md border transition-colors {conn.isActive
 										? 'border-border bg-[var(--surface-sunken)]'
 										: 'border-transparent hover:bg-[var(--surface-hover)]'}"
 								>
@@ -389,7 +389,7 @@
 										aria-label="Switch to {conn.name || conn.database}"
 									>
 										<span
-											class="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-[var(--surface-raised)]"
+											class="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-[var(--surface-raised)]"
 										>
 											<Database class="text-muted-foreground h-3.5 w-3.5" />
 											<span
@@ -400,26 +400,27 @@
 										</span>
 										<span class="min-w-0 flex-1">
 											<span class="flex items-center gap-1.5">
-												<span class="truncate text-[11px] font-bold"
+												<span class="truncate text-[12px] font-semibold"
 													>{conn.name || conn.database}</span
 												>
 												{#if conn.sshTunnel}
 													<span
-														class="border-info-border bg-info-soft text-info-foreground inline-flex shrink-0 items-center gap-0.5 rounded border px-1 py-0.5 text-[9px] font-semibold"
+														class="border-info-border bg-info-soft text-info-foreground inline-flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-semibold"
 													>
 														SSH
 													</span>
 												{/if}
 											</span>
-											<span class="text-muted-foreground mt-0.5 block truncate text-[9px]"
+											<span
+												class="text-muted-foreground mt-0.5 block truncate font-mono text-[11px]"
 												>{providerOption(conn.driver).name} · {connectionEndpoint(conn)}</span
 											>
 										</span>
 										{#if conn.isActive}
 											<span
-												class="text-muted-foreground flex shrink-0 items-center gap-1 text-[9px] font-semibold"
+												class="text-muted-foreground flex shrink-0 items-center gap-1 text-[11px] font-semibold"
 											>
-												<Check class="text-success h-3 w-3" />
+												<Check class="text-success h-3.5 w-3.5" />
 												Active
 											</span>
 										{/if}
@@ -427,7 +428,7 @@
 									</button>
 									<button
 										type="button"
-										class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+										class="text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
 										onclick={(e) => handleDisconnect(conn.id, e)}
 										title="Disconnect {conn.name || conn.database}"
 										aria-label="Disconnect {conn.name || conn.database}"
@@ -439,10 +440,10 @@
 						</div>
 
 						<div class="mt-2 border-t pt-2">
-							<div class="mb-1 flex items-center gap-1 rounded-lg bg-[var(--surface-sunken)] p-1">
+							<div class="mb-1 flex items-center gap-1 rounded-md bg-[var(--surface-sunken)] p-1">
 								<button
 									type="button"
-									class="hover:bg-accent flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-[9px] font-semibold"
+									class="hover:bg-accent flex h-8 min-w-0 flex-1 items-center gap-2 rounded px-2 text-left text-[11px] font-semibold"
 									onclick={checkActiveConnection}
 									disabled={healthBusy || !connectionStore.activeConnection}
 									title={connectionStore.activeConnection?.health?.message || 'Run health check'}
@@ -456,7 +457,7 @@
 										{healthLabel(connectionStore.activeConnection?.health?.state)}
 									</span>
 									{#if connectionStore.activeConnection?.health?.state === 'healthy'}
-										<span class="text-muted-foreground font-mono text-[8px]">
+										<span class="text-muted-foreground font-mono text-[11px] tabular-nums">
 											{connectionStore.activeConnection.health.latencyMs}ms
 										</span>
 									{/if}
@@ -464,7 +465,7 @@
 								{#if connectionStore.activeConnection?.health?.state === 'degraded'}
 									<button
 										type="button"
-										class="rt-primary-button h-8 cursor-pointer rounded-md px-2 text-[8px] font-bold"
+										class="rt-primary-button h-8 cursor-pointer rounded-md px-2.5 text-[11px] font-semibold"
 										onclick={reconnectActiveConnection}
 										disabled={healthBusy}
 									>
@@ -475,26 +476,22 @@
 							{#if connectionStore.activeConnection?.readOnly}
 								<button
 									type="button"
-									class="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
+									class="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
 									onclick={handleWriteGuard}
 									disabled={writeGuardBusy}
 								>
-									<span
-										class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-[var(--surface-sunken)]"
-									>
-										{#if connectionStore.activeConnection.writeUnlocked}
-											<Unlock class="text-muted-foreground h-3.5 w-3.5" />
-										{:else}
-											<Lock class="text-muted-foreground h-3.5 w-3.5" />
-										{/if}
-									</span>
+									{#if connectionStore.activeConnection.writeUnlocked}
+										<Unlock class="text-muted-foreground h-4 w-4 shrink-0" />
+									{:else}
+										<Lock class="text-muted-foreground h-4 w-4 shrink-0" />
+									{/if}
 									<span class="min-w-0 flex-1">
-										<span class="block text-[11px] font-bold">
+										<span class="block text-[12px] font-semibold">
 											{connectionStore.activeConnection.writeUnlocked
 												? 'Lock writes now'
 												: 'Temporarily unlock writes'}
 										</span>
-										<span class="text-muted-foreground mt-0.5 block text-[9px]">
+										<span class="text-muted-foreground mt-0.5 block text-[11px]">
 											{connectionStore.activeConnection.writeUnlocked
 												? 'End this session override'
 												: 'Requires the exact connection name'}
@@ -504,46 +501,38 @@
 							{/if}
 							<button
 								type="button"
-								class="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
+								class="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
 								onclick={openConnectionManager}
 							>
-								<span
-									class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-[var(--surface-sunken)]"
-								>
-									<Settings2 class="text-muted-foreground h-3.5 w-3.5" />
-								</span>
+								<Settings2 class="text-muted-foreground h-4 w-4 shrink-0" />
 								<span class="min-w-0">
-									<span class="block text-[11px] font-bold">Manage connections</span>
-									<span class="text-muted-foreground mt-0.5 block text-[9px]"
+									<span class="block text-[12px] font-semibold">Manage connections</span>
+									<span class="text-muted-foreground mt-0.5 block text-[11px]"
 										>Add, edit, or reconnect profiles</span
 									>
 								</span>
 								<ChevronDown
-									class="text-muted-foreground ml-auto h-3 w-3 -rotate-90"
+									class="text-muted-foreground ml-auto h-3.5 w-3.5 -rotate-90"
 									aria-hidden="true"
 								/>
 							</button>
 							<button
 								type="button"
-								class="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
+								class="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
 								onclick={() => {
 									connOpen.set(false);
 									openDatabaseTools();
 								}}
 							>
-								<span
-									class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-[var(--surface-sunken)]"
-								>
-									<ArchiveRestore class="text-muted-foreground h-3.5 w-3.5" />
-								</span>
+								<ArchiveRestore class="text-muted-foreground h-4 w-4 shrink-0" />
 								<span class="min-w-0">
-									<span class="block text-[11px] font-bold">Database tools</span>
-									<span class="text-muted-foreground mt-0.5 block text-[9px]"
+									<span class="block text-[12px] font-semibold">Database tools</span>
+									<span class="text-muted-foreground mt-0.5 block text-[11px]"
 										>Schema sync, backup, security, and activity</span
 									>
 								</span>
 								<ChevronDown
-									class="text-muted-foreground ml-auto h-3 w-3 -rotate-90"
+									class="text-muted-foreground ml-auto h-3.5 w-3.5 -rotate-90"
 									aria-hidden="true"
 								/>
 							</button>
@@ -614,11 +603,7 @@
 				class="rt-popover text-popover-foreground z-50 min-w-36 rounded-lg p-1.5"
 				transition:fly={{ duration: 130, y: -6 }}
 			>
-				<div
-					class="text-muted-foreground px-2 py-1 text-[10px] font-bold tracking-[0.1em] uppercase"
-				>
-					Appearance
-				</div>
+				<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Appearance</div>
 				<button
 					use:melt={$item}
 					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
@@ -670,14 +655,10 @@
 			}}
 		>
 			<div class="flex items-start gap-3 border-b p-4">
-				<span
-					class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-[var(--surface-sunken)]"
-				>
-					<AlertTriangle class="h-4 w-4" />
-				</span>
+				<AlertTriangle class="text-warning-foreground mt-0.5 h-5 w-5 shrink-0" />
 				<div class="min-w-0 flex-1">
-					<h2 id="write-guard-title" class="text-[13px] font-bold">Temporarily unlock writes</h2>
-					<p class="text-muted-foreground mt-1 text-[9px] leading-relaxed">
+					<h2 id="write-guard-title" class="text-[14px] font-bold">Temporarily unlock writes</h2>
+					<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">
 						This enables data, schema, import, restore, and administrative changes until the
 						connection closes or you lock it again.
 					</p>
@@ -699,25 +680,25 @@
 					void setActiveWriteAccess(true);
 				}}
 			>
-				<label for="write-guard-confirmation" class="text-[9px] font-bold">
+				<label for="write-guard-confirmation" class="text-[12px] font-semibold">
 					Type <span class="font-mono"
 						>{writeConfirmationName(connectionStore.activeConnection)}</span
 					> to confirm
 				</label>
 				<input
 					id="write-guard-confirmation"
-					class="rt-input mt-2 h-9 w-full px-3 font-mono text-[10px]"
+					class="rt-input mt-2 h-9 w-full px-3 font-mono text-[12px]"
 					bind:value={writeGuardConfirmation}
 					autocomplete="off"
 					disabled={writeGuardBusy}
 				/>
 				{#if writeGuardError}
-					<p class="text-danger mt-2 text-[9px]">{writeGuardError}</p>
+					<p class="text-danger-foreground mt-2 text-[12px]">{writeGuardError}</p>
 				{/if}
 				<div class="mt-4 flex justify-end gap-2 border-t pt-3">
 					<button
 						type="button"
-						class="rt-toolbar-button h-8 px-3 text-[9px] font-bold"
+						class="rt-toolbar-button h-8 px-3 text-[12px] font-medium"
 						disabled={writeGuardBusy}
 						onclick={() => (writeGuardOpen = false)}
 					>
@@ -725,7 +706,7 @@
 					</button>
 					<button
 						type="submit"
-						class="rt-primary-button h-8 rounded-md px-3 text-[9px] font-bold"
+						class="rt-primary-button h-8 rounded-md px-3.5 text-[12px] font-semibold"
 						disabled={writeGuardBusy ||
 							writeGuardConfirmation !== writeConfirmationName(connectionStore.activeConnection)}
 					>

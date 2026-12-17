@@ -623,7 +623,7 @@
 									{#each tabs as tab (tab.id)}
 										<div
 											use:melt={$tabTrigger(tab.id)}
-											class="text-muted-foreground group hover:text-foreground data-[state=active]:border-b-primary data-[state=active]:text-foreground relative inline-flex h-10 max-w-[200px] min-w-[104px] cursor-pointer items-center gap-2 border-b-2 border-b-transparent px-3 text-[11px] font-semibold transition-colors hover:bg-[var(--surface-hover)] data-[state=active]:bg-[var(--surface-raised)]"
+											class="text-muted-foreground group hover:text-foreground data-[state=active]:border-b-primary data-[state=active]:text-foreground relative inline-flex h-10 max-w-[220px] min-w-[112px] cursor-pointer items-center gap-2 border-b-2 border-b-transparent px-3 text-[12px] font-medium transition-colors hover:bg-[var(--surface-hover)] data-[state=active]:bg-[var(--surface-raised)] data-[state=active]:font-semibold"
 										>
 											{#if tab.kind === 'table' || tab.kind === 'createTable'}
 												<Table2
@@ -643,7 +643,7 @@
 											<span class="min-w-0 flex-1 truncate text-left">{tab.title}</span>
 											<button
 												type="button"
-												class="text-muted-foreground hover:bg-muted hover:text-foreground ml-auto shrink-0 rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-data-[state=active]:opacity-60"
+												class="text-muted-foreground hover:bg-muted hover:text-foreground ml-auto shrink-0 rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-data-[state=active]:opacity-65 focus-visible:opacity-100"
 												onclick={(e) => {
 													e.stopPropagation();
 													requestCloseTab(tab.id);
@@ -659,30 +659,30 @@
 							</div>
 
 							<div
-								class="flex h-8 min-w-[188px] flex-shrink-0 items-center justify-end gap-1 border-l pl-2"
+								class="flex h-8 min-w-[196px] flex-shrink-0 items-center justify-end gap-1.5 border-l pl-2.5"
 							>
 								{#if activeTab?.kind === 'table' && activeStagedCount > 0}
 									<span
-										class="bg-warning-soft text-warning-foreground mr-1 inline-flex h-6 items-center rounded-md px-2 text-[9px] font-semibold"
+										class="border-warning-border bg-warning-soft text-warning-foreground mr-1 inline-flex h-6 items-center rounded border px-2 text-[11px] font-semibold tabular-nums"
 										title={`${activeStagedChanges?.data.added.length ?? 0} inserts · ${activeStagedChanges?.data.updated.length ?? 0} updates · ${activeStagedChanges?.data.deleted.length ?? 0} deletes`}
 									>
 										{activeStagedCount} pending
 									</span>
 								{/if}
 								<button
-									class="rt-primary-button inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11px] font-semibold disabled:pointer-events-none disabled:opacity-35 disabled:shadow-none"
+									class="rt-primary-button inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[12px] font-semibold disabled:pointer-events-none disabled:opacity-35 disabled:shadow-none"
 									disabled={!canApplyChanges}
 									onclick={() => void requestApplyChanges()}
 								>
-									<Save class="h-3 w-3" />
+									<Save class="h-3.5 w-3.5" />
 									{activeTab?.kind === 'table' ? 'Review' : 'Apply'}
 								</button>
 								<button
-									class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] disabled:pointer-events-none disabled:opacity-35"
+									class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium disabled:pointer-events-none disabled:opacity-35"
 									disabled={!canApplyChanges}
 									onclick={discardChanges}
 								>
-									<RotateCcw class="h-3 w-3" />
+									<RotateCcw class="h-3.5 w-3.5" />
 									Discard
 								</button>
 							</div>
@@ -718,28 +718,34 @@
 						</div>
 					{/each}
 					{#if tabs.length === 0}
-						<div class="relative flex flex-1 items-center justify-center overflow-hidden">
-							<div class="rt-empty-grid pointer-events-none absolute inset-0 opacity-70"></div>
-							<div class="relative max-w-sm px-8 text-center">
+						<div class="flex flex-1 items-center justify-center bg-[var(--background)] p-8">
+							<div class="max-w-sm text-center">
 								<img
 									src="/logo.png"
 									alt={APPLICATION.name}
-									class="rt-brand-logo mx-auto mb-5 h-14 w-14 rounded-2xl"
+									width="48"
+									height="48"
+									class="rt-brand-logo mx-auto mb-4 h-12 w-12"
 								/>
-								<h2 class="text-base font-bold tracking-[-0.01em]">Your workspace is ready</h2>
-								<p class="text-muted-foreground mt-1.5 text-xs leading-relaxed">
-									This connection has its own workspace. Open a table or start a query.
+								<h2 class="text-[15px] font-bold tracking-[-0.01em]">No open tabs</h2>
+								<p class="text-muted-foreground mt-1.5 text-[13px] leading-relaxed">
+									Select a table from the explorer or open a new SQL tab for this connection.
 								</p>
 								{#if activeConnectionId}
-									<div class="mt-5 flex items-center justify-center">
+									<div class="mt-5 flex items-center justify-center gap-2">
 										<button
 											type="button"
-											class="rt-primary-button inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs font-semibold"
+											class="rt-primary-button inline-flex h-8 items-center gap-2 rounded-md px-3.5 text-[12px] font-semibold"
 											onclick={() => tabsStore.newQueryTab(activeConnectionId)}
 										>
 											<Code class="h-3.5 w-3.5" />
 											New query
 										</button>
+										<kbd
+											class="border-border bg-muted text-muted-foreground rounded border px-2 py-1 font-mono text-[11px]"
+										>
+											Ctrl+N
+										</kbd>
 									</div>
 								{/if}
 							</div>
@@ -747,30 +753,33 @@
 					{/if}
 				</div>
 			{:else}
-				<div class="relative flex flex-1 items-center justify-center overflow-hidden">
-					<div class="rt-empty-grid pointer-events-none absolute inset-0 opacity-70"></div>
-					<div class="relative max-w-sm px-8 text-center">
+				<div class="flex flex-1 items-center justify-center bg-[var(--background)] p-8">
+					<div class="max-w-sm text-center">
 						<img
 							src="/logo.png"
 							alt={APPLICATION.name}
-							class="rt-brand-logo mx-auto mb-5 h-14 w-14 rounded-2xl"
+							width="48"
+							height="48"
+							class="rt-brand-logo mx-auto mb-4 h-12 w-12"
 						/>
-						<h2 class="text-base font-bold tracking-[-0.01em]">Your workspace is ready</h2>
-						<p class="text-muted-foreground mt-1.5 text-xs leading-relaxed">
+						<h2 class="text-[15px] font-bold tracking-[-0.01em]">Workspace ready</h2>
+						<p class="text-muted-foreground mt-1.5 text-[13px] leading-relaxed">
 							Open a table from the explorer, or start a fresh SQL query.
 						</p>
 						<div class="mt-5 flex items-center justify-center gap-2">
 							<button
 								type="button"
-								class="rt-primary-button inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs font-semibold"
+								class="rt-primary-button inline-flex h-8 items-center gap-2 rounded-md px-3.5 text-[12px] font-semibold"
 								onclick={() => activeConnectionId && tabsStore.newQueryTab(activeConnectionId)}
 							>
 								<Code class="h-3.5 w-3.5" />
 								New query
 							</button>
-							<span class="text-muted-foreground rounded-md border px-2 py-1.5 text-[10px]">
-								⌘ N
-							</span>
+							<kbd
+								class="border-border bg-muted text-muted-foreground rounded border px-2 py-1 font-mono text-[11px]"
+							>
+								Ctrl+N
+							</kbd>
 						</div>
 					</div>
 				</div>
@@ -791,13 +800,11 @@
 				aria-expanded={showConsole}
 				aria-controls="activity-console-content"
 			>
-				<span class="bg-foreground/10 flex h-5 w-5 items-center justify-center rounded">
-					<Terminal class="h-3 w-3" />
-				</span>
-				<span class="text-[10px] font-bold tracking-[0.08em] uppercase">Activity console</span>
+				<Terminal class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+				<span class="text-foreground text-[12px] font-semibold">Activity console</span>
 				{#if consoleLogs.length > 0}
 					<span
-						class="h-1.5 w-1.5 rounded-full {latestConsoleLog?.level === 'error'
+						class="h-1.5 w-1.5 shrink-0 rounded-full {latestConsoleLog?.level === 'error'
 							? 'bg-danger'
 							: latestConsoleLog?.level === 'warn'
 								? 'bg-warning'
@@ -807,11 +814,11 @@
 					></span>
 				{/if}
 				{#if !showConsole && latestConsoleLog}
-					<span class="text-muted-foreground min-w-0 flex-1 truncate text-[10px]">
+					<span class="text-muted-foreground min-w-0 flex-1 truncate font-mono text-[11px]">
 						{latestConsoleLog.message}
 					</span>
 				{/if}
-				<span class="text-muted-foreground ml-auto text-[9px]">
+				<span class="text-muted-foreground ml-auto text-[11px] tabular-nums">
 					{consoleLogs.length}
 					{consoleLogs.length === 1 ? 'event' : 'events'}
 				</span>
@@ -823,21 +830,25 @@
 			</button>
 
 			{#if consoleErrorCount > 0}
-				<span class="text-danger flex items-center gap-1 text-[9px] font-semibold">
-					<CircleX class="h-3 w-3" />
+				<span
+					class="text-danger-foreground flex items-center gap-1 text-[11px] font-semibold tabular-nums"
+				>
+					<CircleX class="h-3.5 w-3.5" />
 					{consoleErrorCount}
 				</span>
 			{/if}
 			{#if consoleWarningCount > 0}
-				<span class="text-warning flex items-center gap-1 text-[9px] font-semibold">
-					<CircleAlert class="h-3 w-3" />
+				<span
+					class="text-warning-foreground flex items-center gap-1 text-[11px] font-semibold tabular-nums"
+				>
+					<CircleAlert class="h-3.5 w-3.5" />
 					{consoleWarningCount}
 				</span>
 			{/if}
 			{#if consoleLogs.length > 0}
 				<button
 					type="button"
-					class="rt-toolbar-button h-7 gap-1.5 px-2 text-[9px] font-semibold"
+					class="rt-toolbar-button h-7 gap-1.5 px-2 text-[11px] font-medium"
 					onclick={clearConsoleLogs}
 					title="Clear activity console"
 				>
@@ -859,14 +870,14 @@
 						class="text-muted-foreground flex h-full flex-col items-center justify-center text-center"
 					>
 						<Terminal class="h-5 w-5 opacity-45" />
-						<p class="mt-2 text-[10px] font-semibold">No activity yet</p>
-						<p class="mt-1 text-[9px]">
+						<p class="mt-2 text-[12px] font-semibold">No activity yet</p>
+						<p class="mt-1 text-[11px]">
 							Queries, data loads, and connection events will appear here.
 						</p>
 					</div>
 				{:else}
 					<div
-						class="text-muted-foreground sticky top-0 z-10 grid grid-cols-[82px_76px_minmax(0,1fr)] border-b bg-[var(--surface-sunken)] px-3 py-1.5 text-[8px] font-bold tracking-[0.1em] uppercase"
+						class="text-muted-foreground sticky top-0 z-10 grid grid-cols-[88px_84px_minmax(0,1fr)] border-b bg-[var(--surface-sunken)] px-3 py-1.5 text-[11px] font-semibold"
 					>
 						<span>Time</span>
 						<span>Level</span>
@@ -874,9 +885,9 @@
 					</div>
 					{#each consoleLogs as log}
 						<div
-							class="grid min-h-7 grid-cols-[82px_76px_minmax(0,1fr)] items-start border-b px-3 py-1.5 font-mono text-[9px] last:border-b-0"
+							class="grid min-h-7 grid-cols-[88px_84px_minmax(0,1fr)] items-start border-b px-3 py-1.5 font-mono text-[11px] last:border-b-0"
 						>
-							<span class="text-muted-foreground pt-0.5">
+							<span class="text-muted-foreground pt-0.5 tabular-nums">
 								{log.timestamp.toLocaleTimeString([], {
 									hour: '2-digit',
 									minute: '2-digit',
@@ -884,14 +895,14 @@
 								})}
 							</span>
 							<span
-								class="flex items-center gap-1.5 font-sans text-[8px] font-bold uppercase {log.level ===
+								class="flex items-center gap-1.5 font-sans text-[11px] font-semibold capitalize {log.level ===
 								'error'
-									? 'text-danger'
+									? 'text-danger-foreground'
 									: log.level === 'warn'
-										? 'text-warning'
+										? 'text-warning-foreground'
 										: log.level === 'success'
-											? 'text-success'
-											: 'text-info'}"
+											? 'text-success-foreground'
+											: 'text-info-foreground'}"
 							>
 								{#if log.level === 'error'}
 									<CircleX class="h-3 w-3" />
@@ -920,33 +931,29 @@
 	<div class="fixed inset-0 z-[100] flex items-center justify-center p-6">
 		<button
 			type="button"
-			class="bg-overlay/45 absolute inset-0 cursor-default backdrop-blur-[2px]"
+			class="bg-overlay/50 absolute inset-0 cursor-default"
 			onclick={() => closeReview()}
 			aria-label="Close change review"
 		></button>
 		<div
 			use:focusTrap
-			class="rt-popover relative flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl"
+			class="rt-popover relative flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="change-review-title"
 		>
 			<header class="flex shrink-0 items-start gap-3 border-b p-4">
-				<span
-					class="bg-warning-soft text-warning-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-				>
-					<ShieldCheck class="h-4 w-4" />
-				</span>
+				<ShieldCheck class="text-warning-foreground mt-0.5 h-5 w-5 shrink-0" />
 				<div class="min-w-0 flex-1">
-					<h2 id="change-review-title" class="text-sm font-bold">Review database changes</h2>
-					<p class="text-muted-foreground mt-1 text-[10px]">
+					<h2 id="change-review-title" class="text-[14px] font-bold">Review database changes</h2>
+					<p class="text-muted-foreground mt-1 text-[12px]">
 						Nothing is written until you confirm this reviewed change set.
 					</p>
-					<div class="mt-2 flex flex-wrap items-center gap-1.5">
-						<span class="bg-muted rounded px-2 py-1 font-mono text-[9px] font-semibold"
+					<div class="mt-2 flex flex-wrap items-center gap-2">
+						<span class="bg-muted rounded px-2 py-0.5 font-mono text-[11px] font-semibold"
 							>{reviewTab.schema}.{reviewTab.table}</span
 						>
-						<span class="text-muted-foreground text-[9px]">
+						<span class="text-muted-foreground text-[11px]">
 							{reviewPrimaryKeys.length > 0
 								? `Primary key: ${reviewPrimaryKeys.join(', ')}`
 								: 'No primary key detected'}
@@ -960,48 +967,36 @@
 					disabled={applyingChanges}
 					aria-label="Close change review"
 				>
-					<X class="h-3.5 w-3.5" />
+					<X class="h-4 w-4" />
 				</button>
 			</header>
 
 			<div class="grid shrink-0 grid-cols-3 divide-x border-b bg-[var(--surface-sunken)]">
-				<div class="flex h-14 items-center gap-2.5 px-4">
-					<span
-						class="bg-info-soft text-info-foreground flex h-7 w-7 items-center justify-center rounded-md"
-					>
-						<Plus class="h-3.5 w-3.5" />
-					</span>
+				<div class="flex h-13 items-center gap-2.5 px-4">
+					<Plus class="text-success-foreground h-4 w-4 shrink-0" />
 					<div>
-						<div class="text-[12px] font-bold tabular-nums">
+						<div class="font-mono text-[14px] font-bold tabular-nums">
 							{reviewChanges.data.added.length}
 						</div>
-						<div class="text-muted-foreground text-[8px]">Insert</div>
+						<div class="text-muted-foreground text-[11px]">Insert</div>
 					</div>
 				</div>
-				<div class="flex h-14 items-center gap-2.5 px-4">
-					<span
-						class="bg-warning-soft text-warning-foreground flex h-7 w-7 items-center justify-center rounded-md"
-					>
-						<Pencil class="h-3.5 w-3.5" />
-					</span>
+				<div class="flex h-13 items-center gap-2.5 px-4">
+					<Pencil class="text-warning-foreground h-4 w-4 shrink-0" />
 					<div>
-						<div class="text-[12px] font-bold tabular-nums">
+						<div class="font-mono text-[14px] font-bold tabular-nums">
 							{reviewChanges.data.updated.length}
 						</div>
-						<div class="text-muted-foreground text-[8px]">Update</div>
+						<div class="text-muted-foreground text-[11px]">Update</div>
 					</div>
 				</div>
-				<div class="flex h-14 items-center gap-2.5 px-4">
-					<span
-						class="bg-danger-soft text-danger-foreground flex h-7 w-7 items-center justify-center rounded-md"
-					>
-						<Trash2 class="h-3.5 w-3.5" />
-					</span>
+				<div class="flex h-13 items-center gap-2.5 px-4">
+					<Trash2 class="text-danger-foreground h-4 w-4 shrink-0" />
 					<div>
-						<div class="text-[12px] font-bold tabular-nums">
+						<div class="font-mono text-[14px] font-bold tabular-nums">
 							{reviewChanges.data.deleted.length}
 						</div>
-						<div class="text-muted-foreground text-[8px]">Delete</div>
+						<div class="text-muted-foreground text-[11px]">Delete</div>
 					</div>
 				</div>
 			</div>
@@ -1010,18 +1005,18 @@
 				{#if reviewLoading}
 					<div class="text-muted-foreground flex h-40 flex-col items-center justify-center">
 						<Loader2 class="h-5 w-5 animate-spin" />
-						<p class="mt-2 text-[10px] font-semibold">Validating row identity and metadata…</p>
+						<p class="mt-2 text-[12px] font-semibold">Validating row identity and metadata…</p>
 					</div>
 				{:else}
 					{#if reviewError}
 						<div
-							class="border-danger-border bg-danger-soft text-danger-foreground mb-3 flex items-start gap-2.5 rounded-lg border p-3"
+							class="border-danger-border bg-danger-soft text-danger-foreground mb-3 flex items-start gap-2.5 rounded-md border p-3"
 						>
 							<TriangleAlert class="mt-0.5 h-4 w-4 shrink-0" />
 							<div class="min-w-0">
-								<p class="text-[10px] font-semibold">{reviewError}</p>
+								<p class="text-[12px] font-semibold">{reviewError}</p>
 								{#if reviewErrorHint}
-									<p class="mt-1 text-[9px] leading-relaxed opacity-85">{reviewErrorHint}</p>
+									<p class="mt-1 text-[11px] leading-relaxed opacity-90">{reviewErrorHint}</p>
 								{/if}
 							</div>
 						</div>
@@ -1030,19 +1025,19 @@
 					<div class="space-y-4">
 						{#if reviewChanges.data.added.length > 0}
 							<section>
-								<div class="mb-1.5 flex items-center gap-2">
-									<Plus class="text-info h-3 w-3" />
-									<h3 class="text-[10px] font-bold">Rows to insert</h3>
+								<div class="mb-2 flex items-center gap-2">
+									<Plus class="text-success-foreground h-3.5 w-3.5" />
+									<h3 class="text-[12px] font-semibold">Rows to insert</h3>
 								</div>
 								<div class="space-y-1.5">
 									{#each reviewChanges.data.added.slice(0, 5) as row, index}
-										<div class="rounded-lg border bg-[var(--surface-raised)] px-3 py-2">
-											<div class="text-[9px] font-semibold">
+										<div class="rounded-md border bg-[var(--surface-raised)] px-3 py-2">
+											<div class="text-[12px] font-semibold">
 												{describeRow(row, reviewPrimaryKeys, index)}
 											</div>
 											<div class="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1">
 												{#each Object.entries(stripInternalRowFields(row)).slice(0, 5) as [column, value]}
-													<span class="text-[8px]">
+													<span class="font-mono text-[11px]">
 														<code>{column}</code> = {formatChangeValue(value)}
 													</span>
 												{/each}
@@ -1050,7 +1045,7 @@
 										</div>
 									{/each}
 									{#if reviewChanges.data.added.length > 5}
-										<p class="text-muted-foreground px-1 text-[8px]">
+										<p class="text-muted-foreground px-1 text-[11px]">
 											+{reviewChanges.data.added.length - 5} more inserts
 										</p>
 									{/if}
@@ -1060,20 +1055,20 @@
 
 						{#if reviewChanges.data.updated.length > 0}
 							<section>
-								<div class="mb-1.5 flex items-center gap-2">
-									<Pencil class="text-warning h-3 w-3" />
-									<h3 class="text-[10px] font-bold">Rows to update</h3>
+								<div class="mb-2 flex items-center gap-2">
+									<Pencil class="text-warning-foreground h-3.5 w-3.5" />
+									<h3 class="text-[12px] font-semibold">Rows to update</h3>
 								</div>
 								<div class="space-y-1.5">
 									{#each reviewChanges.data.updated.slice(0, 5) as row, index}
-										<div class="rounded-lg border bg-[var(--surface-raised)] px-3 py-2">
-											<div class="text-[9px] font-semibold">
+										<div class="rounded-md border bg-[var(--surface-raised)] px-3 py-2">
+											<div class="text-[12px] font-semibold">
 												{describeRow(row, reviewPrimaryKeys, index)}
 											</div>
 											<div class="mt-1.5 space-y-1">
 												{#each getChangedColumns(row).slice(0, 5) as column}
 													<div
-														class="grid grid-cols-[minmax(80px,0.7fr)_minmax(0,1fr)_12px_minmax(0,1fr)] items-center gap-2 text-[8px]"
+														class="grid grid-cols-[minmax(88px,0.7fr)_minmax(0,1fr)_14px_minmax(0,1fr)] items-center gap-2 font-mono text-[11px]"
 													>
 														<code class="truncate font-semibold">{column}</code>
 														<span class="text-muted-foreground truncate line-through"
@@ -1089,7 +1084,7 @@
 										</div>
 									{/each}
 									{#if reviewChanges.data.updated.length > 5}
-										<p class="text-muted-foreground px-1 text-[8px]">
+										<p class="text-muted-foreground px-1 text-[11px]">
 											+{reviewChanges.data.updated.length - 5} more updates
 										</p>
 									{/if}
@@ -1099,25 +1094,23 @@
 
 						{#if reviewChanges.data.deleted.length > 0}
 							<section>
-								<div class="mb-1.5 flex items-center gap-2">
-									<Trash2 class="text-danger h-3 w-3" />
-									<h3 class="text-[10px] font-bold">Rows to delete permanently</h3>
+								<div class="mb-2 flex items-center gap-2">
+									<Trash2 class="text-danger-foreground h-3.5 w-3.5" />
+									<h3 class="text-[12px] font-semibold">Rows to delete permanently</h3>
 								</div>
 								<div class="space-y-1.5">
 									{#each reviewChanges.data.deleted.slice(0, 5) as row, index}
 										<div
-											class="border-danger-border bg-danger-soft flex items-center justify-between gap-3 rounded-lg border px-3 py-2"
+											class="border-danger-border bg-danger-soft text-danger-foreground flex items-center justify-between gap-3 rounded-md border px-3 py-2"
 										>
-											<span class="truncate text-[9px] font-semibold">
+											<span class="truncate text-[12px] font-semibold">
 												{describeRow(row, reviewPrimaryKeys, index)}
 											</span>
-											<span class="text-danger shrink-0 text-[8px] font-semibold"
-												>Permanent delete</span
-											>
+											<span class="shrink-0 text-[11px] font-semibold">Permanent delete</span>
 										</div>
 									{/each}
 									{#if reviewChanges.data.deleted.length > 5}
-										<p class="text-muted-foreground px-1 text-[8px]">
+										<p class="text-muted-foreground px-1 text-[11px]">
 											+{reviewChanges.data.deleted.length - 5} more deletes
 										</p>
 									{/if}
@@ -1130,8 +1123,8 @@
 
 			<footer class="flex shrink-0 items-center justify-between gap-4 border-t p-4">
 				<div class="flex min-w-0 items-start gap-2">
-					<ShieldCheck class="text-success mt-0.5 h-3.5 w-3.5 shrink-0" />
-					<p class="text-muted-foreground text-[8px] leading-relaxed">
+					<ShieldCheck class="text-success-foreground mt-0.5 h-4 w-4 shrink-0" />
+					<p class="text-muted-foreground text-[11px] leading-relaxed">
 						All {reviewChangeCount} changes run in one database transaction. If any row fails, the complete
 						set is rolled back.
 					</p>
@@ -1139,7 +1132,7 @@
 				<div class="flex shrink-0 gap-2">
 					<button
 						type="button"
-						class="rt-toolbar-button h-8 cursor-pointer px-3 text-[10px] font-semibold"
+						class="rt-toolbar-button h-8 cursor-pointer px-3 text-[12px] font-medium"
 						onclick={() => closeReview()}
 						disabled={applyingChanges}
 					>
@@ -1149,7 +1142,7 @@
 						type="button"
 						class="{reviewChanges.data.deleted.length > 0
 							? 'bg-danger text-on-solid hover:bg-danger/90'
-							: 'rt-primary-button'} inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[10px] font-bold disabled:pointer-events-none disabled:opacity-50"
+							: 'rt-primary-button'} inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3.5 text-[12px] font-semibold disabled:pointer-events-none disabled:opacity-50"
 						onclick={confirmApplyChanges}
 						disabled={reviewLoading ||
 							Boolean(reviewError) ||
@@ -1157,10 +1150,10 @@
 							reviewChangeCount === 0}
 					>
 						{#if applyingChanges}
-							<Loader2 class="h-3 w-3 animate-spin" />
+							<Loader2 class="h-3.5 w-3.5 animate-spin" />
 							Applying…
 						{:else}
-							<ShieldCheck class="h-3 w-3" />
+							<ShieldCheck class="h-3.5 w-3.5" />
 							Apply {reviewChangeCount} changes
 						{/if}
 					</button>
@@ -1174,28 +1167,24 @@
 	<div class="fixed inset-0 z-[110] flex items-center justify-center p-6">
 		<button
 			type="button"
-			class="bg-overlay/45 absolute inset-0 cursor-default backdrop-blur-[2px]"
+			class="bg-overlay/50 absolute inset-0 cursor-default"
 			onclick={() => (discardTarget = null)}
 			aria-label="Keep staged changes"
 		></button>
 		<div
 			use:focusTrap
-			class="rt-popover relative w-full max-w-sm rounded-xl p-4"
+			class="rt-popover relative w-full max-w-sm rounded-lg p-4"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="discard-changes-title"
 		>
 			<div class="flex items-start gap-3">
-				<span
-					class="bg-warning-soft text-warning-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-				>
-					<TriangleAlert class="h-4 w-4" />
-				</span>
+				<TriangleAlert class="text-warning-foreground mt-0.5 h-5 w-5 shrink-0" />
 				<div class="min-w-0">
-					<h2 id="discard-changes-title" class="text-sm font-bold">
+					<h2 id="discard-changes-title" class="text-[14px] font-bold">
 						Discard {discardChangeCount} staged changes?
 					</h2>
-					<p class="text-muted-foreground mt-1 text-[10px] leading-relaxed">
+					<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">
 						Your database has not been changed, but the local edits in
 						<span class="text-foreground font-mono font-semibold">{discardTarget.title}</span>
 						will be lost.
@@ -1203,33 +1192,39 @@
 				</div>
 			</div>
 			<div class="mt-3 grid grid-cols-3 gap-2">
-				<div class="rounded-lg border px-2.5 py-2 text-center">
-					<div class="text-[11px] font-bold">{discardChangesSnapshot.data.added.length}</div>
-					<div class="text-muted-foreground text-[8px]">Insert</div>
+				<div class="rounded-md border px-2.5 py-2 text-center">
+					<div class="font-mono text-[13px] font-bold tabular-nums">
+						{discardChangesSnapshot.data.added.length}
+					</div>
+					<div class="text-muted-foreground text-[11px]">Insert</div>
 				</div>
-				<div class="rounded-lg border px-2.5 py-2 text-center">
-					<div class="text-[11px] font-bold">{discardChangesSnapshot.data.updated.length}</div>
-					<div class="text-muted-foreground text-[8px]">Update</div>
+				<div class="rounded-md border px-2.5 py-2 text-center">
+					<div class="font-mono text-[13px] font-bold tabular-nums">
+						{discardChangesSnapshot.data.updated.length}
+					</div>
+					<div class="text-muted-foreground text-[11px]">Update</div>
 				</div>
-				<div class="rounded-lg border px-2.5 py-2 text-center">
-					<div class="text-[11px] font-bold">{discardChangesSnapshot.data.deleted.length}</div>
-					<div class="text-muted-foreground text-[8px]">Delete</div>
+				<div class="rounded-md border px-2.5 py-2 text-center">
+					<div class="font-mono text-[13px] font-bold tabular-nums">
+						{discardChangesSnapshot.data.deleted.length}
+					</div>
+					<div class="text-muted-foreground text-[11px]">Delete</div>
 				</div>
 			</div>
 			<div class="mt-4 flex justify-end gap-2">
 				<button
 					type="button"
-					class="rt-toolbar-button h-8 cursor-pointer px-3 text-[10px] font-semibold"
+					class="rt-toolbar-button h-8 cursor-pointer px-3 text-[12px] font-medium"
 					onclick={() => (discardTarget = null)}
 				>
 					Keep changes
 				</button>
 				<button
 					type="button"
-					class="bg-danger text-on-solid hover:bg-danger/90 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[10px] font-bold transition-colors"
+					class="bg-danger text-on-solid hover:bg-danger/90 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold transition-colors"
 					onclick={confirmDiscardChanges}
 				>
-					<Trash2 class="h-3 w-3" />
+					<Trash2 class="h-3.5 w-3.5" />
 					{discardClosesTab ? 'Discard and close' : 'Discard changes'}
 				</button>
 			</div>

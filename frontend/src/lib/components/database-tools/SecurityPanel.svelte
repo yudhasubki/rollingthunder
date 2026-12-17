@@ -604,7 +604,7 @@
 		class="flex min-h-13 shrink-0 flex-wrap items-center gap-3 border-b bg-[var(--surface-sunken)] px-4 py-2"
 	>
 		<label class="flex min-w-0 flex-1 items-center gap-2">
-			<span class="text-muted-foreground text-[8px] font-bold">Connection</span>
+			<span class="text-muted-foreground text-[11px] font-semibold">Connection</span>
 			<FilterCombobox
 				id="security-connection"
 				class="max-w-sm min-w-0 flex-1"
@@ -617,12 +617,14 @@
 				}}
 				searchable={connections.length > 8}
 				searchPlaceholder="Find connection…"
-				triggerClass="h-8 px-2 text-[9px]"
+				triggerClass="h-8 px-2.5 text-[12px]"
 			/>
 		</label>
 		{#if overview}
-			<span class="text-muted-foreground text-[8px]">
-				Connected as <strong class="text-foreground">{overview.currentUser || 'unknown'}</strong>
+			<span class="text-muted-foreground text-[11px]">
+				Connected as <strong class="text-foreground font-mono"
+					>{overview.currentUser || 'unknown'}</strong
+				>
 			</span>
 		{/if}
 		<button
@@ -642,9 +644,9 @@
 
 	{#if error}
 		<div
-			class="border-danger-border bg-danger-soft text-danger m-4 mb-0 flex items-start gap-2 rounded-lg border px-3 py-2 text-[8px]"
+			class="border-danger-border bg-danger-soft text-danger-foreground m-4 mb-0 flex items-start gap-2 rounded-md border px-3 py-2 text-[12px]"
 		>
-			<CircleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+			<CircleAlert class="mt-0.5 h-4 w-4 shrink-0" />
 			{error}
 		</div>
 	{/if}
@@ -657,29 +659,29 @@
 		<div class="flex flex-1 items-center justify-center p-8 text-center">
 			<div class="max-w-sm">
 				<LockKeyhole class="text-muted-foreground mx-auto h-7 w-7" />
-				<h3 class="mt-3 text-[11px] font-bold">Database principals are not available</h3>
-				<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">{overview.message}</p>
+				<h3 class="mt-3 text-[13px] font-bold">Database principals are not available</h3>
+				<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">{overview.message}</p>
 			</div>
 		</div>
 	{:else if overview}
 		<div
-			class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(150px,0.45fr)_minmax(0,1fr)] overflow-hidden md:grid-cols-[220px_minmax(0,1fr)] md:grid-rows-1 xl:grid-cols-[270px_minmax(0,1fr)]"
+			class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(150px,0.45fr)_minmax(0,1fr)] overflow-hidden md:grid-cols-[236px_minmax(0,1fr)] md:grid-rows-1 xl:grid-cols-[276px_minmax(0,1fr)]"
 		>
 			<aside
 				class="flex min-h-0 flex-col border-b bg-[var(--surface-sunken)] md:border-r md:border-b-0"
 			>
 				<div class="space-y-2 border-b p-3">
-					<div class="rt-input flex h-8 items-center gap-2 px-2">
+					<div class="rt-input flex h-8 items-center gap-2 px-2.5">
 						<Search class="text-muted-foreground h-3.5 w-3.5" />
 						<input
-							class="min-w-0 flex-1 bg-transparent text-[8px] outline-none"
+							class="min-w-0 flex-1 bg-transparent text-[12px] outline-none"
 							bind:value={search}
 							placeholder="Filter users and roles"
 						/>
 					</div>
 					<button
 						type="button"
-						class="rt-primary-button flex h-8 w-full cursor-pointer items-center justify-center gap-2 rounded-md text-[8px] font-bold"
+						class="rt-primary-button flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md text-[12px] font-semibold"
 						onclick={() => openAccountEditor('create_principal')}
 					>
 						<Plus class="h-3.5 w-3.5" />
@@ -690,34 +692,32 @@
 					{#each filteredPrincipals as principal (principalKey(principal))}
 						<button
 							type="button"
-							class="mb-1 flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left {principalKey(
+							class="mb-1 flex w-full cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-2 text-left {principalKey(
 								principal
 							) === selectedKey
-								? 'border-border bg-[var(--surface-raised)] shadow-sm'
+								? 'border-border bg-[var(--surface-raised)]'
 								: 'border-transparent hover:bg-[var(--surface-hover)]'}"
 							onclick={() => selectPrincipal(principal)}
 						>
-							<span
-								class="bg-muted text-muted-foreground flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
-							>
-								{#if principal.kind === 'role'}
-									<UsersRound class="h-3.5 w-3.5" />
-								{:else}
-									<UserRound class="h-3.5 w-3.5" />
-								{/if}
-							</span>
+							{#if principal.kind === 'role'}
+								<UsersRound class="text-muted-foreground h-4 w-4 shrink-0" />
+							{:else}
+								<UserRound class="text-muted-foreground h-4 w-4 shrink-0" />
+							{/if}
 							<span class="min-w-0 flex-1">
-								<span class="block truncate text-[9px] font-bold">{principal.name}</span>
-								<span class="text-muted-foreground mt-0.5 block truncate text-[7px]">
+								<span class="block truncate font-mono text-[12px] font-semibold"
+									>{principal.name}</span
+								>
+								<span class="text-muted-foreground mt-0.5 block truncate text-[11px]">
 									{principal.host ? `@${principal.host} · ` : ''}{principal.kind}{principal.scope
 										? ` · ${principal.scope}`
 										: ''}
 								</span>
 							</span>
 							{#if principal.locked}
-								<LockKeyhole class="text-warning h-3 w-3" />
+								<LockKeyhole class="text-warning-foreground h-3.5 w-3.5" />
 							{/if}
-							<ChevronRight class="text-muted-foreground h-3 w-3" />
+							<ChevronRight class="text-muted-foreground h-3.5 w-3.5" />
 						</button>
 					{/each}
 				</div>
@@ -726,16 +726,12 @@
 			<section class="flex min-h-0 min-w-0 flex-col overflow-hidden">
 				{#if selectedPrincipal}
 					<header class="flex shrink-0 flex-wrap items-center gap-3 border-b px-4 py-3">
-						<span
-							class="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--surface-sunken)]"
-						>
-							<Shield class="text-muted-foreground h-4 w-4" />
-						</span>
+						<Shield class="text-muted-foreground h-5 w-5 shrink-0" />
 						<div class="min-w-0 flex-1">
-							<h3 class="truncate text-[11px] font-bold">
+							<h3 class="truncate font-mono text-[13px] font-bold">
 								{selectedPrincipal.name}{selectedPrincipal.host ? `@${selectedPrincipal.host}` : ''}
 							</h3>
-							<p class="text-muted-foreground mt-0.5 text-[8px]">
+							<p class="text-muted-foreground mt-0.5 text-[11px]">
 								{selectedPrincipal.kind}{selectedPrincipal.scope
 									? ` · ${selectedPrincipal.scope}`
 									: ''} · {selectedPrincipal.canLogin
@@ -747,7 +743,7 @@
 						</div>
 						<button
 							type="button"
-							class="rt-toolbar-button h-8 cursor-pointer gap-2 px-2.5 text-[8px] font-bold"
+							class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
 							onclick={() => openMembershipEditor()}
 						>
 							<UsersRound class="h-3.5 w-3.5" />
@@ -755,7 +751,7 @@
 						</button>
 						<button
 							type="button"
-							class="rt-toolbar-button h-8 cursor-pointer gap-2 px-2.5 text-[8px] font-bold"
+							class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
 							onclick={() => openPrivilegeEditor()}
 						>
 							<KeyRound class="h-3.5 w-3.5" />
@@ -764,7 +760,7 @@
 						{#if !(isSQLServer && selectedPrincipal.kind === 'role')}
 							<button
 								type="button"
-								class="rt-toolbar-button h-8 cursor-pointer px-2.5 text-[8px] font-bold"
+								class="rt-toolbar-button h-8 cursor-pointer px-2.5 text-[12px] font-medium"
 								onclick={() => openAccountEditor('alter_principal', selectedPrincipal)}
 							>
 								Edit
@@ -783,57 +779,61 @@
 					<div class="min-h-0 flex-1 overflow-y-auto p-4">
 						<div class="mb-4 flex flex-wrap gap-1.5">
 							{#if selectedPrincipal.superuser}
-								<span class="bg-danger-soft text-danger rounded-full px-2 py-1 text-[7px] font-bold"
+								<span
+									class="border-danger-border bg-danger-soft text-danger-foreground rounded border px-2 py-0.5 font-mono text-[11px] font-semibold"
 									>SUPERUSER</span
 								>
 							{/if}
 							{#if selectedPrincipal.createDb}
-								<span class="bg-muted rounded-full px-2 py-1 text-[7px] font-bold">CREATEDB</span>
+								<span class="bg-muted rounded px-2 py-0.5 font-mono text-[11px] font-medium"
+									>CREATEDB</span
+								>
 							{/if}
 							{#if selectedPrincipal.createRole}
-								<span class="bg-muted rounded-full px-2 py-1 text-[7px] font-bold">CREATEROLE</span>
+								<span class="bg-muted rounded px-2 py-0.5 font-mono text-[11px] font-medium"
+									>CREATEROLE</span
+								>
 							{/if}
 							{#if selectedPrincipal.replication}
-								<span class="bg-muted rounded-full px-2 py-1 text-[7px] font-bold">REPLICATION</span
+								<span class="bg-muted rounded px-2 py-0.5 font-mono text-[11px] font-medium"
+									>REPLICATION</span
 								>
 							{/if}
 							{#if selectedPrincipal.bypassRls}
-								<span class="bg-muted rounded-full px-2 py-1 text-[7px] font-bold">BYPASSRLS</span>
+								<span class="bg-muted rounded px-2 py-0.5 font-mono text-[11px] font-medium"
+									>BYPASSRLS</span
+								>
 							{/if}
 							{#if !selectedPrincipal.superuser && !selectedPrincipal.createDb && !selectedPrincipal.createRole && !selectedPrincipal.replication && !selectedPrincipal.bypassRls}
-								<span class="text-muted-foreground text-[8px]">No elevated role attributes</span>
+								<span class="text-muted-foreground text-[11px]">No elevated role attributes</span>
 							{/if}
 						</div>
 
 						<div class="mb-2 flex items-center justify-between">
 							<div>
-								<h4 class="text-[9px] font-bold">Effective grants shown by the engine</h4>
-								<p class="text-muted-foreground mt-0.5 text-[7px]">
+								<h4 class="text-[12px] font-semibold">Effective grants shown by the engine</h4>
+								<p class="text-muted-foreground mt-0.5 text-[11px] tabular-nums">
 									{overview.grants.length} grant{overview.grants.length === 1 ? '' : 's'}
 								</p>
 							</div>
 						</div>
 						{#if overview.grants.length === 0}
-							<div class="rounded-xl border border-dashed p-8 text-center">
+							<div class="rounded-md border border-dashed p-8 text-center">
 								<KeyRound class="text-muted-foreground mx-auto h-5 w-5" />
-								<p class="mt-2 text-[8px] font-bold">No direct grants found</p>
+								<p class="mt-2 text-[12px] font-semibold">No direct grants found</p>
 							</div>
 						{:else}
-							<div class="overflow-hidden rounded-xl border">
+							<div class="overflow-hidden rounded-md border">
 								{#each overview.grants as grant, index}
-									<div class="flex items-center gap-3 px-3 py-2.5 {index > 0 ? 'border-t' : ''}">
-										<span
-											class="bg-muted flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
-										>
-											<KeyRound class="h-3.5 w-3.5" />
-										</span>
+									<div class="flex items-center gap-3 px-3.5 py-2.5 {index > 0 ? 'border-t' : ''}">
+										<KeyRound class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
 										<span class="min-w-0 flex-1">
-											<span class="block truncate font-mono text-[8px]">
+											<span class="block truncate font-mono text-[12px]">
 												{grant.statement ||
 													`${grant.state === 'deny' ? 'DENY ' : ''}${grant.privilege} · ${objectLabel(grant)}`}
 											</span>
 											{#if !grant.statement}
-												<span class="text-muted-foreground mt-0.5 block text-[7px]">
+												<span class="text-muted-foreground mt-0.5 block text-[11px]">
 													{grant.objectType}{grant.grantable ? ' · grant option' : ''}
 												</span>
 											{/if}
@@ -841,7 +841,7 @@
 										{#if !grant.statement}
 											<button
 												type="button"
-												class="rt-toolbar-button h-7 cursor-pointer px-2 text-[7px] font-bold"
+												class="rt-toolbar-button h-7 cursor-pointer px-2.5 text-[11px] font-medium"
 												onclick={() =>
 													grant.objectType === 'role'
 														? openMembershipEditor('revoke_role', grant)
@@ -859,7 +859,7 @@
 					<div class="flex flex-1 items-center justify-center text-center">
 						<div>
 							<Shield class="text-muted-foreground mx-auto h-6 w-6" />
-							<p class="mt-2 text-[9px] font-bold">Select a user or role</p>
+							<p class="mt-2 text-[12px] font-semibold">Select a user or role</p>
 						</div>
 					</div>
 				{/if}
@@ -869,7 +869,7 @@
 </div>
 
 {#if editorOpen}
-	<div class="bg-overlay/25 absolute inset-0 z-20 flex justify-end backdrop-blur-[1px]">
+	<div class="bg-overlay/35 absolute inset-0 z-20 flex justify-end">
 		<button
 			type="button"
 			class="absolute inset-0 cursor-default"
@@ -880,38 +880,34 @@
 			class="relative flex h-full w-full max-w-[440px] flex-col border-l bg-[var(--surface-raised)] shadow-2xl"
 		>
 			<header class="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-				<span
-					class="bg-primary/10 text-primary flex h-8 w-8 items-center justify-center rounded-lg"
-				>
-					{#if editorKind === 'account'}
-						<UserRound class="h-4 w-4" />
-					{:else if editorKind === 'drop'}
-						<ShieldAlert class="text-danger h-4 w-4" />
-					{:else}
-						<KeyRound class="h-4 w-4" />
-					{/if}
-				</span>
+				{#if editorKind === 'account'}
+					<UserRound class="text-primary h-4 w-4 shrink-0" />
+				{:else if editorKind === 'drop'}
+					<ShieldAlert class="text-danger-foreground h-4 w-4 shrink-0" />
+				{:else}
+					<KeyRound class="text-primary h-4 w-4 shrink-0" />
+				{/if}
 				<div class="min-w-0 flex-1">
-					<h3 class="text-[10px] font-bold">
+					<h3 class="text-[13px] font-bold capitalize">
 						{editorAction.replaceAll('_', ' ')}
 					</h3>
-					<p class="text-muted-foreground mt-0.5 text-[7px]">
+					<p class="text-muted-foreground mt-0.5 text-[11px]">
 						SQL preview and explicit review are required
 					</p>
 				</div>
 				<button
 					type="button"
-					class="rt-toolbar-button h-7 w-7 cursor-pointer"
+					class="rt-toolbar-button h-8 w-8 cursor-pointer"
 					onclick={closeEditor}
 				>
-					<X class="h-3.5 w-3.5" />
+					<X class="h-4 w-4" />
 				</button>
 			</header>
 
 			<div class="min-h-0 flex-1 overflow-y-auto p-4">
 				{#if editorError}
 					<div
-						class="border-danger-border bg-danger-soft text-danger mb-3 rounded-lg border px-3 py-2 text-[8px]"
+						class="border-danger-border bg-danger-soft text-danger-foreground mb-3 rounded-md border px-3 py-2 text-[12px]"
 					>
 						{editorError}
 					</div>
@@ -920,9 +916,9 @@
 				{#if editorKind === 'account' || editorKind === 'drop'}
 					<div class="grid grid-cols-2 gap-3">
 						<label class="col-span-2">
-							<span class="text-muted-foreground mb-1 block text-[8px]">Name</span>
+							<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">Name</span>
 							<input
-								class="rt-input h-9 w-full px-2 text-[9px]"
+								class="rt-input h-9 w-full px-2.5 text-[12px]"
 								bind:value={principalName}
 								disabled={editorAction !== 'create_principal'}
 								oninput={resetPreview}
@@ -930,9 +926,9 @@
 						</label>
 						{#if usesAccountHost}
 							<label>
-								<span class="text-muted-foreground mb-1 block text-[8px]">Host</span>
+								<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">Host</span>
 								<input
-									class="rt-input h-9 w-full px-2 text-[9px]"
+									class="rt-input h-9 w-full px-2.5 text-[12px]"
 									bind:value={principalHost}
 									disabled={editorAction !== 'create_principal'}
 									oninput={resetPreview}
@@ -944,7 +940,7 @@
 								? 'col-span-2'
 								: ''}
 						>
-							<span class="text-muted-foreground mb-1 block text-[8px]">Kind</span>
+							<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">Kind</span>
 							<FilterCombobox
 								id="security-principal-kind"
 								options={principalKindOptions}
@@ -957,12 +953,14 @@
 								}}
 								disabled={editorAction !== 'create_principal'}
 								searchable={false}
-								triggerClass="h-9 px-2 text-[9px]"
+								triggerClass="h-9 px-2.5 text-[12px]"
 							/>
 						</label>
 						{#if isSQLServer && principalKind === 'role'}
 							<label>
-								<span class="text-muted-foreground mb-1 block text-[8px]">Role scope</span>
+								<span class="text-muted-foreground mb-1 block text-[11px] font-semibold"
+									>Role scope</span
+								>
 								<FilterCombobox
 									id="security-principal-scope"
 									options={[
@@ -976,13 +974,13 @@
 									}}
 									disabled={editorAction !== 'create_principal'}
 									searchable={false}
-									triggerClass="h-9 px-2 text-[9px]"
+									triggerClass="h-9 px-2.5 text-[12px]"
 								/>
 							</label>
 						{/if}
 						{#if editorKind !== 'drop' && isSQLServer && principalKind === 'user'}
 							<label class="col-span-2">
-								<span class="text-muted-foreground mb-1 block text-[8px]">
+								<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">
 									Mapped server login
 								</span>
 								<FilterCombobox
@@ -996,9 +994,9 @@
 									}}
 									searchable={loginOptions.length > 8}
 									searchPlaceholder="Find login…"
-									triggerClass="h-9 px-2 text-[9px]"
+									triggerClass="h-9 px-2.5 text-[12px]"
 								/>
-								<p class="text-muted-foreground mt-1 text-[7px] leading-relaxed">
+								<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
 									Leave empty for a contained user with a password, or a user without login when the
 									password is also empty.
 								</p>
@@ -1006,12 +1004,12 @@
 						{/if}
 						{#if editorKind !== 'drop' && (principalKind === 'login' || (principalKind === 'user' && (!isSQLServer || !principalLogin)))}
 							<label class="col-span-2">
-								<span class="text-muted-foreground mb-1 block text-[8px]">
+								<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">
 									Password {editorAction === 'alter_principal' ? '(leave blank to keep)' : ''}
 								</span>
 								<input
 									type="password"
-									class="rt-input h-9 w-full px-2 text-[9px]"
+									class="rt-input h-9 w-full px-2.5 text-[12px]"
 									bind:value={password}
 									oninput={resetPreview}
 									autocomplete="new-password"
@@ -1021,11 +1019,11 @@
 					</div>
 
 					{#if editorKind === 'drop'}
-						<div class="border-danger-border bg-danger-soft mt-4 rounded-xl border p-3">
-							<p class="text-danger text-[8px] font-bold">
-								This removes the account and its grants.
-							</p>
-							<p class="text-muted-foreground mt-1 text-[7px]">
+						<div
+							class="border-danger-border bg-danger-soft text-danger-foreground mt-4 rounded-md border p-3"
+						>
+							<p class="text-[12px] font-semibold">This removes the account and its grants.</p>
+							<p class="mt-1 text-[11px] opacity-90">
 								{isPostgres
 									? 'Owned PostgreSQL objects must be reassigned before the role can be dropped.'
 									: isOracle
@@ -1037,10 +1035,11 @@
 						<div class="mt-4 grid grid-cols-2 gap-2">
 							{#each [['Can login', 'canLogin'], ['Superuser', 'superuser'], ['Create database', 'createDb'], ['Create roles', 'createRole'], ['Inherit grants', 'inherit'], ['Replication', 'replication'], ['Bypass RLS', 'bypassRls']] as option}
 								<label
-									class="flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 text-[8px]"
+									class="flex cursor-pointer items-center gap-2 rounded-md border p-2.5 text-[12px]"
 								>
 									<input
 										type="checkbox"
+										class="accent-primary"
 										checked={option[1] === 'canLogin'
 											? canLogin
 											: option[1] === 'superuser'
@@ -1072,10 +1071,11 @@
 						</div>
 					{:else if principalKind !== 'role'}
 						<label
-							class="mt-4 flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-[8px]"
+							class="mt-4 flex cursor-pointer items-center gap-2 rounded-md border p-3 text-[12px]"
 						>
 							<input
 								type="checkbox"
+								class="accent-primary"
 								bind:checked={locked}
 								onchange={() => {
 									canLogin = !locked;
@@ -1090,11 +1090,12 @@
 				{:else if editorKind === 'privilege'}
 					<div class="grid grid-cols-2 gap-3">
 						<label class="col-span-2">
-							<span class="text-muted-foreground mb-1 block text-[8px]">Grantee</span>
-							<input class="rt-input h-9 w-full px-2 text-[9px]" bind:value={grantee} disabled />
+							<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">Grantee</span
+							>
+							<input class="rt-input h-9 w-full px-2.5 text-[12px]" bind:value={grantee} disabled />
 						</label>
 						<label>
-							<span class="text-muted-foreground mb-1 block text-[8px]">Scope</span>
+							<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">Scope</span>
 							<FilterCombobox
 								id="security-object-type"
 								options={objectTypeOptions}
@@ -1107,11 +1108,13 @@
 									resetPreview();
 								}}
 								searchable={false}
-								triggerClass="h-9 px-2 text-[9px]"
+								triggerClass="h-9 px-2.5 text-[12px]"
 							/>
 						</label>
 						<label>
-							<span class="text-muted-foreground mb-1 block text-[8px]">Privilege</span>
+							<span class="text-muted-foreground mb-1 block text-[11px] font-semibold"
+								>Privilege</span
+							>
 							<FilterCombobox
 								id="security-privilege"
 								options={privilegeSelectOptions}
@@ -1122,16 +1125,16 @@
 								}}
 								searchable={privilegeSelectOptions.length > 8}
 								searchPlaceholder="Find privilege…"
-								triggerClass="h-9 px-2 text-[9px]"
+								triggerClass="h-9 px-2.5 text-[12px]"
 							/>
 						</label>
 						{#if needsGrantSchema}
 							<label>
-								<span class="text-muted-foreground mb-1 block text-[8px]">
+								<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">
 									{isOracle ? 'Schema' : 'Schema / database'}
 								</span>
 								<input
-									class="rt-input h-9 w-full px-2 text-[9px]"
+									class="rt-input h-9 w-full px-2.5 text-[12px]"
 									bind:value={grantSchema}
 									oninput={resetPreview}
 								/>
@@ -1139,7 +1142,7 @@
 						{/if}
 						{#if needsGrantObject}
 							<label class={objectType === 'database' ? 'col-span-2' : ''}>
-								<span class="text-muted-foreground mb-1 block text-[8px]">
+								<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">
 									{objectType === 'database'
 										? 'Database'
 										: objectType === 'directory'
@@ -1147,7 +1150,7 @@
 											: 'Object'}
 								</span>
 								<input
-									class="rt-input h-9 w-full px-2 text-[9px]"
+									class="rt-input h-9 w-full px-2.5 text-[12px]"
 									bind:value={grantObject}
 									oninput={resetPreview}
 								/>
@@ -1155,9 +1158,14 @@
 						{/if}
 						{#if editorAction === 'grant_privilege'}
 							<label
-								class="col-span-2 flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-[8px]"
+								class="col-span-2 flex cursor-pointer items-center gap-2 rounded-md border p-3 text-[12px]"
 							>
-								<input type="checkbox" bind:checked={grantable} onchange={resetPreview} />
+								<input
+									type="checkbox"
+									class="accent-primary"
+									bind:checked={grantable}
+									onchange={resetPreview}
+								/>
 								Allow this principal to grant the privilege to others
 							</label>
 						{/if}
@@ -1165,11 +1173,12 @@
 				{:else if editorKind === 'membership'}
 					<div class="space-y-3">
 						<label class="block">
-							<span class="text-muted-foreground mb-1 block text-[8px]">Grantee</span>
-							<input class="rt-input h-9 w-full px-2 text-[9px]" bind:value={grantee} disabled />
+							<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">Grantee</span
+							>
+							<input class="rt-input h-9 w-full px-2.5 text-[12px]" bind:value={grantee} disabled />
 						</label>
 						<label class="block">
-							<span class="text-muted-foreground mb-1 block text-[8px]">Role</span>
+							<span class="text-muted-foreground mb-1 block text-[11px] font-semibold">Role</span>
 							<FilterCombobox
 								id="security-role"
 								options={roleOptions}
@@ -1186,14 +1195,19 @@
 								searchable={roleOptions.length > 8}
 								searchPlaceholder="Find role…"
 								emptyText="No roles available"
-								triggerClass="h-9 px-2 text-[9px]"
+								triggerClass="h-9 px-2.5 text-[12px]"
 							/>
 						</label>
 						{#if editorAction === 'grant_role' && !isSQLServer}
 							<label
-								class="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-[8px]"
+								class="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-[12px]"
 							>
-								<input type="checkbox" bind:checked={grantable} onchange={resetPreview} />
+								<input
+									type="checkbox"
+									class="accent-primary"
+									bind:checked={grantable}
+									onchange={resetPreview}
+								/>
 								Allow administering this role membership
 							</label>
 						{/if}
@@ -1201,37 +1215,39 @@
 				{/if}
 
 				{#if changePreview}
-					<div class="mt-4 overflow-hidden rounded-xl border">
+					<div class="mt-4 overflow-hidden rounded-md border">
 						<div class="flex items-center justify-between border-b px-3 py-2">
-							<span class="text-[8px] font-bold">Reviewed SQL</span>
+							<span class="text-[12px] font-semibold">Reviewed SQL</span>
 							{#if changePreview.destructive}
-								<span class="text-danger text-[7px] font-bold">DESTRUCTIVE</span>
+								<span class="text-danger-foreground font-mono text-[11px] font-semibold"
+									>DESTRUCTIVE</span
+								>
 							{/if}
 						</div>
 						<pre
-							class="rt-code-surface overflow-x-auto p-3 font-mono text-[8px] leading-relaxed whitespace-pre-wrap">{changePreview.sql}</pre>
+							class="rt-code-surface overflow-x-auto p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap">{changePreview.sql}</pre>
 					</div>
 					{#each changePreview.warnings as warning}
-						<p class="text-warning mt-2 text-[7px] leading-relaxed">
+						<p class="text-warning-foreground mt-2 text-[11px] leading-relaxed">
 							{warning}
 						</p>
 					{/each}
 				{/if}
 			</div>
 
-			<footer class="shrink-0 space-y-2 border-t p-4">
+			<footer class="shrink-0 space-y-2.5 border-t p-4">
 				{#if changePreview}
-					<label class="flex cursor-pointer items-center gap-2 text-[8px]">
-						<input type="checkbox" bind:checked={reviewed} />
+					<label class="flex cursor-pointer items-center gap-2 text-[12px]">
+						<input type="checkbox" class="accent-primary" bind:checked={reviewed} />
 						I reviewed the SQL and resulting access
 					</label>
 					{#if changePreview.destructive}
 						<label class="block">
-							<span class="text-muted-foreground mb-1 block text-[7px]">
-								Type <strong>{confirmationValue()}</strong> to confirm
+							<span class="text-muted-foreground mb-1 block text-[11px]">
+								Type <strong class="font-mono">{confirmationValue()}</strong> to confirm
 							</span>
 							<input
-								class="rt-input h-8 w-full px-2 text-[8px]"
+								class="rt-input h-8 w-full px-2.5 font-mono text-[12px]"
 								bind:value={destructiveConfirmation}
 							/>
 						</label>
@@ -1240,7 +1256,7 @@
 				<div class="flex gap-2">
 					<button
 						type="button"
-						class="rt-toolbar-button h-9 flex-1 cursor-pointer text-[8px] font-bold"
+						class="rt-toolbar-button h-9 flex-1 cursor-pointer text-[12px] font-medium"
 						onclick={closeEditor}
 					>
 						Cancel
@@ -1248,7 +1264,7 @@
 					{#if changePreview}
 						<button
 							type="button"
-							class="rt-primary-button h-9 flex-1 cursor-pointer rounded-md text-[8px] font-bold"
+							class="rt-primary-button h-9 flex-1 cursor-pointer rounded-md text-[12px] font-semibold"
 							onclick={applyChange}
 							disabled={!canApply}
 						>
@@ -1258,7 +1274,7 @@
 					{:else}
 						<button
 							type="button"
-							class="rt-primary-button h-9 flex-1 cursor-pointer rounded-md text-[8px] font-bold"
+							class="rt-primary-button h-9 flex-1 cursor-pointer rounded-md text-[12px] font-semibold"
 							onclick={previewChange}
 							disabled={previewing}
 						>

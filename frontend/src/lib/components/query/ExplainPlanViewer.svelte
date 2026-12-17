@@ -71,15 +71,15 @@
 				{/if}
 				<div class="min-w-0">
 					<div class="flex min-w-0 items-center gap-2">
-						<span class="truncate text-[10px] font-bold">{node.summary}</span>
+						<span class="truncate text-[12px] font-semibold">{node.summary}</span>
 						<span
-							class="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-[8px] font-semibold uppercase"
+							class="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-medium"
 						>
 							{node.nodeType}
 						</span>
 					</div>
 					{#if node.details && Object.keys(node.details).length > 0}
-						<div class="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[8px]">
+						<div class="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
 							{#each Object.entries(node.details).slice(0, 3) as [name, value]}
 								<span class="max-w-64 truncate" title={`${name}: ${value}`}>
 									<span class="font-semibold">{name}</span> · {value}
@@ -98,18 +98,22 @@
 				</div>
 			</div>
 			<div class="text-right">
-				<div class="flex items-center justify-end gap-1 text-[9px] font-semibold tabular-nums">
-					<Gauge class="text-muted-foreground h-3 w-3" />
+				<div
+					class="flex items-center justify-end gap-1 font-mono text-[12px] font-semibold tabular-nums"
+				>
+					<Gauge class="text-muted-foreground h-3.5 w-3.5" />
 					{formatMetric(node.totalCost)}
 				</div>
-				<div class="text-muted-foreground mt-0.5 text-[8px]">estimated cost</div>
+				<div class="text-muted-foreground mt-0.5 text-[11px]">cost</div>
 			</div>
 			<div class="text-right">
-				<div class="flex items-center justify-end gap-1 text-[9px] font-semibold tabular-nums">
-					<Rows3 class="text-muted-foreground h-3 w-3" />
+				<div
+					class="flex items-center justify-end gap-1 font-mono text-[12px] font-semibold tabular-nums"
+				>
+					<Rows3 class="text-muted-foreground h-3.5 w-3.5" />
 					{formatMetric(node.estimatedRows)}
 				</div>
-				<div class="text-muted-foreground mt-0.5 text-[8px]">estimated rows</div>
+				<div class="text-muted-foreground mt-0.5 text-[11px]">rows</div>
 			</div>
 		</div>
 		{#if isExpanded(node.id)}
@@ -121,16 +125,14 @@
 {/snippet}
 
 <section
-	class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-[var(--surface-raised)]"
+	class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border bg-[var(--surface-raised)]"
 >
-	<header class="flex h-10 shrink-0 items-center justify-between border-b px-3">
+	<header class="flex h-11 shrink-0 items-center justify-between border-b px-3.5">
 		<div class="flex min-w-0 items-center gap-2">
-			<span class="bg-primary/10 text-primary flex h-6 w-6 items-center justify-center rounded-md">
-				<Database class="h-3.5 w-3.5" />
-			</span>
+			<Database class="text-primary h-4 w-4 shrink-0" />
 			<div class="min-w-0">
-				<div class="truncate text-[10px] font-bold">{plan.summary}</div>
-				<div class="text-muted-foreground text-[8px]">
+				<div class="truncate text-[12px] font-semibold">{plan.summary}</div>
+				<div class="text-muted-foreground text-[11px]">
 					{plan.engine} · {flatNodes.length} plan {flatNodes.length === 1 ? 'node' : 'nodes'} · estimates
 					only
 				</div>
@@ -139,19 +141,19 @@
 		<div class="flex rounded-md border bg-[var(--surface-sunken)] p-0.5">
 			<button
 				type="button"
-				class="h-6 cursor-pointer rounded px-2 text-[8px] font-semibold {view === 'tree'
-					? 'bg-[var(--surface-raised)] shadow-sm'
-					: 'text-muted-foreground'}"
+				class="h-6 cursor-pointer rounded px-2 text-[11px] font-medium {view === 'tree'
+					? 'text-foreground bg-[var(--surface-raised)] font-semibold'
+					: 'text-muted-foreground hover:text-foreground'}"
 				onclick={() => (view = 'tree')}
 			>
 				Tree
 			</button>
 			<button
 				type="button"
-				class="flex h-6 cursor-pointer items-center gap-1 rounded px-2 text-[8px] font-semibold {view ===
+				class="flex h-6 cursor-pointer items-center gap-1 rounded px-2 text-[11px] font-medium {view ===
 				'raw'
-					? 'bg-[var(--surface-raised)] shadow-sm'
-					: 'text-muted-foreground'}"
+					? 'text-foreground bg-[var(--surface-raised)] font-semibold'
+					: 'text-muted-foreground hover:text-foreground'}"
 				onclick={() => (view = 'raw')}
 			>
 				<Braces class="h-3 w-3" />
@@ -162,13 +164,13 @@
 
 	{#if view === 'raw'}
 		<pre
-			class="rt-code-surface min-h-0 flex-1 overflow-auto p-4 font-mono text-[9px] leading-relaxed"><code
+			class="rt-code-surface min-h-0 flex-1 overflow-auto p-4 font-mono text-[12px] leading-relaxed"><code
 				>{plan.raw}</code
 			></pre>
 	{:else}
 		<div class="min-h-0 flex-1 overflow-auto" role="tree" aria-label="Query explain plan">
 			<div
-				class="text-muted-foreground sticky top-0 z-10 grid h-7 grid-cols-[minmax(180px,1fr)_88px_88px] items-center gap-3 border-b bg-[var(--surface-sunken)] px-3 text-[8px] font-bold tracking-[0.08em] uppercase"
+				class="text-muted-foreground sticky top-0 z-10 grid h-8 grid-cols-[minmax(180px,1fr)_88px_88px] items-center gap-3 border-b bg-[var(--surface-sunken)] px-3 text-[11px] font-semibold"
 			>
 				<span>Operation</span>
 				<span class="text-right">Cost</span>

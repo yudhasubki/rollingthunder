@@ -293,26 +293,31 @@
 <div class="grid min-h-0 flex-1 grid-cols-[330px_minmax(0,1fr)] overflow-hidden">
 	<aside class="min-h-0 overflow-y-auto border-r bg-[var(--surface-sunken)] p-4">
 		<div class="mb-4">
-			<h3 class="text-[11px] font-bold">Compare table data</h3>
-			<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+			<h3 class="text-[13px] font-bold">Compare table data</h3>
+			<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
 				Build a reviewed source-to-target row plan. Nothing is changed during comparison.
 			</p>
 		</div>
 
 		<div class="space-y-4">
-			<section class="rounded-lg border bg-[var(--surface-raised)] p-3">
+			<section class="rounded-md border bg-[var(--surface-raised)] p-3">
 				<div class="mb-3 flex items-center gap-2">
-					<span class="flex h-6 w-6 items-center justify-center rounded-md border">
-						<span class="text-[8px] font-bold">1</span>
+					<span
+						class="flex h-6 w-6 items-center justify-center rounded border font-mono text-[11px] font-semibold"
+					>
+						1
 					</span>
 					<div>
-						<p class="text-[9px] font-bold">Source</p>
-						<p class="text-muted-foreground text-[7px]">Rows to mirror</p>
+						<p class="text-[12px] font-semibold">Source</p>
+						<p class="text-muted-foreground text-[11px]">Rows to mirror</p>
 					</div>
 				</div>
 				<div class="space-y-2.5">
 					<div>
-						<label for="data-sync-source-connection">Connection</label>
+						<label
+							for="data-sync-source-connection"
+							class="text-muted-foreground mb-1 block text-[11px] font-semibold">Connection</label
+						>
 						<FilterCombobox
 							id="data-sync-source-connection"
 							options={connectionOptions}
@@ -322,12 +327,15 @@
 								void loadEndpoint('source');
 							}}
 							disabled={loadingEndpoints || comparing || applying}
-							triggerClass="h-8 px-2.5 text-[9px]"
+							triggerClass="h-8 px-2.5 text-[12px]"
 						/>
 					</div>
 					<div class="grid grid-cols-2 gap-2">
 						<div>
-							<label for="data-sync-source-schema">Schema</label>
+							<label
+								for="data-sync-source-schema"
+								class="text-muted-foreground mb-1 block text-[11px] font-semibold">Schema</label
+							>
 							<FilterCombobox
 								id="data-sync-source-schema"
 								options={sourceSchemaOptions}
@@ -337,11 +345,14 @@
 									void loadEndpoint('source', true);
 								}}
 								disabled={loadingEndpoints || comparing || applying}
-								triggerClass="h-8 px-2.5 text-[9px]"
+								triggerClass="h-8 px-2.5 text-[12px]"
 							/>
 						</div>
 						<div>
-							<label for="data-sync-source-table">Table</label>
+							<label
+								for="data-sync-source-table"
+								class="text-muted-foreground mb-1 block text-[11px] font-semibold">Table</label
+							>
 							<FilterCombobox
 								id="data-sync-source-table"
 								options={sourceTableOptions}
@@ -351,7 +362,7 @@
 									resetPreview();
 								}}
 								disabled={loadingEndpoints || comparing || applying}
-								triggerClass="h-8 px-2.5 text-[9px]"
+								triggerClass="h-8 px-2.5 text-[12px]"
 							/>
 						</div>
 					</div>
@@ -366,21 +377,26 @@
 				</span>
 			</div>
 
-			<section class="rounded-lg border bg-[var(--surface-raised)] p-3">
+			<section class="rounded-md border bg-[var(--surface-raised)] p-3">
 				<div class="mb-3 flex items-center gap-2">
-					<span class="flex h-6 w-6 items-center justify-center rounded-md border">
-						<span class="text-[8px] font-bold">2</span>
+					<span
+						class="flex h-6 w-6 items-center justify-center rounded border font-mono text-[11px] font-semibold"
+					>
+						2
 					</span>
 					<div class="min-w-0">
-						<p class="text-[9px] font-bold">Target</p>
-						<p class="text-muted-foreground truncate text-[7px]">
+						<p class="text-[12px] font-semibold">Target</p>
+						<p class="text-muted-foreground truncate text-[11px]">
 							Reviewed changes are applied here
 						</p>
 					</div>
 				</div>
 				<div class="space-y-2.5">
 					<div>
-						<label for="data-sync-target-connection">Connection</label>
+						<label
+							for="data-sync-target-connection"
+							class="text-muted-foreground mb-1 block text-[11px] font-semibold">Connection</label
+						>
 						<FilterCombobox
 							id="data-sync-target-connection"
 							options={connectionOptions}
@@ -390,12 +406,15 @@
 								void loadEndpoint('target');
 							}}
 							disabled={loadingEndpoints || comparing || applying}
-							triggerClass="h-8 px-2.5 text-[9px]"
+							triggerClass="h-8 px-2.5 text-[12px]"
 						/>
 					</div>
 					<div class="grid grid-cols-2 gap-2">
 						<div>
-							<label for="data-sync-target-schema">Schema</label>
+							<label
+								for="data-sync-target-schema"
+								class="text-muted-foreground mb-1 block text-[11px] font-semibold">Schema</label
+							>
 							<FilterCombobox
 								id="data-sync-target-schema"
 								options={targetSchemaOptions}
@@ -405,11 +424,14 @@
 									void loadEndpoint('target', true);
 								}}
 								disabled={loadingEndpoints || comparing || applying}
-								triggerClass="h-8 px-2.5 text-[9px]"
+								triggerClass="h-8 px-2.5 text-[12px]"
 							/>
 						</div>
 						<div>
-							<label for="data-sync-target-table">Table</label>
+							<label
+								for="data-sync-target-table"
+								class="text-muted-foreground mb-1 block text-[11px] font-semibold">Table</label
+							>
 							<FilterCombobox
 								id="data-sync-target-table"
 								options={targetTableOptions}
@@ -419,23 +441,28 @@
 									resetPreview();
 								}}
 								disabled={loadingEndpoints || comparing || applying}
-								triggerClass="h-8 px-2.5 text-[9px]"
+								triggerClass="h-8 px-2.5 text-[12px]"
 							/>
 						</div>
 					</div>
 				</div>
 				{#if targetConnection?.readOnly && !targetConnection.writeUnlocked}
-					<div class="text-muted-foreground mt-3 flex items-start gap-2 border-t pt-2 text-[8px]">
-						<ShieldAlert class="mt-0.5 h-3 w-3 shrink-0" />
+					<div class="text-muted-foreground mt-3 flex items-start gap-2 border-t pt-2 text-[11px]">
+						<ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
 						<span>Unlock target writes from the connection menu before applying.</span>
 					</div>
 				{/if}
 			</section>
 
 			<div>
-				<label for="data-sync-row-limit">Maximum rows per table</label>
+				<label
+					for="data-sync-row-limit"
+					class="text-muted-foreground mb-1 block text-[11px] font-semibold"
+					>Maximum rows per table</label
+				>
 				<input
 					id="data-sync-row-limit"
+					class="rt-input h-8 w-full px-2.5 font-mono text-[12px]"
 					type="number"
 					min="1"
 					max="10000"
@@ -443,14 +470,14 @@
 					bind:value={maxRows}
 					disabled={comparing || applying}
 				/>
-				<p class="text-muted-foreground mt-1 text-[7px]">
+				<p class="text-muted-foreground mt-1 text-[11px]">
 					Apply is blocked when either side exceeds this reviewed limit.
 				</p>
 			</div>
 
 			<button
 				type="button"
-				class="rt-primary-button flex h-9 w-full items-center justify-center gap-2 rounded-md text-[9px] font-bold"
+				class="rt-primary-button flex h-9 w-full items-center justify-center gap-2 rounded-md text-[12px] font-semibold"
 				onclick={compareData}
 				disabled={!canCompare || comparing || loadingEndpoints || applying}
 			>
@@ -468,9 +495,9 @@
 	<section class="flex min-h-0 min-w-0 flex-col bg-[var(--background)]">
 		{#if error}
 			<div
-				class="border-danger-border bg-danger-soft text-danger m-4 flex gap-2 rounded-lg border p-3 text-[9px]"
+				class="border-danger-border bg-danger-soft text-danger-foreground m-4 flex gap-2 rounded-md border p-3 text-[12px]"
 			>
-				<CircleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+				<CircleAlert class="mt-0.5 h-4 w-4 shrink-0" />
 				<span>{error}</span>
 			</div>
 		{/if}
@@ -478,13 +505,9 @@
 		{#if !preview}
 			<div class="flex min-h-0 flex-1 items-center justify-center p-8">
 				<div class="max-w-sm text-center">
-					<span
-						class="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border bg-[var(--surface-raised)]"
-					>
-						<DatabaseZap class="text-muted-foreground h-5 w-5" />
-					</span>
-					<h3 class="mt-3 text-[12px] font-bold">Review row-level differences</h3>
-					<p class="text-muted-foreground mt-1 text-[9px] leading-relaxed">
+					<DatabaseZap class="text-muted-foreground mx-auto h-6 w-6" />
+					<h3 class="mt-3 text-[14px] font-bold">Review row-level differences</h3>
+					<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">
 						Rolling Thunder discovers primary keys, compares matching writable columns, and builds
 						an atomic source-to-target change set.
 					</p>
@@ -493,40 +516,42 @@
 		{:else}
 			<header class="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b px-4">
 				<div>
-					<h3 class="text-[11px] font-bold">
+					<h3 class="font-mono text-[13px] font-semibold">
 						{sourceTable}
-						<ArrowRight class="mx-1 inline h-3 w-3" />
+						<ArrowRight class="mx-1 inline h-3.5 w-3.5" />
 						{targetTable}
 					</h3>
-					<p class="text-muted-foreground mt-1 text-[8px]">
+					<p class="text-muted-foreground mt-0.5 text-[11px]">
 						Key: {preview.keyColumns.join(', ')} · {preview.sourceRows.toLocaleString()} source ·
 						{preview.targetRows.toLocaleString()} target
 					</p>
 				</div>
-				<div class="flex items-center gap-1.5">
+				<div class="flex items-center gap-1.5 font-mono tabular-nums">
 					<span
-						class="border-success-border bg-success-soft text-success rounded-md border px-2 py-1 text-[8px] font-bold"
+						class="border-success-border bg-success-soft text-success-foreground rounded border px-2 py-0.5 text-[11px] font-semibold"
 					>
 						+{preview.added}
 					</span>
 					<span
-						class="border-warning-border bg-warning-soft text-warning rounded-md border px-2 py-1 text-[8px] font-bold"
+						class="border-warning-border bg-warning-soft text-warning-foreground rounded border px-2 py-0.5 text-[11px] font-semibold"
 					>
 						~{preview.updated}
 					</span>
 					<span
-						class="border-danger-border bg-danger-soft text-danger rounded-md border px-2 py-1 text-[8px] font-bold"
+						class="border-danger-border bg-danger-soft text-danger-foreground rounded border px-2 py-0.5 text-[11px] font-semibold"
 					>
-						−{preview.deleted}
+						-{preview.deleted}
 					</span>
 				</div>
 			</header>
 
 			{#if preview.warnings?.length}
-				<div class="border-warning-border bg-warning-soft mx-4 mt-3 rounded-lg border p-3">
+				<div
+					class="border-warning-border bg-warning-soft text-warning-foreground mx-4 mt-3 rounded-md border p-3"
+				>
 					{#each preview.warnings as warning}
-						<p class="text-warning flex items-start gap-2 text-[8px]">
-							<ShieldAlert class="mt-0.5 h-3 w-3 shrink-0" />
+						<p class="flex items-start gap-2 text-[11px]">
+							<ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
 							<span>{warning}</span>
 						</p>
 					{/each}
@@ -534,7 +559,7 @@
 			{/if}
 
 			<div class="flex h-10 shrink-0 items-center justify-between border-b px-4">
-				<label class="flex cursor-pointer items-center gap-2 text-[8px] font-bold">
+				<label class="flex cursor-pointer items-center gap-2 text-[12px] font-semibold">
 					<input
 						type="checkbox"
 						class="accent-primary h-3.5 w-3.5"
@@ -544,7 +569,7 @@
 					/>
 					{selectedChangeIDs.length} of {preview.changes.length} selected
 				</label>
-				<span class="text-muted-foreground text-[8px]">
+				<span class="text-muted-foreground text-[11px]">
 					{preview.compareColumns.length} compared columns
 				</span>
 			</div>
@@ -554,15 +579,15 @@
 					<div class="flex h-full min-h-52 items-center justify-center">
 						<div class="text-center">
 							<Check class="text-success mx-auto h-6 w-6" />
-							<p class="mt-2 text-[10px] font-bold">Tables are aligned</p>
-							<p class="text-muted-foreground mt-1 text-[8px]">No row changes are required.</p>
+							<p class="mt-2 text-[13px] font-semibold">Tables are aligned</p>
+							<p class="text-muted-foreground mt-1 text-[12px]">No row changes are required.</p>
 						</div>
 					</div>
 				{:else}
 					<div class="space-y-1.5">
 						{#each preview.changes as change (change.id)}
 							<label
-								class="flex cursor-pointer items-start gap-3 rounded-lg border bg-[var(--surface-raised)] p-3 hover:bg-[var(--surface-hover)]"
+								class="flex cursor-pointer items-start gap-3 rounded-md border bg-[var(--surface-raised)] p-3 hover:bg-[var(--surface-hover)]"
 							>
 								<input
 									type="checkbox"
@@ -572,14 +597,14 @@
 								/>
 								<span class="min-w-0 flex-1">
 									<span class="flex items-center gap-2">
-										<span class="font-mono text-[9px] font-bold">{formatKey(change)}</span>
+										<span class="font-mono text-[12px] font-semibold">{formatKey(change)}</span>
 										<span
-											class="text-muted-foreground rounded border px-1.5 py-0.5 text-[7px] font-bold uppercase"
+											class="text-muted-foreground rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase"
 										>
 											{change.kind}
 										</span>
 									</span>
-									<span class="text-muted-foreground mt-1 block truncate text-[8px]">
+									<span class="text-muted-foreground mt-0.5 block truncate text-[11px]">
 										{change.kind === 'update'
 											? `Changed: ${change.changedColumns?.join(', ')}`
 											: change.kind === 'insert'
@@ -597,7 +622,7 @@
 				<footer class="shrink-0 border-t bg-[var(--surface-raised)] p-4">
 					<div class="flex items-start justify-between gap-4">
 						<div class="min-w-0 flex-1">
-							<label class="flex cursor-pointer items-start gap-2 text-[9px] font-semibold">
+							<label class="flex cursor-pointer items-start gap-2 text-[12px] font-medium">
 								<input
 									type="checkbox"
 									class="accent-primary mt-0.5 h-3.5 w-3.5"
@@ -607,13 +632,13 @@
 							</label>
 							{#if selectedDeletes > 0}
 								<div class="mt-2 max-w-sm">
-									<label for="data-sync-delete-confirmation">
-										Type <span class="font-mono">{targetTable}</span> to confirm {selectedDeletes}
+									<label for="data-sync-delete-confirmation" class="text-[11px]">
+										Type <span class="font-mono font-semibold">{targetTable}</span> to confirm {selectedDeletes}
 										delete{selectedDeletes === 1 ? '' : 's'}
 									</label>
 									<input
 										id="data-sync-delete-confirmation"
-										class="mt-1 font-mono"
+										class="rt-input mt-1 h-8 w-full px-2.5 font-mono text-[12px]"
 										bind:value={deleteConfirmation}
 										disabled={applying}
 									/>
@@ -622,7 +647,7 @@
 						</div>
 						<button
 							type="button"
-							class="rt-primary-button flex h-9 shrink-0 items-center gap-2 rounded-md px-4 text-[9px] font-bold"
+							class="rt-primary-button flex h-9 shrink-0 items-center gap-2 rounded-md px-4 text-[12px] font-semibold"
 							onclick={applyData}
 							disabled={!canApply}
 							title={targetConnection?.readOnly && !targetConnection.writeUnlocked
