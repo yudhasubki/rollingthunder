@@ -67,6 +67,7 @@
 		loading?: boolean;
 		loadingTitle?: string;
 		loadingDescription?: string;
+		hideFooter?: boolean;
 	}
 
 	let {
@@ -89,7 +90,8 @@
 		readonly = false,
 		loading = false,
 		loadingTitle = 'Loading table data',
-		loadingDescription = 'Waiting for the database…'
+		loadingDescription = 'Waiting for the database…',
+		hideFooter = false
 	}: Props = $props();
 
 	const stagedChanges = $derived(getStagedChanges(tabId));
@@ -1174,42 +1176,44 @@
 		</div>
 
 		<!-- Pagination -->
-		<div
-			class="flex min-h-10 flex-shrink-0 items-center justify-between gap-3 border-t bg-[var(--surface-raised)] px-3.5"
-		>
-			<span class="text-muted-foreground text-[11px]">
-				Showing
-				<span class="text-foreground font-mono font-medium tabular-nums"
-					>{firstVisibleRow.toLocaleString()}-{lastVisibleRow.toLocaleString()}</span
-				>
-				of <span class="font-mono tabular-nums">{totalRows.toLocaleString()}</span>
-			</span>
-			<div class="flex items-center gap-1.5">
-				<span class="text-muted-foreground mr-1 text-[11px] tabular-nums">
-					Page <span class="text-foreground font-semibold">{currentPage + 1}</span> of {totalPages}
+		{#if !hideFooter}
+			<div
+				class="flex min-h-10 flex-shrink-0 items-center justify-between gap-3 border-t bg-[var(--surface-raised)] px-3.5"
+			>
+				<span class="text-muted-foreground text-[11px]">
+					Showing
+					<span class="text-foreground font-mono font-medium tabular-nums"
+						>{firstVisibleRow.toLocaleString()}-{lastVisibleRow.toLocaleString()}</span
+					>
+					of <span class="font-mono tabular-nums">{totalRows.toLocaleString()}</span>
 				</span>
-				<button
-					type="button"
-					class="rt-toolbar-button h-7 w-7 cursor-pointer p-0 disabled:pointer-events-none disabled:opacity-35"
-					disabled={currentPage === 0}
-					onclick={() => onPageChange(currentPage - 1)}
-					title="Previous page"
-					aria-label="Previous page"
-				>
-					<ChevronLeft class="h-3.5 w-3.5" />
-				</button>
-				<button
-					type="button"
-					class="rt-toolbar-button h-7 w-7 cursor-pointer p-0 disabled:pointer-events-none disabled:opacity-35"
-					disabled={currentPage + 1 >= totalPages}
-					onclick={() => onPageChange(currentPage + 1)}
-					title="Next page"
-					aria-label="Next page"
-				>
-					<ChevronRight class="h-3.5 w-3.5" />
-				</button>
+				<div class="flex items-center gap-1.5">
+					<span class="text-muted-foreground mr-1 text-[11px] tabular-nums">
+						Page <span class="text-foreground font-semibold">{currentPage + 1}</span> of {totalPages}
+					</span>
+					<button
+						type="button"
+						class="rt-toolbar-button h-7 w-7 cursor-pointer p-0 disabled:pointer-events-none disabled:opacity-35"
+						disabled={currentPage === 0}
+						onclick={() => onPageChange(currentPage - 1)}
+						title="Previous page"
+						aria-label="Previous page"
+					>
+						<ChevronLeft class="h-3.5 w-3.5" />
+					</button>
+					<button
+						type="button"
+						class="rt-toolbar-button h-7 w-7 cursor-pointer p-0 disabled:pointer-events-none disabled:opacity-35"
+						disabled={currentPage + 1 >= totalPages}
+						onclick={() => onPageChange(currentPage + 1)}
+						title="Next page"
+						aria-label="Next page"
+					>
+						<ChevronRight class="h-3.5 w-3.5" />
+					</button>
+				</div>
 			</div>
-		</div>
+		{/if}
 	</div>
 
 	<!-- Context Menu -->

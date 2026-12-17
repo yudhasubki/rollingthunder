@@ -55,7 +55,11 @@
 		LocateFixed,
 		X,
 		Settings2,
-		Trash2
+		Trash2,
+		ChevronLeft,
+		ChevronRight,
+		Copy,
+		Check
 	} from 'lucide-svelte';
 	import type { StructuralChangeIntent } from '$lib/database/changeTemplates';
 
@@ -108,6 +112,7 @@
 	// DDL state
 	let tableDDL = $state<string>('');
 	let isLoadingDDL = $state(false);
+	let ddlCopied = $state(false);
 
 	// Track last loaded state to prevent duplicate loads
 	let lastLoadKey = '';
@@ -117,6 +122,22 @@
 
 	const tableLimit = 100;
 	let currentPage = $state(0);
+	const totalPages = $derived(Math.max(1, Math.ceil(tableTotalData / tableLimit)));
+	const firstVisibleRow = $derived(tableTotalData === 0 ? 0 : currentPage * tableLimit + 1);
+	const lastVisibleRow = $derived(
+		tableTotalData === 0 ? 0 : Math.min(tableTotalData, currentPage * tableLimit + tableData.length)
+	);
+
+	async function copyDDL() {
+		if (!tableDDL) return;
+		try {
+			await navigator.clipboard.writeText(tableDDL);
+			ddlCopied = true;
+			setTimeout(() => (ddlCopied = false), 1500);
+		} catch (error) {
+			console.error('Failed to copy DDL:', error);
+		}
+	}
 
 	// Melt-UI Tabs
 	const tableTabValueStore = writable(tab.activeSubTab || 'data');
@@ -647,410 +668,381 @@
 
 <div class="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
 	<div use:melt={$tabsRoot} class="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-		<div
-			class="flex h-11 shrink-0 items-center justify-between border-b bg-[var(--surface-raised)] px-3.5"
-		>
-			<div use:melt={$tabsList} class="rt-segmented-track">
-				<button
-					use:melt={$tabTrigger('data')}
-					class="rt-segmented-trigger"
-					title="Table data (Alt+1)"
-				>
-					<Table2 class="h-3.5 w-3.5" />
-					Data
-				</button>
-				<button
-					use:melt={$tabTrigger('structure')}
-					class="rt-segmented-trigger"
-					title="Table structure (Alt+2)"
-				>
-					<LayoutGrid class="h-3.5 w-3.5" />
-					Structure
-				</button>
-				<button
-					use:melt={$tabTrigger('ddl')}
-					class="rt-segmented-trigger"
-					title="Table DDL (Alt+3)"
-				>
-					<Code class="h-3.5 w-3.5" />
-					DDL
-				</button>
-			</div>
-			<div class="text-muted-foreground flex items-center gap-2 text-[12px]">
-				{#if tab.schema && tab.table}
-					<span class="text-foreground font-mono text-[12px] font-medium"
-						>{tab.schema}.{tab.table}</span
-					>
-					<span class="h-3 border-l"></span>
-				{/if}
-				<span class="tabular-nums">{columns.length} columns</span>
-				{#if tableTotalData > 0}
-					<span class="h-3 border-l"></span>
-					<span class="tabular-nums">{tableTotalData.toLocaleString()} rows</span>
-				{/if}
-			</div>
-		</div>
-
 		<!-- Structure Tab -->
 		<div
 			use:melt={$tabContent('structure')}
-			bind:this={structureScrollElement}
-			data-structure-scroll
-			class="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--background)] p-4"
+			class="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--background)]"
 		>
-			{#if isLoadingStructure}
-				<div class="flex h-full items-center justify-center py-20">
-					<Loader2 class="text-muted-foreground h-6 w-6 animate-spin" />
+			<div
+				class="flex h-11 shrink-0 items-center justify-between gap-3 overflow-x-auto border-b bg-[var(--surface-raised)] px-3.5"
+			>
+				<div class="flex shrink-0 items-center gap-2.5">
+					<LayoutGrid class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+					<span class="text-foreground text-[12px] font-semibold">Table structure</span>
+					<span
+						class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums"
+					>
+						{columns.length} columns
+					</span>
 				</div>
-			{:else}
-				<div class="space-y-4 pb-4">
-					{#if capabilities?.manageIndexes || capabilities?.alterTableStructure}
-						<div
-							class="flex min-h-11 flex-wrap items-center justify-between gap-3 rounded-md border bg-[var(--surface-raised)] px-3.5 py-2"
+				{#if capabilities?.manageIndexes || capabilities?.alterTableStructure}
+					<div class="flex shrink-0 items-center gap-1">
+						{#if capabilities?.manageIndexes}
+							<button
+								type="button"
+								class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
+								onclick={() => openTableChange('create-index')}
+								title="Opens an exact SQL preview before applying."
+							>
+								<Plus class="h-3.5 w-3.5" />
+								New index
+							</button>
+						{/if}
+						{#if capabilities?.alterTableStructure}
+							<button
+								type="button"
+								class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
+								onclick={() => openTableChange('add-column')}
+								title="Opens an exact SQL preview before applying."
+							>
+								<Plus class="h-3.5 w-3.5" />
+								Add column
+							</button>
+							<button
+								type="button"
+								class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
+								onclick={() => openTableChange('alter-column')}
+								disabled={columns.length === 0}
+								title="Opens an exact SQL preview before applying."
+							>
+								<Settings2 class="h-3.5 w-3.5" />
+								Alter column
+							</button>
+							<button
+								type="button"
+								class="rt-toolbar-button text-danger-foreground hover:bg-danger-soft h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
+								onclick={() => openTableChange('drop-column')}
+								disabled={columns.length <= 1}
+								title="Opens an exact SQL preview before applying."
+							>
+								<Trash2 class="h-3.5 w-3.5" />
+								Drop column
+							</button>
+							<button
+								type="button"
+								class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
+								onclick={() => openTableChange('add-constraint')}
+								title="Opens an exact SQL preview before applying."
+							>
+								<KeyRound class="h-3.5 w-3.5" />
+								Add constraint
+							</button>
+						{/if}
+					</div>
+				{/if}
+			</div>
+			<div
+				bind:this={structureScrollElement}
+				data-structure-scroll
+				class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"
+			>
+				{#if isLoadingStructure}
+					<div class="flex h-full items-center justify-center py-20">
+						<Loader2 class="text-muted-foreground h-6 w-6 animate-spin" />
+					</div>
+				{:else}
+					<div class="space-y-4 pb-4">
+						<section
+							class="grid shrink-0 grid-cols-2 divide-x divide-y overflow-hidden rounded-md border bg-[var(--surface-raised)] sm:grid-cols-4 sm:divide-y-0"
 						>
-							<div class="flex min-w-0 items-center gap-2.5">
-								<Settings2 class="text-muted-foreground h-4 w-4 shrink-0" />
+							<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
+								<Table2 class="text-muted-foreground h-4 w-4 shrink-0" />
 								<div class="min-w-0">
-									<div class="text-[12px] font-semibold">Reviewed structure changes</div>
+									<div class="font-mono text-[14px] font-bold tabular-nums">{columns.length}</div>
 									<div class="text-muted-foreground truncate text-[11px]">
-										Every action opens an exact SQL preview before apply.
+										Columns · {nullableCount} nullable
 									</div>
 								</div>
 							</div>
-							<div class="flex shrink-0 flex-wrap items-center gap-1.5">
-								{#if capabilities?.manageIndexes}
-									<button
-										type="button"
-										class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
-										onclick={() => openTableChange('create-index')}
-									>
-										<Plus class="h-3.5 w-3.5" />
-										New index
-									</button>
-								{/if}
-								{#if capabilities?.alterTableStructure}
-									<button
-										type="button"
-										class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
-										onclick={() => openTableChange('add-column')}
-									>
-										<Plus class="h-3.5 w-3.5" />
-										Add column
-									</button>
-									<button
-										type="button"
-										class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
-										onclick={() => openTableChange('alter-column')}
-										disabled={columns.length === 0}
-									>
-										<Settings2 class="h-3.5 w-3.5" />
-										Alter column
-									</button>
-									<button
-										type="button"
-										class="rt-toolbar-button text-danger-foreground hover:bg-danger-soft h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
-										onclick={() => openTableChange('drop-column')}
-										disabled={columns.length <= 1}
-									>
-										<Trash2 class="h-3.5 w-3.5" />
-										Drop column
-									</button>
-									<button
-										type="button"
-										class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
-										onclick={() => openTableChange('add-constraint')}
-									>
-										<KeyRound class="h-3.5 w-3.5" />
-										Add constraint
-									</button>
-								{/if}
-							</div>
-						</div>
-					{/if}
-					<section
-						class="grid shrink-0 grid-cols-2 divide-x divide-y overflow-hidden rounded-md border bg-[var(--surface-raised)] sm:grid-cols-4 sm:divide-y-0"
-					>
-						<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
-							<Table2 class="text-muted-foreground h-4 w-4 shrink-0" />
-							<div class="min-w-0">
-								<div class="font-mono text-[14px] font-bold tabular-nums">{columns.length}</div>
-								<div class="text-muted-foreground truncate text-[11px]">
-									Columns · {nullableCount} nullable
+							<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
+								<KeyRound class="text-primary h-4 w-4 shrink-0" />
+								<div class="min-w-0">
+									<div class="font-mono text-[14px] font-bold tabular-nums">{primaryKeyCount}</div>
+									<div class="text-muted-foreground truncate text-[11px]">Primary keys</div>
 								</div>
 							</div>
-						</div>
-						<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
-							<KeyRound class="text-primary h-4 w-4 shrink-0" />
-							<div class="min-w-0">
-								<div class="font-mono text-[14px] font-bold tabular-nums">{primaryKeyCount}</div>
-								<div class="text-muted-foreground truncate text-[11px]">Primary keys</div>
+							<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
+								<Link2 class="text-info-foreground h-4 w-4 shrink-0" />
+								<div class="min-w-0">
+									<div class="font-mono text-[14px] font-bold tabular-nums">{relationCount}</div>
+									<div class="text-muted-foreground truncate text-[11px]">Foreign keys</div>
+								</div>
 							</div>
-						</div>
-						<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
-							<Link2 class="text-info-foreground h-4 w-4 shrink-0" />
-							<div class="min-w-0">
-								<div class="font-mono text-[14px] font-bold tabular-nums">{relationCount}</div>
-								<div class="text-muted-foreground truncate text-[11px]">Foreign keys</div>
+							<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
+								<KeyRound class="text-muted-foreground h-4 w-4 shrink-0" />
+								<div class="min-w-0">
+									<div class="font-mono text-[14px] font-bold tabular-nums">{indices.length}</div>
+									<div class="text-muted-foreground truncate text-[11px]">Indexes</div>
+								</div>
 							</div>
-						</div>
-						<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
-							<KeyRound class="text-muted-foreground h-4 w-4 shrink-0" />
-							<div class="min-w-0">
-								<div class="font-mono text-[14px] font-bold tabular-nums">{indices.length}</div>
-								<div class="text-muted-foreground truncate text-[11px]">Indexes</div>
-							</div>
-						</div>
-					</section>
+						</section>
 
-					<div class="space-y-4">
-						<section class="min-w-0 overflow-hidden rounded-md border bg-[var(--surface-raised)]">
-							<div class="flex h-10 items-center justify-between border-b px-3.5">
-								<div class="flex items-center gap-2">
-									<Table2 class="text-muted-foreground h-3.5 w-3.5" />
-									<h3 class="text-[12px] font-semibold">Columns</h3>
-								</div>
-								<div class="flex items-center gap-2">
-									{#if focusedColumn}
-										<span
-											class="border-info-border bg-info-soft text-info-foreground inline-flex h-6 max-w-64 items-center gap-1 rounded border px-2 text-[11px] font-semibold"
-										>
-											<LocateFixed class="h-3 w-3 shrink-0" />
-											<span class="shrink-0">Target</span>
-											<span class="truncate font-mono">{focusedColumn}</span>
-											<button
-												type="button"
-												class="-mr-1 inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-[var(--surface-hover)]"
-												onclick={clearFocusedColumn}
-												aria-label="Clear target column"
+						<div class="space-y-4">
+							<section class="min-w-0 overflow-hidden rounded-md border bg-[var(--surface-raised)]">
+								<div class="flex h-10 items-center justify-between border-b px-3.5">
+									<div class="flex items-center gap-2">
+										<Table2 class="text-muted-foreground h-3.5 w-3.5" />
+										<h3 class="text-[12px] font-semibold">Columns</h3>
+									</div>
+									<div class="flex items-center gap-2">
+										{#if focusedColumn}
+											<span
+												class="border-info-border bg-info-soft text-info-foreground inline-flex h-6 max-w-64 items-center gap-1 rounded border px-2 text-[11px] font-semibold"
 											>
-												<X class="h-3 w-3" />
-											</button>
-										</span>
-									{/if}
+												<LocateFixed class="h-3 w-3 shrink-0" />
+												<span class="shrink-0">Target</span>
+												<span class="truncate font-mono">{focusedColumn}</span>
+												<button
+													type="button"
+													class="-mr-1 inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-[var(--surface-hover)]"
+													onclick={clearFocusedColumn}
+													aria-label="Clear target column"
+												>
+													<X class="h-3 w-3" />
+												</button>
+											</span>
+										{/if}
+										<span
+											class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
+											>{columns.length}</span
+										>
+									</div>
+								</div>
+								<div class="overflow-x-auto">
+									<table class="w-full min-w-[840px] table-fixed caption-bottom">
+										<thead class="bg-[var(--surface-sunken)]">
+											<tr class="border-b">
+												<th class="h-8 w-[26%] px-3.5 text-left text-[11px] font-semibold"
+													>Column</th
+												>
+												<th class="h-8 w-[20%] px-3.5 text-left text-[11px] font-semibold"
+													>Data type</th
+												>
+												<th class="h-8 w-[28%] px-3.5 text-left text-[11px] font-semibold"
+													>Properties</th
+												>
+												<th class="h-8 px-3.5 text-left text-[11px] font-semibold"
+													>Default / reference</th
+												>
+											</tr>
+										</thead>
+										<tbody>
+											{#each columns as col (col.name)}
+												{@const relation = getColumnRelation(col)}
+												<tr
+													data-column-name={col.name}
+													tabindex="-1"
+													class="h-10 border-b transition-colors last:border-b-0 focus:outline-none {isFocusedColumn(
+														col.name
+													)
+														? 'bg-info-soft ring-info-border ring-1 ring-inset'
+														: 'hover:bg-[var(--surface-hover)]'}"
+												>
+													<td class="h-10 px-3.5">
+														<div class="flex min-w-0 items-center gap-2">
+															{#if col.is_primary}
+																<KeyRound class="text-primary h-3.5 w-3.5 shrink-0" />
+															{:else if relation}
+																<Link2 class="text-info-foreground h-3.5 w-3.5 shrink-0" />
+															{:else}
+																<span
+																	class="bg-muted-foreground/45 h-1.5 w-1.5 shrink-0 rounded-full"
+																></span>
+															{/if}
+															<span class="truncate font-mono text-[12px] font-semibold"
+																>{col.name}</span
+															>
+														</div>
+													</td>
+													<td class="h-10 px-3.5">
+														<div
+															class="flex min-w-0 items-center gap-1.5"
+															title={getColumnTypeLabel(col)}
+														>
+															<span
+																class="bg-muted text-foreground inline-flex max-w-full shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] {col.is_enum
+																	? 'font-semibold'
+																	: ''}"
+															>
+																{col.is_enum
+																	? 'ENUM'
+																	: `${col.data_type}${col.length ? `(${col.length})` : ''}`}
+															</span>
+															{#if col.is_enum && col.type_name}
+																<span class="text-muted-foreground truncate font-mono text-[11px]">
+																	{col.type_schema ? `${col.type_schema}.` : ''}{col.type_name}
+																</span>
+															{:else if col.affinity && col.affinity !== col.data_type}
+																<span
+																	class="text-muted-foreground truncate font-mono text-[11px]"
+																	title={`SQLite ${col.affinity} affinity`}
+																>
+																	{col.affinity}
+																</span>
+															{/if}
+														</div>
+													</td>
+													<td class="h-10 px-3.5">
+														<div class="flex min-w-0 items-center gap-1.5 overflow-hidden">
+															{#if col.is_primary}
+																<span
+																	class="bg-primary/12 text-primary inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 font-mono text-[11px] font-semibold"
+																>
+																	PK
+																</span>
+															{/if}
+															{#if relation}
+																<span
+																	class="bg-info-soft text-info-foreground inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 font-mono text-[11px] font-semibold"
+																>
+																	FK
+																</span>
+															{/if}
+															{#if col.is_unique && !col.is_primary}
+																<span
+																	class="bg-muted text-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
+																	>UNIQUE</span
+																>
+															{/if}
+															{#if col.is_autoinc}
+																<span
+																	class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
+																	>AUTO</span
+																>
+															{/if}
+															{#if col.is_generated}
+																<span
+																	class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
+																	title={col.generation || 'Generated column'}>GEN</span
+																>
+															{/if}
+															{#if col.is_rowid}
+																<span
+																	class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
+																	>ROWID</span
+																>
+															{/if}
+															<span class="text-muted-foreground truncate text-[11px]">
+																{col.nullable ? 'Nullable' : 'Required'}
+															</span>
+														</div>
+													</td>
+													<td class="h-10 px-3.5">
+														<div
+															class="text-muted-foreground flex min-w-0 items-center gap-2 overflow-hidden font-mono text-[11px]"
+														>
+															{#if relation}
+																<button
+																	type="button"
+																	class="text-info-foreground inline-flex min-w-0 cursor-pointer items-center gap-1 transition-colors hover:underline"
+																	title={`Open ${relation.schema}.${relation.table}`}
+																	aria-label={`Open referenced table ${relation.schema}.${relation.table}`}
+																	onclick={() => openForeignReference(col)}
+																>
+																	<Link2 class="h-3 w-3 shrink-0" />
+																	<span class="truncate"
+																		>{relation.schema}.{relation.table}{relation.column
+																			? `.${relation.column}`
+																			: ''}</span
+																	>
+																</button>
+															{/if}
+															{#if col.default}
+																{#if relation}
+																	<span class="h-3 shrink-0 border-l"></span>
+																{/if}
+																<span class="truncate" title={`Default ${col.default}`}>
+																	default {col.default}
+																</span>
+															{:else if !relation}
+																<span>-</span>
+															{/if}
+														</div>
+													</td>
+												</tr>
+											{:else}
+												<tr>
+													<td
+														colspan="4"
+														class="text-muted-foreground h-28 text-center text-[12px]"
+													>
+														No column metadata available
+													</td>
+												</tr>
+											{/each}
+										</tbody>
+									</table>
+								</div>
+							</section>
+
+							<section class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
+								<div class="flex h-10 items-center justify-between border-b px-3.5">
+									<div class="flex items-center gap-2">
+										<KeyRound class="text-muted-foreground h-3.5 w-3.5" />
+										<h3 class="text-[12px] font-semibold">Indexes</h3>
+									</div>
 									<span
 										class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
-										>{columns.length}</span
+										>{indices.length}</span
 									>
 								</div>
-							</div>
-							<div class="overflow-x-auto">
-								<table class="w-full min-w-[840px] table-fixed caption-bottom">
-									<thead class="bg-[var(--surface-sunken)]">
-										<tr class="border-b">
-											<th class="h-8 w-[26%] px-3.5 text-left text-[11px] font-semibold">Column</th>
-											<th class="h-8 w-[20%] px-3.5 text-left text-[11px] font-semibold"
-												>Data type</th
-											>
-											<th class="h-8 w-[28%] px-3.5 text-left text-[11px] font-semibold"
-												>Properties</th
-											>
-											<th class="h-8 px-3.5 text-left text-[11px] font-semibold"
-												>Default / reference</th
-											>
-										</tr>
-									</thead>
-									<tbody>
-										{#each columns as col (col.name)}
-											{@const relation = getColumnRelation(col)}
-											<tr
-												data-column-name={col.name}
-												tabindex="-1"
-												class="h-10 border-b transition-colors last:border-b-0 focus:outline-none {isFocusedColumn(
-													col.name
-												)
-													? 'bg-info-soft ring-info-border ring-1 ring-inset'
-													: 'hover:bg-[var(--surface-hover)]'}"
-											>
-												<td class="h-10 px-3.5">
-													<div class="flex min-w-0 items-center gap-2">
-														{#if col.is_primary}
-															<KeyRound class="text-primary h-3.5 w-3.5 shrink-0" />
-														{:else if relation}
-															<Link2 class="text-info-foreground h-3.5 w-3.5 shrink-0" />
-														{:else}
-															<span class="bg-muted-foreground/45 h-1.5 w-1.5 shrink-0 rounded-full"
-															></span>
-														{/if}
-														<span class="truncate font-mono text-[12px] font-semibold"
-															>{col.name}</span
-														>
-													</div>
-												</td>
-												<td class="h-10 px-3.5">
-													<div
-														class="flex min-w-0 items-center gap-1.5"
-														title={getColumnTypeLabel(col)}
-													>
-														<span
-															class="bg-muted text-foreground inline-flex max-w-full shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] {col.is_enum
-																? 'font-semibold'
-																: ''}"
-														>
-															{col.is_enum
-																? 'ENUM'
-																: `${col.data_type}${col.length ? `(${col.length})` : ''}`}
-														</span>
-														{#if col.is_enum && col.type_name}
-															<span class="text-muted-foreground truncate font-mono text-[11px]">
-																{col.type_schema ? `${col.type_schema}.` : ''}{col.type_name}
-															</span>
-														{:else if col.affinity && col.affinity !== col.data_type}
-															<span
-																class="text-muted-foreground truncate font-mono text-[11px]"
-																title={`SQLite ${col.affinity} affinity`}
-															>
-																{col.affinity}
-															</span>
-														{/if}
-													</div>
-												</td>
-												<td class="h-10 px-3.5">
-													<div class="flex min-w-0 items-center gap-1.5 overflow-hidden">
-														{#if col.is_primary}
-															<span
-																class="bg-primary/12 text-primary inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 font-mono text-[11px] font-semibold"
-															>
-																PK
-															</span>
-														{/if}
-														{#if relation}
-															<span
-																class="bg-info-soft text-info-foreground inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 font-mono text-[11px] font-semibold"
-															>
-																FK
-															</span>
-														{/if}
-														{#if col.is_unique && !col.is_primary}
-															<span
-																class="bg-muted text-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
-																>UNIQUE</span
-															>
-														{/if}
-														{#if col.is_autoinc}
-															<span
-																class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
-																>AUTO</span
-															>
-														{/if}
-														{#if col.is_generated}
-															<span
-																class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
-																title={col.generation || 'Generated column'}>GEN</span
-															>
-														{/if}
-														{#if col.is_rowid}
-															<span
-																class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
-																>ROWID</span
-															>
-														{/if}
-														<span class="text-muted-foreground truncate text-[11px]">
-															{col.nullable ? 'Nullable' : 'Required'}
-														</span>
-													</div>
-												</td>
-												<td class="h-10 px-3.5">
-													<div
-														class="text-muted-foreground flex min-w-0 items-center gap-2 overflow-hidden font-mono text-[11px]"
-													>
-														{#if relation}
-															<button
-																type="button"
-																class="text-info-foreground inline-flex min-w-0 cursor-pointer items-center gap-1 transition-colors hover:underline"
-																title={`Open ${relation.schema}.${relation.table}`}
-																aria-label={`Open referenced table ${relation.schema}.${relation.table}`}
-																onclick={() => openForeignReference(col)}
-															>
-																<Link2 class="h-3 w-3 shrink-0" />
-																<span class="truncate"
-																	>{relation.schema}.{relation.table}{relation.column
-																		? `.${relation.column}`
-																		: ''}</span
-																>
-															</button>
-														{/if}
-														{#if col.default}
-															{#if relation}
-																<span class="h-3 shrink-0 border-l"></span>
-															{/if}
-															<span class="truncate" title={`Default ${col.default}`}>
-																default {col.default}
-															</span>
-														{:else if !relation}
-															<span>-</span>
-														{/if}
-													</div>
-												</td>
-											</tr>
-										{:else}
-											<tr>
-												<td colspan="4" class="text-muted-foreground h-28 text-center text-[12px]">
-													No column metadata available
-												</td>
-											</tr>
-										{/each}
-									</tbody>
-								</table>
-							</div>
-						</section>
-
-						<section class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
-							<div class="flex h-10 items-center justify-between border-b px-3.5">
-								<div class="flex items-center gap-2">
-									<KeyRound class="text-muted-foreground h-3.5 w-3.5" />
-									<h3 class="text-[12px] font-semibold">Indexes</h3>
-								</div>
-								<span
-									class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
-									>{indices.length}</span
-								>
-							</div>
-							<div>
-								{#each indices as idx (idx.name)}
-									<div
-										class="flex min-h-13 items-start gap-3 border-b px-3.5 py-2.5 last:border-b-0"
-									>
-										<KeyRound
-											class="mt-0.5 h-3.5 w-3.5 shrink-0 {idx.is_primary
-												? 'text-primary'
-												: 'text-muted-foreground'}"
-										/>
-										<div class="min-w-0 flex-1">
-											<div class="truncate font-mono text-[12px] font-semibold">{idx.name}</div>
-											<div class="text-muted-foreground mt-0.5 truncate font-mono text-[11px]">
-												{idx.columns?.join(', ') || 'No columns'}
+								<div>
+									{#each indices as idx (idx.name)}
+										<div
+											class="flex min-h-13 items-start gap-3 border-b px-3.5 py-2.5 last:border-b-0"
+										>
+											<KeyRound
+												class="mt-0.5 h-3.5 w-3.5 shrink-0 {idx.is_primary
+													? 'text-primary'
+													: 'text-muted-foreground'}"
+											/>
+											<div class="min-w-0 flex-1">
+												<div class="truncate font-mono text-[12px] font-semibold">{idx.name}</div>
+												<div class="text-muted-foreground mt-0.5 truncate font-mono text-[11px]">
+													{idx.columns?.join(', ') || 'No columns'}
+												</div>
+												<div class="text-muted-foreground mt-0.5 text-[11px]">
+													{idx.algorithm || 'default'} · {idx.is_primary
+														? 'primary'
+														: idx.is_unique
+															? 'unique'
+															: 'non-unique'}
+												</div>
 											</div>
-											<div class="text-muted-foreground mt-0.5 text-[11px]">
-												{idx.algorithm || 'default'} · {idx.is_primary
-													? 'primary'
-													: idx.is_unique
-														? 'unique'
-														: 'non-unique'}
-											</div>
+											{#if capabilities?.manageIndexes && !idx.is_primary}
+												<button
+													type="button"
+													class="rt-toolbar-button text-danger-foreground hover:bg-danger-soft h-7 w-7 shrink-0 cursor-pointer"
+													onclick={() => openDropIndex(idx)}
+													title={`Drop index ${idx.name}`}
+													aria-label={`Drop index ${idx.name}`}
+												>
+													<Trash2 class="h-3.5 w-3.5" />
+												</button>
+											{/if}
 										</div>
-										{#if capabilities?.manageIndexes && !idx.is_primary}
-											<button
-												type="button"
-												class="rt-toolbar-button text-danger-foreground hover:bg-danger-soft h-7 w-7 shrink-0 cursor-pointer"
-												onclick={() => openDropIndex(idx)}
-												title={`Drop index ${idx.name}`}
-												aria-label={`Drop index ${idx.name}`}
-											>
-												<Trash2 class="h-3.5 w-3.5" />
-											</button>
-										{/if}
-									</div>
-								{:else}
-									<div class="text-muted-foreground px-4 py-10 text-center">
-										<KeyRound class="mx-auto h-4 w-4 opacity-45" />
-										<p class="mt-2 text-[12px]">No indexes defined</p>
-									</div>
-								{/each}
-							</div>
-						</section>
+									{:else}
+										<div class="text-muted-foreground px-4 py-10 text-center">
+											<KeyRound class="mx-auto h-4 w-4 opacity-45" />
+											<p class="mt-2 text-[12px]">No indexes defined</p>
+										</div>
+									{/each}
+								</div>
+							</section>
+						</div>
 					</div>
-				</div>
-			{/if}
+				{/if}
+			</div>
 		</div>
 
 		<!-- Data Tab -->
@@ -1181,29 +1173,139 @@
 					loading={isLoadingData}
 					loadingTitle={dataLoadingTitle}
 					loadingDescription={dataLoadingDescription}
+					hideFooter={true}
 				/>
 			</div>
 		</div>
 
 		<!-- DDL Tab -->
-		<div use:melt={$tabContent('ddl')} class="flex-1 overflow-auto bg-[var(--background)] p-4">
-			{#if isLoadingDDL}
-				<div class="flex h-32 items-center justify-center">
-					<div
-						class="h-6 w-6 animate-spin rounded-full border-2 border-current border-t-transparent"
-					></div>
+		<div
+			use:melt={$tabContent('ddl')}
+			class="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--background)]"
+		>
+			<div
+				class="flex h-11 shrink-0 items-center justify-between gap-3 border-b bg-[var(--surface-raised)] px-3.5"
+			>
+				<div class="flex items-center gap-2.5">
+					<Code class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+					<span class="text-foreground text-[12px] font-semibold">Table definition</span>
+					<span
+						class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] font-medium"
+					>
+						SQL
+					</span>
 				</div>
-			{:else if tableDDL}
-				<div class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
-					<div class="flex h-10 items-center justify-between border-b px-3.5">
-						<span class="text-[12px] font-semibold">Table definition</span>
-						<span class="text-muted-foreground font-mono text-[11px]">SQL</span>
+				{#if tableDDL}
+					<button
+						type="button"
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
+						onclick={() => void copyDDL()}
+					>
+						{#if ddlCopied}
+							<Check class="text-success h-3.5 w-3.5" />
+							Copied
+						{:else}
+							<Copy class="h-3.5 w-3.5" />
+							Copy SQL
+						{/if}
+					</button>
+				{/if}
+			</div>
+			<div class="min-h-0 flex-1 overflow-auto p-4">
+				{#if isLoadingDDL}
+					<div class="flex h-32 items-center justify-center">
+						<div
+							class="h-6 w-6 animate-spin rounded-full border-2 border-current border-t-transparent"
+						></div>
 					</div>
-					<pre
-						class="rt-code-surface overflow-auto p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap">{tableDDL}</pre>
+				{:else if tableDDL}
+					<div class="overflow-hidden rounded-md border bg-[var(--surface-raised)]">
+						<pre
+							class="rt-code-surface overflow-auto p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap">{tableDDL}</pre>
+					</div>
+				{:else}
+					<div class="text-muted-foreground py-8 text-center text-[12px]">No DDL available</div>
+				{/if}
+			</div>
+		</div>
+
+		<!-- TablePlus-style Bottom View & Pagination Bar -->
+		<div
+			class="flex h-10 shrink-0 items-center justify-between gap-3 border-t bg-[var(--surface-raised)] px-3.5"
+		>
+			<div use:melt={$tabsList} class="rt-segmented-track" aria-label="Table view mode">
+				<button
+					use:melt={$tabTrigger('data')}
+					class="rt-segmented-trigger"
+					title="Table data (Alt+1)"
+				>
+					<Table2 class="h-3.5 w-3.5" />
+					Data
+				</button>
+				<button
+					use:melt={$tabTrigger('structure')}
+					class="rt-segmented-trigger"
+					title="Table structure (Alt+2)"
+				>
+					<LayoutGrid class="h-3.5 w-3.5" />
+					Structure
+				</button>
+				<button
+					use:melt={$tabTrigger('ddl')}
+					class="rt-segmented-trigger"
+					title="Table DDL (Alt+3)"
+				>
+					<Code class="h-3.5 w-3.5" />
+					DDL
+				</button>
+			</div>
+
+			{#if $tabValue === 'data'}
+				<div class="flex items-center gap-3">
+					<span class="text-muted-foreground text-[11px]">
+						Showing
+						<span class="text-foreground font-mono font-medium tabular-nums"
+							>{firstVisibleRow.toLocaleString()}-{lastVisibleRow.toLocaleString()}</span
+						>
+						of <span class="font-mono tabular-nums">{tableTotalData.toLocaleString()}</span>
+					</span>
+					<span class="h-3 border-l"></span>
+					<div class="flex items-center gap-1.5">
+						<span class="text-muted-foreground mr-1 text-[11px] tabular-nums">
+							Page <span class="text-foreground font-semibold">{currentPage + 1}</span> of {totalPages}
+						</span>
+						<button
+							type="button"
+							class="rt-toolbar-button h-7 w-7 cursor-pointer p-0 disabled:pointer-events-none disabled:opacity-35"
+							disabled={currentPage === 0}
+							onclick={() => handlePageChange(currentPage - 1)}
+							title="Previous page"
+							aria-label="Previous page"
+						>
+							<ChevronLeft class="h-3.5 w-3.5" />
+						</button>
+						<button
+							type="button"
+							class="rt-toolbar-button h-7 w-7 cursor-pointer p-0 disabled:pointer-events-none disabled:opacity-35"
+							disabled={currentPage + 1 >= totalPages}
+							onclick={() => handlePageChange(currentPage + 1)}
+							title="Next page"
+							aria-label="Next page"
+						>
+							<ChevronRight class="h-3.5 w-3.5" />
+						</button>
+					</div>
 				</div>
 			{:else}
-				<div class="text-muted-foreground py-8 text-center text-[12px]">No DDL available</div>
+				<div class="text-muted-foreground flex items-center gap-2 text-[11px]">
+					<span class="tabular-nums">{columns.length} columns</span>
+					<span class="h-3 border-l"></span>
+					<span class="tabular-nums">{indices.length} indexes</span>
+					{#if tableTotalData > 0}
+						<span class="h-3 border-l"></span>
+						<span class="tabular-nums">{tableTotalData.toLocaleString()} rows</span>
+					{/if}
+				</div>
 			{/if}
 		</div>
 	</div>

@@ -521,23 +521,62 @@
 	class="rt-panel relative flex h-full w-[272px] max-w-[286px] min-w-[248px] flex-col overflow-hidden border-r"
 	aria-label="Database explorer"
 >
-	<div class="flex h-11 shrink-0 items-center justify-between border-b px-3">
-		<div class="flex min-w-0 items-center gap-2">
-			<Database class="text-primary h-4 w-4 shrink-0" />
-			<div class="min-w-0">
-				<div class="truncate text-[12px] font-semibold">Database explorer</div>
-				<div class="text-muted-foreground truncate text-[11px]">
-					{capabilities?.displayName || 'Database'} · {selectedSchema || 'Select a namespace'}
-				</div>
+	<div class="relative flex h-[39px] shrink-0 items-center justify-between gap-1 border-b px-2">
+		<button
+			type="button"
+			use:melt={$schemaTrigger}
+			class="flex h-7 min-w-0 flex-1 cursor-pointer items-center justify-between gap-1.5 rounded-md px-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
+			title="Switch schema"
+			aria-label="Switch schema"
+		>
+			<span class="flex min-w-0 items-center gap-1.5">
+				<Database class="text-primary h-3.5 w-3.5 shrink-0" />
+				<span class="truncate font-mono text-[12px] font-semibold"
+					>{selectedSchema || 'Select schema'}</span
+				>
+			</span>
+			<ChevronDown class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+		</button>
+
+		{#if $schemaOpen}
+			<button
+				type="button"
+				class="fixed inset-0 z-40 cursor-default"
+				onclick={() => schemaOpenStore.set(false)}
+				aria-label="Close schema selector"
+			></button>
+			<div
+				class="rt-popover text-popover-foreground absolute top-10 right-2 left-2 z-50 max-h-56 overflow-auto rounded-lg p-1.5"
+				transition:fly={{ duration: 100, y: -4 }}
+			>
+				<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Schemas</div>
+				{#each schemas as schema (schema)}
+					<button
+						type="button"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left font-mono text-xs outline-none {selectedSchema ===
+						schema
+							? 'bg-accent text-accent-foreground font-semibold'
+							: ''}"
+						onclick={() => selectSchema(schema)}
+					>
+						<Database class="h-3.5 w-3.5" />
+						{schema}
+					</button>
+				{/each}
+				{#if schemas.length === 0}
+					<div class="text-muted-foreground px-2 py-2 text-xs">No schemas</div>
+				{/if}
 			</div>
-		</div>
-		<div class="flex items-center gap-0.5">
+		{/if}
+
+		<div class="flex shrink-0 items-center gap-0.5">
 			<button
 				type="button"
 				class="rt-toolbar-button h-7 w-7 cursor-pointer disabled:opacity-50"
 				onclick={refresh}
 				disabled={loading}
 				title="Refresh schemas"
+				aria-label="Refresh schemas"
 			>
 				<RefreshCw class="h-3.5 w-3.5 {loading ? 'animate-spin' : ''}" />
 			</button>
@@ -556,6 +595,7 @@
 				use:melt={$ddTrigger}
 				class="rt-toolbar-button h-7 w-7 cursor-pointer"
 				title="Create new"
+				aria-label="Create new database object"
 			>
 				<Plus class="h-3.5 w-3.5" />
 			</button>
@@ -664,24 +704,24 @@
 		</div>
 	{/if}
 
-	<div class="flex shrink-0 items-center gap-1.5 border-b p-2">
+	<div class="flex shrink-0 items-center border-b p-2">
 		<div class="relative min-w-0 flex-1">
 			<Search
 				class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
 			/>
 			<input
 				type="text"
-				class="rt-input placeholder:text-muted-foreground h-8 w-full pr-2 pl-8 text-xs"
-				placeholder="Filter database objects"
+				class="rt-input placeholder:text-muted-foreground h-8 w-full pr-9 pl-8 text-xs"
+				placeholder="Filter objects…"
 				bind:value={searchQuery}
 			/>
+			<span
+				class="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 font-mono text-[11px] tabular-nums"
+				title="Visible database objects"
+			>
+				{visibleObjectCount}
+			</span>
 		</div>
-		<span
-			class="text-muted-foreground flex h-8 min-w-8 items-center justify-center rounded-md border bg-[var(--surface-sunken)] px-1.5 font-mono text-[11px] font-semibold tabular-nums"
-			title="Visible database objects"
-		>
-			{visibleObjectCount}
-		</span>
 	</div>
 
 	<div class="min-h-0 flex-1 overflow-auto px-2 py-1.5">
@@ -877,54 +917,6 @@
 							</div>
 						{/each}
 					</div>
-				{/if}
-			</div>
-		{/if}
-	</div>
-
-	<div class="relative flex h-11 shrink-0 items-center gap-2 border-t px-2">
-		<button
-			type="button"
-			use:melt={$schemaTrigger}
-			class="rt-input hover:bg-accent/40 flex h-8 min-w-0 flex-1 cursor-pointer items-center justify-between px-2.5 text-xs"
-		>
-			<div class="flex min-w-0 items-center gap-2">
-				<Database class="text-primary h-3.5 w-3.5 shrink-0" />
-				<span class="truncate font-mono text-[12px]">{selectedSchema || 'Select schema'}</span>
-			</div>
-			<ChevronDown class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-		</button>
-		<span class="text-muted-foreground shrink-0 text-[11px] tabular-nums"
-			>{objects.length} objects</span
-		>
-
-		{#if $schemaOpen}
-			<button
-				type="button"
-				class="fixed inset-0 z-40 cursor-default"
-				onclick={() => schemaOpenStore.set(false)}
-				aria-label="Close schema selector"
-			></button>
-			<div
-				class="rt-popover text-popover-foreground absolute right-2 bottom-10 left-2 z-50 max-h-52 overflow-auto rounded-lg p-1.5"
-				transition:fly={{ duration: 100, y: 5 }}
-			>
-				<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Schemas</div>
-				{#each schemas as schema (schema)}
-					<button
-						type="button"
-						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs outline-none {selectedSchema ===
-						schema
-							? 'bg-accent text-accent-foreground font-semibold'
-							: ''}"
-						onclick={() => selectSchema(schema)}
-					>
-						<Database class="h-3.5 w-3.5" />
-						{schema}
-					</button>
-				{/each}
-				{#if schemas.length === 0}
-					<div class="text-muted-foreground px-2 py-2 text-xs">No schemas</div>
 				{/if}
 			</div>
 		{/if}
