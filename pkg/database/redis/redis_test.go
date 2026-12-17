@@ -369,3 +369,45 @@ func TestRedisDriverEndToEnd(t *testing.T) {
 		t.Fatalf("DeleteRow() error = %v", err)
 	}
 }
+
+func TestRedisPostConnectSurvivesCanceledAttemptContext(t *testing.T) {
+	_, host, port := startMiniRESPServer(t)
+
+	// Service.Connect cancels attempt.ctx as soon as Connect returns.
+	attemptCtx, cancelAttempt := context.WithCancel(context.Background())
+	driver := NewRedis(attemptCtx, Config{
+		Host: host,
+		Port: port,
+		Db:   "0",
+	})
+	defer driver.Close()
+
+	if err := driver.Connect(attemptCtx); err != nil {
+		t.Fatalf("Connect() error = %v", err)
+	}
+	cancelAttempt()
+
+	if err := driver.Ping(context.Background()); err != nil {
+		t.Fatalf("Ping() after canceled connect context failed: %v", err)
+	}
+	info, err := driver.GetDatabaseInfo()
+	if err != nil || info.Version != "7.2.5" {
+		t.Fatalf("GetDatabaseInfo() after canceled connect context = %+v, %v", info, err)
+	}
+	schemas, err := driver.GetSchemas()
+	if err != nil || len(schemas) != 16 {
+		t.Fatalf("GetSchemas() after canceled connect context = %v, %v", schemas, err)
+	}
+	collections, err := driver.GetCollections("db0")
+	if err != nil || len(collections) < 4 {
+		t.Fatalf("GetCollections() after canceled connect context = %v, %v", collections, err)
+	}
+	count, err := driver.CountCollectionData(database.Table{Schema: "db0", Name: "keys"})
+	if err != nil || count != 4 {
+		t.Fatalf("CountCollectionData() after canceled connect context = %d, %v", count, err)
+	}
+	_, rows, err := driver.GetCollectionData(database.Table{Schema: "db0", Name: "keys", Limit: 10})
+	if err != nil || len(rows) != 4 {
+		t.Fatalf("GetCollectionData() after canceled connect context = %d rows, %v", len(rows), err)
+	}
+}

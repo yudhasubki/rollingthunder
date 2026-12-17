@@ -23,10 +23,10 @@ import (
 
 const (
 	defaultMaxScanKeys = 5000
-	defaultScanBatch   = 500
+	defaultScanBatch   = 1000
 	defaultMaxPrefixes = 60
 	defaultDBCount     = 16
-	defaultTimeout     = 10 * time.Second
+	defaultTimeout     = 15 * time.Second
 )
 
 type Config struct {
@@ -43,20 +43,26 @@ type Config struct {
 }
 
 type Redis struct {
-	ctx     context.Context
-	config  Config
-	mu      sync.RWMutex
-	clients map[int]*goredis.Client
-	baseDB  int
-	closed  bool
+	opCtx    context.Context
+	opCancel context.CancelFunc
+	config   Config
+	mu       sync.RWMutex
+	clients  map[int]*goredis.Client
+	baseDB   int
+	closed   bool
 }
 
-func NewRedis(ctx context.Context, config Config) *Redis {
+func NewRedis(_ context.Context, config Config) *Redis {
+	// Service.Connect passes a short-lived connect-attempt context that is
+	// canceled as soon as Connect returns. Bind post-connect operations to a
+	// dedicated lifecycle context canceled only when Close is called.
+	opCtx, opCancel := context.WithCancel(context.Background())
 	return &Redis{
-		ctx:     ctx,
-		config:  config,
-		clients: make(map[int]*goredis.Client),
-		baseDB:  parseDBIndex(config.Db),
+		opCtx:    opCtx,
+		opCancel: opCancel,
+		config:   config,
+		clients:  make(map[int]*goredis.Client),
+		baseDB:   parseDBIndex(config.Db),
 	}
 }
 
@@ -234,12 +240,28 @@ func (r *Redis) Connect(ctx context.Context) error {
 	return nil
 }
 
+func (r *Redis) Ping(ctx context.Context) error {
+	if ctx == nil {
+		ctx = r.baseContext()
+	}
+	client, _, err := r.clientForSchema(formatDBSchema(r.baseDB))
+	if err != nil {
+		return err
+	}
+	return client.Ping(ctx).Err()
+}
+
 func (r *Redis) Close() error {
 	r.mu.Lock()
 	r.closed = true
+	cancel := r.opCancel
 	clients := r.clients
 	r.clients = make(map[int]*goredis.Client)
 	r.mu.Unlock()
+
+	if cancel != nil {
+		cancel()
+	}
 
 	var firstErr error
 	for _, client := range clients {
@@ -456,19 +478,28 @@ func (r *Redis) GetDatabaseInfo() (database.Info, error) {
 		return database.Info{}, err
 	}
 
+	engine := "Redis"
 	version := "Redis"
 	if infoText, infoErr := client.Info(ctx, "server").Result(); infoErr == nil {
+		var redisVersion, valkeyVersion string
 		for _, line := range strings.Split(infoText, "\n") {
 			line = strings.TrimSpace(line)
-			if strings.HasPrefix(line, "redis_version:") {
-				version = strings.TrimSpace(strings.TrimPrefix(line, "redis_version:"))
-				break
+			if strings.HasPrefix(line, "valkey_version:") {
+				valkeyVersion = strings.TrimSpace(strings.TrimPrefix(line, "valkey_version:"))
+			} else if strings.HasPrefix(line, "redis_version:") {
+				redisVersion = strings.TrimSpace(strings.TrimPrefix(line, "redis_version:"))
 			}
+		}
+		if valkeyVersion != "" {
+			engine = "Valkey"
+			version = valkeyVersion
+		} else if redisVersion != "" {
+			version = redisVersion
 		}
 	}
 
 	return database.Info{
-		Engine:   "Redis",
+		Engine:   engine,
 		Version:  version,
 		Database: formatDBSchema(dbIndex),
 	}, nil
@@ -1535,8 +1566,8 @@ func (r *Redis) GetDataTypes() []database.DataType {
 }
 
 func (r *Redis) baseContext() context.Context {
-	if r.ctx != nil {
-		return r.ctx
+	if r.opCtx != nil {
+		return r.opCtx
 	}
 	return context.Background()
 }
