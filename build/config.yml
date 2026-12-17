@@ -33,6 +33,6 @@ dev_mode:
       type: blocking
     - cmd: sh -c 'npm --prefix frontend run dev -- --port "${WAILS_VITE_PORT:-9245}" --strictPort'
       type: background
-    - cmd: ./build/bin/rollingthunder
+    - cmd: sh -c 'WEBKIT_DISABLE_DMABUF_RENDERER=1 ./build/bin/rollingthunder'
       type: primary
       exit_policy: shutdown

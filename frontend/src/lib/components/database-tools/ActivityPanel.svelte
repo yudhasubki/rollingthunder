@@ -18,7 +18,10 @@
 		X,
 		Zap
 	} from 'lucide-svelte';
-	import { CancelDatabaseSession, GetDatabaseActivity } from '$lib/bindings/rollingthunder/internal/db/service';
+	import {
+		CancelDatabaseSession,
+		GetDatabaseActivity
+	} from '$lib/bindings/rollingthunder/internal/db/service';
 	import { database } from '$lib/bindings/models';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import { createServiceError } from '$lib/errors/service';

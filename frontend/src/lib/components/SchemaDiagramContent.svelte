@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { GetCollections, GetCollectionStructures } from '$lib/bindings/rollingthunder/internal/db/service';
+	import {
+		GetCollections,
+		GetCollectionStructures
+	} from '$lib/bindings/rollingthunder/internal/db/service';
 	import { database } from '$lib/bindings/models';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
 	import { updateStatus } from '$lib/stores/status.svelte';

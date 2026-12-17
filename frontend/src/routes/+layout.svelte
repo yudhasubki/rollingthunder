@@ -1,7 +1,10 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { GetDiagnosticsSettings, RecordFrontendError } from '$lib/bindings/rollingthunder/internal/db/service';
+	import {
+		GetDiagnosticsSettings,
+		RecordFrontendError
+	} from '$lib/bindings/rollingthunder/internal/db/service';
 	import { diagnostics } from '$lib/bindings/models';
 	import { hasBackendMethod } from '$lib/wails/backendCompatibility';
 	import UpdateDialog from '$lib/components/UpdateDialog.svelte';
