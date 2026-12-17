@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { SortingState } from '@tanstack/table-core';
+	import { createDropdownMenu, melt } from '@melt-ui/svelte';
 	import {
 		stageDataUpdate,
 		stageDataDelete,
@@ -124,7 +125,14 @@
 	let detailRow = $state<Record<string, any> | null>(null);
 	let detailRowIndex = $state<number | null>(null);
 	let detailTrigger: HTMLElement | null = null;
-	let limitMenuOpen = $state(false);
+
+	const {
+		elements: { trigger: limitTrigger, menu: limitMenu, item: limitItem },
+		states: { open: limitOpen }
+	} = createDropdownMenu({
+		positioning: { placement: 'bottom-end', gutter: 6 },
+		portal: 'body'
+	});
 
 	// Merge staged values into the current page so the grid previews what will
 	// actually be reviewed and applied.
@@ -814,46 +822,37 @@
 
 			<div class="flex shrink-0 items-center gap-1">
 				{#if onPageSizeChange}
-					<div class="relative">
-						<button
-							type="button"
-							class="rt-toolbar-button h-7 cursor-pointer gap-1 px-2 font-mono text-[11px] font-medium"
-							onclick={() => (limitMenuOpen = !limitMenuOpen)}
-							aria-expanded={limitMenuOpen}
-							aria-label="Rows per page"
-							title="Rows per page"
+					<button
+						type="button"
+						use:melt={$limitTrigger}
+						class="rt-toolbar-button h-7 cursor-pointer gap-1 px-2 font-mono text-[11px] font-medium"
+						aria-label="Rows per page"
+						title="Rows per page"
+					>
+						<span>LIMIT {pageSize}</span>
+						<ChevronDown class="text-muted-foreground h-3 w-3" aria-hidden="true" />
+					</button>
+					{#if $limitOpen}
+						<div
+							use:melt={$limitMenu}
+							class="rt-popover text-popover-foreground z-[90] w-28 rounded-lg p-1"
+							transition:fly={{ duration: 100, y: -4 }}
 						>
-							<span>LIMIT {pageSize}</span>
-							<ChevronDown class="text-muted-foreground h-3 w-3" aria-hidden="true" />
-						</button>
-						{#if limitMenuOpen}
-							<button
-								type="button"
-								class="fixed inset-0 z-40 cursor-default"
-								onclick={() => (limitMenuOpen = false)}
-								aria-label="Close page size menu"
-							></button>
-							<div class="rt-popover absolute top-8 right-0 z-50 w-28 rounded-lg p-1" role="menu">
-								{#each [50, 100, 250, 500] as option (option)}
-									<button
-										type="button"
-										role="menuitemradio"
-										aria-checked={pageSize === option}
-										class="flex h-7 w-full cursor-pointer items-center justify-between rounded-md px-2 font-mono text-[11px] transition-colors {pageSize ===
-										option
-											? 'text-foreground bg-[var(--surface-sunken)] font-semibold'
-											: 'text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]'}"
-										onclick={() => {
-											limitMenuOpen = false;
-											onPageSizeChange?.(option);
-										}}
-									>
-										<span>LIMIT {option}</span>
-									</button>
-								{/each}
-							</div>
-						{/if}
-					</div>
+							{#each [50, 100, 250, 500] as option (option)}
+								<button
+									type="button"
+									use:melt={$limitItem}
+									class="flex h-7 w-full cursor-pointer items-center justify-between rounded-md px-2 font-mono text-[11px] transition-colors outline-none {pageSize ===
+									option
+										? 'text-foreground bg-[var(--surface-sunken)] font-semibold'
+										: 'text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]'}"
+									onclick={() => onPageSizeChange?.(option)}
+								>
+									<span>LIMIT {option}</span>
+								</button>
+							{/each}
+						</div>
+					{/if}
 				{/if}
 				{#if onRefresh}
 					<button

@@ -61,7 +61,6 @@
 		ArrowLeft,
 		Check,
 		ChevronDown,
-		ChevronRight,
 		Database,
 		Eye,
 		EyeOff,
@@ -277,7 +276,6 @@
 		return `${host || 'host'}:${port || 'port'} / ${databaseName || 'database'}`;
 	});
 	const selectedProvider = $derived(providers.find((item) => item.id === provider) ?? null);
-	const selectedEnvironment = $derived(connectionEnvironmentOption(connectionEnvironment));
 
 	$effect(() => {
 		if (open && !loadedForOpen) {
@@ -1191,36 +1189,24 @@
 
 		<div
 			use:focusTrap
-			class="rt-popover relative flex h-[min(680px,calc(100vh-40px))] w-[min(980px,calc(100vw-40px))] flex-col overflow-hidden rounded-lg"
+			class="rt-popover relative flex h-[min(660px,calc(100vh-40px))] w-[min(940px,calc(100vw-40px))] flex-col overflow-hidden rounded-xl"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="connection-manager-title"
 		>
-			<header class="flex h-14 shrink-0 items-center justify-between border-b px-5">
-				<div class="flex min-w-0 items-center gap-2.5">
-					<img src="/logo.png" alt="" width="28" height="28" class="rt-brand-logo h-7 w-7" />
-					<div class="min-w-0">
-						<h2 id="connection-manager-title" class="text-[14px] font-bold">Manage connections</h2>
-						<p class="text-muted-foreground text-[11px]">
-							Configure database endpoints, TLS, and SSH tunnel profiles.
-						</p>
-					</div>
-				</div>
-				<button
-					type="button"
-					class="rt-toolbar-button h-8 w-8"
-					onclick={closeModal}
-					disabled={action !== null}
-					aria-label="Close connection manager"
-				>
-					<X class="h-4 w-4" aria-hidden="true" />
-				</button>
-			</header>
-
-			<div class="grid min-h-0 flex-1 grid-cols-[272px_minmax(0,1fr)]">
+			<div class="grid min-h-0 flex-1 grid-cols-[252px_minmax(0,1fr)]">
 				<aside class="flex min-h-0 flex-col border-r bg-[var(--sidebar)]">
-					<div class="border-b p-3">
-						<div class="relative">
+					<div class="flex h-12 shrink-0 items-center justify-between border-b px-3.5">
+						<h2 id="connection-manager-title" class="text-[13px] font-bold tracking-[-0.01em]">
+							Connections
+						</h2>
+						<span class="text-muted-foreground font-mono text-[11px] tabular-nums">
+							{filteredProfiles.length}
+						</span>
+					</div>
+
+					<div class="flex shrink-0 items-center gap-1.5 border-b p-2">
+						<div class="relative min-w-0 flex-1">
 							<Search
 								class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
 								aria-hidden="true"
@@ -1228,29 +1214,23 @@
 							<input
 								type="search"
 								aria-label="Search saved profiles"
-								class="rt-input h-9 w-full pr-3 pl-8 text-[12px]"
-								placeholder="Search profiles"
+								class="rt-input h-8 w-full pr-2.5 pl-8 text-[12px]"
+								placeholder="Filter profiles…"
 								bind:value={searchQuery}
 							/>
 						</div>
 						<button
 							type="button"
-							class="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-md border bg-[var(--surface-raised)] text-[12px] font-semibold hover:bg-[var(--surface-hover)]"
+							class="rt-primary-button inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md"
 							onclick={newProfile}
+							title="New connection"
+							aria-label="New connection"
 						>
-							<Plus class="h-3.5 w-3.5" aria-hidden="true" />
-							New connection
+							<Plus class="h-4 w-4" aria-hidden="true" />
 						</button>
 					</div>
 
-					<div class="min-h-0 flex-1 overflow-auto p-2.5">
-						<div
-							class="text-muted-foreground flex items-center justify-between px-2 py-1.5 text-[11px] font-semibold"
-						>
-							<span>Saved profiles</span>
-							<span class="font-mono tabular-nums">{filteredProfiles.length}</span>
-						</div>
-
+					<div class="min-h-0 flex-1 overflow-auto p-2">
 						{#if loadingProfiles}
 							<div
 								class="text-muted-foreground flex items-center justify-center gap-2 py-10 text-[12px]"
@@ -1342,12 +1322,12 @@
 						void connectProfile();
 					}}
 				>
-					<div class="flex h-16 shrink-0 items-center justify-between border-b px-5">
-						<div class="flex min-w-0 items-center gap-3">
+					<div class="flex h-12 shrink-0 items-center justify-between gap-3 border-b px-5">
+						<div class="flex min-w-0 items-center gap-2.5">
 							{#if selectedProvider}
 								<button
 									type="button"
-									class="rt-toolbar-button border-border h-8 shrink-0 gap-1.5 px-2.5 text-[11px] font-semibold"
+									class="rt-toolbar-button h-7 shrink-0 cursor-pointer gap-1 px-2 text-[11px] font-medium"
 									onclick={() => {
 										provider = '';
 										message = '';
@@ -1356,41 +1336,47 @@
 									aria-label="Back to database providers"
 								>
 									<ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
-									Providers
+									Engines
 								</button>
+								<DatabaseIcon
+									driver={selectedProvider.id}
+									framed
+									frameClass="h-7 w-7 rounded-md"
+									class="h-4 w-4"
+								/>
+								<div class="min-w-0">
+									<h3 class="truncate text-[13px] font-bold">
+										{connectionName || `New ${selectedProvider.name}`}
+									</h3>
+									<p class="text-muted-foreground truncate font-mono text-[10.5px]">{endpoint}</p>
+								</div>
+							{:else}
+								<h3 class="truncate text-[13px] font-bold">New connection</h3>
 							{/if}
-							<div class="min-w-0">
-								<p class="text-muted-foreground text-[11px] font-medium">
-									{selectedProvider
-										? editingId
-											? 'Editing saved profile'
-											: 'New connection profile'
-										: 'Step 1 of 2'}
-								</p>
-								<h3 class="truncate text-[14px] font-bold">
-									{selectedProvider
-										? connectionName || 'Untitled connection'
-										: 'Choose a database provider'}
-								</h3>
-							</div>
 						</div>
-						{#if selectedProvider}
-							<div class="flex items-center gap-3">
+
+						<div class="flex shrink-0 items-center gap-1.5">
+							{#if selectedProvider}
 								<button
 									type="button"
-									class="rt-toolbar-button border-border h-8 shrink-0 gap-1.5 px-2.5 text-[11px] font-semibold"
+									class="rt-toolbar-button h-7 shrink-0 cursor-pointer gap-1.5 px-2.5 text-[11px] font-medium"
 									onclick={() => (showUrlImport = !showUrlImport)}
 									disabled={action !== null}
 								>
 									<Link2 class="h-3.5 w-3.5" aria-hidden="true" />
 									Paste URL
 								</button>
-								<div class="text-right">
-									<p class="text-muted-foreground font-mono text-[11px]">{endpoint}</p>
-									<p class="text-[11px] font-semibold">{selectedProvider.name}</p>
-								</div>
-							</div>
-						{/if}
+							{/if}
+							<button
+								type="button"
+								class="rt-toolbar-button h-7 w-7 cursor-pointer"
+								onclick={closeModal}
+								disabled={action !== null}
+								aria-label="Close connection manager"
+							>
+								<X class="h-4 w-4" aria-hidden="true" />
+							</button>
+						</div>
 					</div>
 
 					{#if message}
@@ -1422,29 +1408,21 @@
 
 					<div class="min-h-0 flex-1 overflow-auto p-5">
 						{#if !selectedProvider}
-							<div class="mx-auto max-w-[520px] py-2">
-								<div class="mb-5 rounded-md border bg-[var(--surface-sunken)] p-3.5">
+							<div class="mx-auto max-w-[580px] space-y-5 py-1">
+								<div>
 									<label
 										for="modal-import-url-step1"
-										class="!flex items-center gap-1.5 text-[11px] font-semibold"
+										class="text-muted-foreground !mb-1.5 !flex items-center gap-1.5 text-[11px] font-semibold"
 									>
 										<Link2 class="text-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-										<span>Quick import from connection URL</span>
+										<span>Quick import from connection URL or .env</span>
 									</label>
-									<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
-										Paste a <code class="font-mono">postgres://</code>,
-										<code class="font-mono">mysql://</code>,
-										<code class="font-mono">sqlserver://</code>,
-										<code class="font-mono">oracle://</code>, or
-										<code class="font-mono">sqlite://</code> URL (or a full
-										<code class="font-mono">.env</code> line).
-									</p>
-									<div class="mt-2.5 flex gap-2">
+									<div class="flex gap-2">
 										<input
 											id="modal-import-url-step1"
 											type="text"
-											class="rt-input h-8 min-w-0 flex-1 font-mono text-[12px]"
-											placeholder="postgres://user:pass@host:5432/dbname?sslmode=require"
+											class="rt-input h-9 min-w-0 flex-1 font-mono text-[12px]"
+											placeholder="postgres://, mysql://, redis://, sqlserver://, oracle://, sqlite://"
 											bind:value={importUrlText}
 											disabled={action !== null}
 											onkeydown={(event) => {
@@ -1456,7 +1434,7 @@
 										/>
 										<button
 											type="button"
-											class="rt-primary-button h-8 shrink-0 cursor-pointer rounded-md px-3 text-[12px] font-semibold"
+											class="rt-primary-button h-9 shrink-0 cursor-pointer rounded-md px-3.5 text-[12px] font-semibold"
 											onclick={applyConnectionURL}
 											disabled={action !== null || !importUrlText.trim()}
 										>
@@ -1465,64 +1443,64 @@
 									</div>
 								</div>
 
-								<p class="text-muted-foreground text-[11px] font-semibold">Database engine</p>
-								<h4 class="mt-1.5 text-[16px] font-bold tracking-[-0.02em]">
-									Choose your provider
-								</h4>
-								<p class="text-muted-foreground mt-1 text-[12px] leading-relaxed">
-									The connection form will adapt to the selected database engine.
-								</p>
+								<div>
+									<div class="mb-2.5 flex items-center justify-between">
+										<span class="text-muted-foreground text-[11px] font-semibold">
+											Select database engine
+										</span>
+										<span class="text-muted-foreground font-mono text-[11px] tabular-nums">
+											{providers.length} engines
+										</span>
+									</div>
 
-								<div class="mt-5 space-y-2">
-									{#each providers as item (item.id)}
-										<button
-											type="button"
-											class="group flex w-full items-center gap-3 rounded-md border px-3.5 py-3 text-left transition-colors {item.available
-												? 'cursor-pointer bg-[var(--surface-raised)] hover:border-[var(--brand-border)] hover:bg-[var(--brand-soft)]'
-												: 'cursor-not-allowed bg-[var(--surface-sunken)] opacity-55'}"
-											onclick={() => selectProvider(item)}
-											disabled={!item.available}
-										>
-											<DatabaseIcon
-												driver={item.id}
-												framed
-												frameClass="h-9 w-9 rounded-md"
-												class="h-5 w-5"
-											/>
-											<span class="min-w-0 flex-1">
-												<span class="block text-[13px] font-semibold">{item.name}</span>
-												<span class="text-muted-foreground mt-0.5 block text-[11px]">
-													{item.description}
-												</span>
-											</span>
-											{#if item.available}
-												<span class="text-primary text-[11px] font-semibold">Available</span>
-												<ChevronRight class="text-muted-foreground h-4 w-4" />
-											{:else}
-												<span
-													class="text-muted-foreground rounded border px-2 py-0.5 text-[11px] font-medium"
-												>
-													Coming soon
-												</span>
-											{/if}
-										</button>
-									{/each}
+									<div class="grid grid-cols-3 gap-2.5">
+										{#each providers as item (item.id)}
+											<button
+												type="button"
+												class="group flex flex-col items-start gap-2.5 rounded-xl border p-3.5 text-left transition-colors {item.available
+													? 'cursor-pointer bg-[var(--surface-sunken)] hover:border-[var(--brand-border)] hover:bg-[var(--brand-soft)]'
+													: 'cursor-not-allowed bg-[var(--surface-sunken)] opacity-55'}"
+												onclick={() => selectProvider(item)}
+												disabled={!item.available}
+											>
+												<div class="flex w-full items-center justify-between">
+													<DatabaseIcon
+														driver={item.id}
+														framed
+														frameClass="h-9 w-9 rounded-lg bg-[var(--surface-raised)]"
+														class="h-5 w-5"
+													/>
+													<span class="text-muted-foreground font-mono text-[10.5px]">
+														{item.defaultPort ? `:${item.defaultPort}` : 'File'}
+													</span>
+												</div>
+												<div class="min-w-0">
+													<div class="truncate text-[13px] font-semibold">{item.name}</div>
+													<div
+														class="text-muted-foreground mt-0.5 line-clamp-2 text-[11px] leading-snug"
+													>
+														{item.description}
+													</div>
+												</div>
+											</button>
+										{/each}
+									</div>
 								</div>
 							</div>
 						{:else}
 							{#if showUrlImport}
-								<div class="mb-4 rounded-md border bg-[var(--surface-sunken)] p-3.5">
+								<div class="mb-4 rounded-lg border bg-[var(--surface-sunken)] p-3">
 									<div class="flex items-center justify-between gap-2">
 										<label
 											for="modal-import-url-step2"
-											class="!flex items-center gap-1.5 text-[11px] font-semibold"
+											class="!mb-0 !flex items-center gap-1.5 text-[11px] font-semibold"
 										>
 											<Link2 class="text-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-											<span>Paste connection URL to autofill fields</span>
+											<span>Autofill from connection URL</span>
 										</label>
 										<button
 											type="button"
-											class="rt-toolbar-button h-6 w-6"
+											class="rt-toolbar-button h-6 w-6 cursor-pointer"
 											onclick={() => (showUrlImport = false)}
 											aria-label="Close URL import"
 										>
@@ -1550,19 +1528,19 @@
 											onclick={applyConnectionURL}
 											disabled={action !== null || !importUrlText.trim()}
 										>
-											Apply URL
+											Apply
 										</button>
 									</div>
 								</div>
 							{/if}
-							<div class="grid grid-cols-2 gap-x-4 gap-y-4">
-								<div class="col-span-2 grid grid-cols-[minmax(0,1fr)_220px] gap-4">
+							<div class="grid grid-cols-2 gap-x-4 gap-y-3.5">
+								<div class="col-span-2 grid grid-cols-[minmax(0,1fr)_156px_156px] gap-3">
 									<div>
 										<label for="modal-connection-name">Profile name</label>
 										<input
 											id="modal-connection-name"
 											bind:value={connectionName}
-											placeholder="Analytics workspace"
+											placeholder="Production API"
 											disabled={action !== null}
 										/>
 									</div>
@@ -1577,46 +1555,6 @@
 											disabled={action !== null}
 											triggerClass="h-9 px-3 text-xs"
 										/>
-										<p class="text-muted-foreground mt-1 flex items-center gap-1.5 text-[11px]">
-											<span class="h-1.5 w-1.5 shrink-0 rounded-full {selectedEnvironment.dotClass}"
-											></span>
-											{selectedEnvironment.description}
-										</p>
-									</div>
-								</div>
-								<div class="col-span-2 grid grid-cols-2 gap-4">
-									<div>
-										<label for="modal-folder">Folder</label>
-										<input
-											id="modal-folder"
-											bind:value={folder}
-											placeholder="Team or project (optional)"
-											disabled={action !== null}
-										/>
-									</div>
-									<div>
-										<label for="modal-tags">Tags</label>
-										<input
-											id="modal-tags"
-											bind:value={tagsText}
-											placeholder="billing, analytics"
-											disabled={action !== null}
-										/>
-									</div>
-								</div>
-								<div
-									class="col-span-2 grid grid-cols-[minmax(0,1fr)_220px] items-end gap-4 rounded-md border bg-[var(--surface-sunken)] p-3.5"
-								>
-									<div>
-										<div class="flex items-center gap-2 text-[12px] font-semibold">
-											<ShieldCheck class="h-4 w-4" />
-											Write protection
-										</div>
-										<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
-											{CONNECTION_ACCESS_MODES.find((option) => option.value === accessMode)
-												?.description}
-											Temporary unlocks reset when the connection closes.
-										</p>
 									</div>
 									<div>
 										<label for="modal-access-mode">Access mode</label>
@@ -1631,6 +1569,26 @@
 											searchable={false}
 											disabled={action !== null}
 											triggerClass="h-9 px-3 text-xs"
+										/>
+									</div>
+								</div>
+								<div class="col-span-2 grid grid-cols-2 gap-3">
+									<div>
+										<label for="modal-folder">Folder</label>
+										<input
+											id="modal-folder"
+											bind:value={folder}
+											placeholder="Team or project (optional)"
+											disabled={action !== null}
+										/>
+									</div>
+									<div>
+										<label for="modal-tags">Tags</label>
+										<input
+											id="modal-tags"
+											bind:value={tagsText}
+											placeholder="billing, cache (optional)"
+											disabled={action !== null}
 										/>
 									</div>
 								</div>

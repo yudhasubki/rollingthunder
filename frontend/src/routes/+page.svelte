@@ -35,6 +35,7 @@
 		AlertCircle,
 		ArrowRight,
 		Check,
+		FolderOpen,
 		Loader2,
 		Lock,
 		Monitor,
@@ -171,6 +172,20 @@
 	const activeEnvironments = $derived(
 		CONNECTION_ENVIRONMENTS.filter((env) => (environmentCounts[env.value] || 0) > 0)
 	);
+
+	const groupedProfiles = $derived.by(() => {
+		const groups = new Map<string, db.SavedConnection[]>();
+		for (const profile of filteredProfiles) {
+			const groupName = profile.config.folder?.trim() || 'Saved connections';
+			const existing = groups.get(groupName);
+			if (existing) {
+				existing.push(profile);
+			} else {
+				groups.set(groupName, [profile]);
+			}
+		}
+		return Array.from(groups.entries()).map(([name, items]) => ({ name, items }));
+	});
 
 	function profileEndpoint(profile: db.SavedConnection): string {
 		const driver = profile.config.driver || CONNECTION_DEFAULTS.provider;
@@ -489,118 +504,141 @@
 					</div>
 				</div>
 			{:else}
-				<div class="mt-5 space-y-2">
-					{#each filteredProfiles as profile (profile.id)}
-						{@const environment = connectionEnvironmentOption(profile.config.environment)}
-						{@const connected = isConnected(profile)}
-						<article
-							class="group flex items-center gap-3.5 rounded-xl border bg-[var(--surface-raised)] px-4 py-3 transition-colors hover:border-[var(--input)] hover:bg-[var(--surface-hover)]"
-							ondblclick={() => {
-								if (connectingId === null) void connectProfile(profile);
-							}}
-						>
-							<div class="relative shrink-0">
-								<DatabaseIcon
-									driver={profile.config.driver || CONNECTION_DEFAULTS.provider}
-									framed
-									frameClass="h-10 w-10 rounded-lg"
-									class="h-5 w-5"
-								/>
-								{#if connected}
-									<span
-										class="bg-success ring-background absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2"
-										title="Connected"
-									></span>
-								{/if}
+				<div class="mt-5 space-y-4">
+					{#each groupedProfiles as group (group.name)}
+						<section class="overflow-hidden rounded-xl border bg-[var(--surface-raised)]">
+							<div
+								class="text-muted-foreground flex h-8 items-center justify-between border-b bg-[var(--surface-sunken)] px-3.5 text-[11px] font-semibold"
+							>
+								<span class="flex items-center gap-1.5">
+									<FolderOpen class="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+									<span>{group.name}</span>
+								</span>
+								<span class="font-mono text-[10.5px] tabular-nums">{group.items.length}</span>
 							</div>
 
-							<div class="min-w-0 flex-1">
-								<div class="flex flex-wrap items-center gap-1.5">
-									<h2 class="truncate text-[13.5px] font-semibold tracking-[-0.01em]">
-										{profile.config.name || 'Unnamed profile'}
-									</h2>
-									{#if environment.value !== 'unclassified'}
-										<span
-											class="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] leading-none font-semibold {environment.toneClass}"
-											title={environment.description}
-										>
+							<div class="divide-y">
+								{#each group.items as profile (profile.id)}
+									{@const environment = connectionEnvironmentOption(profile.config.environment)}
+									{@const connected = isConnected(profile)}
+									<article
+										class="group relative flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-hover)]"
+										ondblclick={() => {
+											if (connectingId === null) void connectProfile(profile);
+										}}
+									>
+										{#if connected}
 											<span
-												class="h-1.5 w-1.5 rounded-full {environment.dotClass}"
+												class="bg-primary absolute inset-y-2 left-0 w-[2.5px] rounded-r"
 												aria-hidden="true"
 											></span>
-											{environment.label}
-										</span>
-									{/if}
-									{#if profile.config.sshEnabled}
-										<span
-											class="border-info-border bg-info-soft text-info-foreground inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] leading-none font-semibold"
-											title="SSH tunnel {profile.config.sshHost || ''}:{profile.config.sshPort ||
-												CONNECTION_DEFAULTS.sshPort}"
-										>
-											<Network class="h-2.5 w-2.5" aria-hidden="true" />
-											SSH
-										</span>
-									{/if}
-									{#if profile.config.accessMode === 'read-only'}
-										<span
-											class="text-muted-foreground inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] leading-none font-medium"
-										>
-											<Lock class="h-2.5 w-2.5" aria-hidden="true" />
-											Read only
-										</span>
-									{/if}
-								</div>
-								<p class="text-muted-foreground mt-1 truncate font-mono text-[11.5px]">
-									<span>{providerName(profile)}</span>
-									<span class="mx-1.5 opacity-45">·</span>
-									<span>{profileEndpoint(profile)}</span>
-								</p>
-							</div>
-
-							<div class="flex shrink-0 items-center gap-1.5">
-								<button
-									type="button"
-									class="rt-toolbar-button h-8 w-8 cursor-pointer opacity-70 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-									onclick={() => editProfile(profile)}
-									disabled={connectingId !== null}
-									title="Edit profile"
-									aria-label="Edit {profile.config.name || profile.config.db}"
-								>
-									<Pencil class="h-3.5 w-3.5" aria-hidden="true" />
-								</button>
-								<button
-									type="button"
-									class="h-8 min-w-[88px] cursor-pointer gap-1.5 rounded-md px-3 text-[12px] font-semibold {connectingId ===
-									profile.id
-										? 'border-danger-border bg-danger-soft text-danger-foreground inline-flex items-center justify-center border'
-										: connected
-											? 'rt-toolbar-button border-border inline-flex items-center justify-center'
-											: 'rt-primary-button inline-flex items-center justify-center'}"
-									onclick={() =>
-										connectingId === profile.id
-											? cancelProfileConnection()
-											: connected
-												? goto('/workspace')
-												: connectProfile(profile)}
-									disabled={(connectingId !== null && connectingId !== profile.id) ||
-										cancellingConnection}
-								>
-									{#if connectingId === profile.id}
-										{#if cancellingConnection}
-											<Loader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-											Cancelling
-										{:else}
-											<X class="h-3.5 w-3.5" aria-hidden="true" />
-											Cancel · {connectionElapsedSeconds}s
 										{/if}
-									{:else if connected}
-										Open
-									{:else}
-										Connect
-									{/if}
-								</button>
+
+										<div class="relative shrink-0">
+											<DatabaseIcon
+												driver={profile.config.driver || CONNECTION_DEFAULTS.provider}
+												framed
+												frameClass="h-8 w-8 rounded-lg"
+												class="h-4.5 w-4.5"
+											/>
+											{#if connected}
+												<span
+													class="bg-success ring-background absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full ring-2"
+													title="Connected"
+												></span>
+											{/if}
+										</div>
+
+										<div class="min-w-0 flex-1">
+											<div class="flex items-center gap-1.5">
+												<h2 class="truncate text-[13px] font-semibold tracking-[-0.01em]">
+													{profile.config.name || 'Unnamed profile'}
+												</h2>
+												{#if environment.value !== 'unclassified'}
+													<span
+														class="inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] leading-none font-semibold {environment.toneClass}"
+														title={environment.description}
+													>
+														<span
+															class="h-1.5 w-1.5 rounded-full {environment.dotClass}"
+															aria-hidden="true"
+														></span>
+														{environment.label}
+													</span>
+												{/if}
+												{#if profile.config.sshEnabled}
+													<span
+														class="border-info-border bg-info-soft text-info-foreground inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] leading-none font-semibold"
+														title="SSH tunnel {profile.config.sshHost || ''}:{profile.config
+															.sshPort || CONNECTION_DEFAULTS.sshPort}"
+													>
+														<Network class="h-2.5 w-2.5" aria-hidden="true" />
+														SSH
+													</span>
+												{/if}
+												{#if profile.config.accessMode === 'read-only'}
+													<span
+														class="text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] leading-none font-medium"
+													>
+														<Lock class="h-2.5 w-2.5" aria-hidden="true" />
+														Read only
+													</span>
+												{/if}
+											</div>
+											<p class="text-muted-foreground mt-0.5 truncate font-mono text-[11px]">
+												<span>{providerName(profile)}</span>
+												<span class="mx-1.5 opacity-45">·</span>
+												<span>{profileEndpoint(profile)}</span>
+											</p>
+										</div>
+
+										<div class="flex shrink-0 items-center gap-1.5">
+											<button
+												type="button"
+												class="rt-toolbar-button h-7 w-7 cursor-pointer opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+												onclick={() => editProfile(profile)}
+												disabled={connectingId !== null}
+												title="Edit profile"
+												aria-label="Edit {profile.config.name || profile.config.db}"
+											>
+												<Pencil class="h-3.5 w-3.5" aria-hidden="true" />
+											</button>
+											<button
+												type="button"
+												class="h-7 min-w-[76px] cursor-pointer gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold {connectingId ===
+												profile.id
+													? 'border-danger-border bg-danger-soft text-danger-foreground inline-flex items-center justify-center border'
+													: connected
+														? 'rt-toolbar-button border-border inline-flex items-center justify-center'
+														: 'rt-primary-button inline-flex items-center justify-center'}"
+												onclick={() =>
+													connectingId === profile.id
+														? cancelProfileConnection()
+														: connected
+															? goto('/workspace')
+															: connectProfile(profile)}
+												disabled={(connectingId !== null && connectingId !== profile.id) ||
+													cancellingConnection}
+											>
+												{#if connectingId === profile.id}
+													{#if cancellingConnection}
+														<Loader2 class="h-3 w-3 animate-spin" aria-hidden="true" />
+														Cancelling
+													{:else}
+														<X class="h-3 w-3" aria-hidden="true" />
+														{connectionElapsedSeconds}s
+													{/if}
+												{:else if connected}
+													Open
+												{:else}
+													Connect
+												{/if}
+											</button>
+										</div>
+									</article>
+								{/each}
 							</div>
-						</article>
+						</section>
 					{/each}
 				</div>
 			{/if}
