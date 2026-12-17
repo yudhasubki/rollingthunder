@@ -513,15 +513,23 @@
 		);
 	}
 
-	async function disconnectProfile(profile: db.SavedConnection, event: MouseEvent) {
-		event.stopPropagation();
-		const active = findActiveConnection(profile);
-		if (!active) return;
-		const disconnected = await connectionStore.disconnectConnection(active.id);
+	const editingProfile = $derived(
+		editingId ? (profiles.find((item) => item.id === editingId) ?? null) : null
+	);
+	const activeEditingSession = $derived(
+		editingProfile ? (findActiveConnection(editingProfile) ?? null) : null
+	);
+
+	async function disconnectEditingProfile() {
+		if (!editingProfile || !activeEditingSession) return;
+		const disconnected = await connectionStore.disconnectConnection(activeEditingSession.id);
 		if (disconnected) {
-			tabsStore.closeConnectionTabs(active.id);
+			tabsStore.closeConnectionTabs(activeEditingSession.id);
 			window.dispatchEvent(new CustomEvent('connection-switched'));
-			updateStatus(`Disconnected from ${profile.config.name || profile.config.db}`, 'info');
+			showMessage(
+				`Disconnected from “${editingProfile.config.name || editingProfile.config.db}”.`,
+				'info'
+			);
 		}
 	}
 
@@ -1276,11 +1284,13 @@
 													profile.config.environment
 												)}
 												{@const activeSession = findActiveConnection(profile)}
-												<div
-													class="group relative flex w-full items-center rounded-md border transition-colors {editingId ===
+												<button
+													type="button"
+													class="group relative flex w-full cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-2 text-left transition-colors {editingId ===
 													profile.id
 														? 'text-foreground border-border bg-[var(--surface-raised)]'
 														: 'text-muted-foreground hover:text-foreground border-transparent hover:bg-[var(--surface-hover)]'}"
+													onclick={() => selectProfile(profile)}
 												>
 													{#if editingId === profile.id}
 														<span
@@ -1288,50 +1298,31 @@
 															aria-hidden="true"
 														></span>
 													{/if}
-													<button
-														type="button"
-														class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left"
-														onclick={() => selectProfile(profile)}
-													>
-														<DatabaseIcon
-															driver={profileProvider.id}
-															framed
-															frameClass="h-7 w-7 rounded"
-															class="h-4 w-4"
-														/>
-														<span class="min-w-0 flex-1">
-															<span class="block truncate text-[12px] font-semibold">
-																{profile.config.name || 'Unnamed profile'}
-															</span>
-															<span class="mt-0.5 block truncate font-mono text-[10px]">
-																{profile.config.tags?.[0]
-																	? `${profile.config.tags[0]} · ${profileEndpoint(profile)}`
-																	: profileEndpoint(profile)}
-															</span>
+													<DatabaseIcon
+														driver={profileProvider.id}
+														framed
+														frameClass="h-7 w-7 rounded"
+														class="h-4 w-4"
+													/>
+													<span class="min-w-0 flex-1">
+														<span class="block truncate text-[12px] font-semibold">
+															{profile.config.name || 'Unnamed profile'}
 														</span>
-														<span
-															class="h-2 w-2 shrink-0 rounded-full {profileEnvironment.dotClass}"
-															title={profileEnvironment.label}
-														></span>
-														{#if activeSession}
-															<span
-																class="bg-success h-2 w-2 shrink-0 rounded-full"
-																title="Connected"
-															></span>
-														{/if}
-													</button>
+														<span class="mt-0.5 block truncate font-mono text-[10px]">
+															{profile.config.tags?.[0]
+																? `${profile.config.tags[0]} · ${profileEndpoint(profile)}`
+																: profileEndpoint(profile)}
+														</span>
+													</span>
+													<span
+														class="h-2 w-2 shrink-0 rounded-full {profileEnvironment.dotClass}"
+														title={profileEnvironment.label}
+													></span>
 													{#if activeSession}
-														<button
-															type="button"
-															class="text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground mr-1.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors"
-															onclick={(event) => void disconnectProfile(profile, event)}
-															title="Disconnect {profile.config.name || profile.config.db}"
-															aria-label="Disconnect {profile.config.name || profile.config.db}"
-														>
-															<Unplug class="h-3.5 w-3.5" />
-														</button>
+														<span class="bg-success h-2 w-2 shrink-0 rounded-full" title="Connected"
+														></span>
 													{/if}
-												</div>
+												</button>
 											{/each}
 										</div>
 									</div>
@@ -2382,11 +2373,11 @@
 					</div>
 
 					<footer class="flex h-14 shrink-0 items-center justify-between border-t px-5">
-						<div>
+						<div class="flex items-center gap-2">
 							{#if editingId}
 								<button
 									type="button"
-									class="inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold {deleteConfirm
+									class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold {deleteConfirm
 										? 'bg-danger text-on-solid'
 										: 'text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground'}"
 									onclick={deleteProfile}
@@ -2398,6 +2389,17 @@
 										<Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
 									{/if}
 									{deleteConfirm ? 'Confirm delete' : 'Delete'}
+								</button>
+							{/if}
+							{#if activeEditingSession}
+								<button
+									type="button"
+									class="border-danger-border text-danger-foreground hover:bg-danger-soft inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-[12px] font-semibold transition-colors disabled:opacity-50"
+									onclick={() => void disconnectEditingProfile()}
+									disabled={action !== null}
+								>
+									<Unplug class="h-3.5 w-3.5" aria-hidden="true" />
+									Disconnect
 								</button>
 							{/if}
 						</div>
@@ -2438,7 +2440,7 @@
 										disabled={action !== null}
 									>
 										<Play class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
-										Save & Connect
+										{activeEditingSession ? 'Save & Reconnect' : 'Save & Connect'}
 									</button>
 								{/if}
 							{:else}

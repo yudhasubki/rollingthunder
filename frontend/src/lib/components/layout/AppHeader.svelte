@@ -418,15 +418,17 @@
 										</span>
 										<span class="sr-only">{healthLabel(conn.health?.state)}</span>
 									</button>
-									<button
-										type="button"
-										class="text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground mr-1.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors"
-										onclick={(e) => handleDisconnect(conn.id, e)}
-										title="Disconnect {conn.name || conn.database}"
-										aria-label="Disconnect {conn.name || conn.database}"
-									>
-										<Unplug class="h-3.5 w-3.5" />
-									</button>
+									{#if connectionStore.connections.length > 1}
+										<button
+											type="button"
+											class="text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground mr-1.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+											onclick={(e) => handleDisconnect(conn.id, e)}
+											title="Disconnect {conn.name || conn.database}"
+											aria-label="Disconnect {conn.name || conn.database}"
+										>
+											<Unplug class="h-3.5 w-3.5" />
+										</button>
+									{/if}
 								</div>
 							{/each}
 						</div>
@@ -494,6 +496,23 @@
 								<Settings2 class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
 								<span>Manage connections…</span>
 							</button>
+
+							{#if connectionStore.activeConnection}
+								<div class="bg-border my-1 h-px"></div>
+								<button
+									type="button"
+									class="text-danger-foreground hover:bg-danger-soft flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] font-medium transition-colors"
+									onclick={(e) => {
+										if (connectionStore.activeConnection) {
+											connOpen.set(false);
+											void handleDisconnect(connectionStore.activeConnection.id, e);
+										}
+									}}
+								>
+									<Unplug class="h-3.5 w-3.5 shrink-0" />
+									<span>Disconnect</span>
+								</button>
+							{/if}
 						</div>
 					</div>
 				{/if}
