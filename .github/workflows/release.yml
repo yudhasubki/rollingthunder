@@ -235,7 +235,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Windows binary build failed" }
           Invoke-WebRequest -UseBasicParsing -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "build/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe"
           $productVersion = (Get-Content wails.json -Raw | ConvertFrom-Json).info.productVersion
-          makensis "-DINFO_PRODUCTVERSION=$productVersion" -DARG_WAILS_AMD64_BINARY=../../bin/rollingthunder.exe build/windows/installer/project.nsi
+          makensis "/DINFO_PRODUCTVERSION=$productVersion" "/DARG_WAILS_AMD64_BINARY=..\..\bin\rollingthunder.exe" build/windows/installer/project.nsi
           if ($LASTEXITCODE -ne 0) { throw "NSIS installer build failed" }
 
       - name: Sign and stage installer
