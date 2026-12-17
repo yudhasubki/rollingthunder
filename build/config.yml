@@ -1,0 +1,38 @@
+version: '3'
+
+info:
+  companyName: "Rolling Thunder"
+  productName: "Rolling Thunder"
+  productIdentifier: "com.rollingthunder.studio"
+  description: "Desktop database workspace"
+  copyright: "Copyright © 2026 Yudha Subki"
+  comments: "Rolling Thunder database studio"
+  version: "0.0.1"
+
+dev_mode:
+  root_path: .
+  log_level: warn
+  debounce: 1000
+  ignore:
+    dir:
+      - .git
+      - node_modules
+      - frontend
+      - build/bin
+      - dist
+    file:
+      - .DS_Store
+      - .gitignore
+      - .gitkeep
+      - "*_test.go"
+    watched_extension:
+      - "*.go"
+    git_ignore: true
+  executes:
+    - cmd: sh -c 'mkdir -p build/bin && go build -tags "${EXTRA_TAGS:-gtk3}" -o build/bin/rollingthunder .'
+      type: blocking
+    - cmd: sh -c 'npm --prefix frontend run dev -- --port "${WAILS_VITE_PORT:-9245}" --strictPort'
+      type: background
+    - cmd: ./build/bin/rollingthunder
+      type: primary
+      exit_policy: shutdown
