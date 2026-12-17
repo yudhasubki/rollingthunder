@@ -1372,7 +1372,7 @@
 />
 
 <div
-	class="query-editor-shell relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--background)] p-3"
+	class="query-editor-shell relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-raised)] p-3"
 >
 	<!-- Toolbar -->
 	<div class="query-editor-toolbar mb-2 flex min-h-9 shrink-0 items-center justify-between gap-3">

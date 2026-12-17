@@ -657,15 +657,15 @@
 				<div use:melt={$tabsRoot} class="flex min-h-0 flex-1 flex-col overflow-hidden">
 					{#if tabs.length > 0}
 						<div
-							class="flex h-[42px] shrink-0 items-end justify-between border-b bg-[var(--surface-sunken)] px-2.5"
+							class="flex h-[39px] shrink-0 items-end justify-between bg-[var(--surface-sunken)] pr-2.5 pl-1"
 						>
 							<div
 								bind:this={tabStripElement}
-								class="rt-tab-strip min-w-0 flex-1 overflow-x-auto overflow-y-visible px-2"
+								class="rt-tab-strip min-w-0 flex-1 overflow-x-auto px-3"
 							>
 								<div
 									use:melt={$tabsList}
-									class="inline-flex h-[36px] items-end gap-1 bg-transparent"
+									class="inline-flex h-[33px] items-end gap-0.5 bg-transparent"
 								>
 									{#each tabs as tab (tab.id)}
 										<div use:melt={$tabTrigger(tab.id)} class="rt-doc-tab group">
@@ -703,7 +703,7 @@
 							</div>
 
 							<div
-								class="flex h-8 min-w-[196px] flex-shrink-0 items-center justify-end gap-1.5 border-l pl-2.5"
+								class="flex h-8 min-w-[196px] flex-shrink-0 items-center justify-end gap-1.5 self-center pl-2.5"
 							>
 								{#if activeTab?.kind === 'table' && activeStagedCount > 0}
 									<span

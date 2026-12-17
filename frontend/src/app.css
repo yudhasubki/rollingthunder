@@ -350,17 +350,18 @@ html {
 	display: none;
 }
 
-/* Connected curved desktop document tabs */
+/* Seamless curved desktop document tabs (borderless merge into workspace surface) */
 .rt-doc-tab {
 	position: relative;
 	display: inline-flex;
-	height: 34px;
+	height: 29px;
+	margin-bottom: 4px;
 	max-width: 224px;
 	min-width: 116px;
 	align-items: center;
 	gap: 0.5rem;
 	padding: 0 0.75rem;
-	border-radius: 10px 10px 0 0;
+	border-radius: 7px;
 	font-size: 12px;
 	font-weight: 500;
 	color: var(--muted-foreground);
@@ -379,15 +380,13 @@ html {
 
 .rt-doc-tab[data-state='active'] {
 	z-index: 2;
-	margin-bottom: -1px;
-	height: 35px;
-	padding-bottom: 1px;
+	height: 33px;
+	margin-bottom: 0;
+	padding-bottom: 4px;
+	border-radius: 10px 10px 0 0;
 	color: var(--foreground);
 	font-weight: 600;
 	background: var(--surface-raised);
-	box-shadow:
-		inset 1px 1px 0 var(--border),
-		inset -1px 0 0 var(--border);
 }
 
 .rt-doc-tab[data-state='active']::before,
@@ -402,24 +401,12 @@ html {
 
 .rt-doc-tab[data-state='active']::before {
 	left: -10px;
-	background: radial-gradient(
-		circle at 0 0,
-		transparent 9.5px,
-		var(--border) 9.5px,
-		var(--border) 10.5px,
-		var(--surface-raised) 10.5px
-	);
+	background: radial-gradient(circle at 0 0, transparent 9.5px, var(--surface-raised) 10px);
 }
 
 .rt-doc-tab[data-state='active']::after {
 	right: -10px;
-	background: radial-gradient(
-		circle at 100% 0,
-		transparent 9.5px,
-		var(--border) 9.5px,
-		var(--border) 10.5px,
-		var(--surface-raised) 10.5px
-	);
+	background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--surface-raised) 10px);
 }
 
 /* Smooth segmented mode switcher inside table views */
