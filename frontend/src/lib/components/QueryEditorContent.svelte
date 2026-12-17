@@ -219,7 +219,7 @@
 			theme: editorTheme,
 			minimap: { enabled: false },
 			fontSize: 12,
-			fontFamily: 'JetBrains Mono, monospace',
+			fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', monospace",
 			lineHeight: 20,
 			lineNumbers: 'on',
 			automaticLayout: true,
