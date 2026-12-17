@@ -775,7 +775,7 @@
 						</div>
 						<div class="flex min-h-12 items-center gap-2.5 px-3">
 							<span
-								class="bg-info-soft text-info flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
+								class="bg-info-soft text-info-foreground flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
 							>
 								<Link2 class="h-3.5 w-3.5" />
 							</span>
@@ -807,7 +807,7 @@
 								<div class="flex items-center gap-1.5">
 									{#if focusedColumn}
 										<span
-											class="border-info-border bg-info-soft text-info inline-flex h-6 max-w-64 items-center gap-1 rounded-md border px-2 text-[8px] font-semibold"
+											class="border-info-border bg-info-soft text-info-foreground inline-flex h-6 max-w-64 items-center gap-1 rounded-md border px-2 text-[9px] font-semibold"
 										>
 											<LocateFixed class="h-3 w-3 shrink-0" />
 											<span class="shrink-0">Target</span>

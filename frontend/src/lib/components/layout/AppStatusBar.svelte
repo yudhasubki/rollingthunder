@@ -2,7 +2,8 @@
 	import { getSegments, getLevel, getDatabaseInfo } from '$lib/stores/status.svelte';
 	import { getStagedChanges, hasChanges } from '$lib/stores/staged.svelte';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
-	import { CircleCheck, CircleAlert, CircleX, Database, Info } from 'lucide-svelte';
+	import { connectionStore } from '$lib/stores/connectionStore.svelte';
+	import { CircleCheck, CircleAlert, CircleX, Database, Info, Network } from 'lucide-svelte';
 
 	const segments = $derived(getSegments());
 	const level = $derived(getLevel());
@@ -54,8 +55,18 @@
 
 	<div class="text-muted-foreground flex items-center gap-3">
 		{#if changes}
-			<span class="bg-warning-soft text-warning rounded px-1.5 py-0.5 font-semibold">
+			<span class="bg-warning-soft text-warning-foreground rounded px-1.5 py-0.5 font-semibold">
 				{changeCount} pending changes
+			</span>
+		{/if}
+
+		{#if connectionStore.activeConnection?.sshTunnel}
+			<span
+				class="bg-info-soft text-info-foreground inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold"
+				title="Active database session is routed over an SSH tunnel"
+			>
+				<Network class="h-2.5 w-2.5" aria-hidden="true" />
+				SSH
 			</span>
 		{/if}
 

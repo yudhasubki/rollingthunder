@@ -946,7 +946,7 @@
 			if (queryResultTruncated) {
 				const limit = queryResultLimit || queryResults.length;
 				updateStatus(
-					`Showing the first ${limit.toLocaleString()} rows in ${executionTime}ms — result limit reached`,
+					`Showing the first ${limit.toLocaleString()} rows in ${executionTime}ms (result limit reached)`,
 					'warn'
 				);
 				addConsoleLog(
@@ -1007,7 +1007,7 @@
 			}
 			updateStatus(errorMessage, 'error');
 			addConsoleLog(
-				`✗ ${errorCode}: ${errorMessage}${errorHint ? ` — ${errorHint}` : ''}`,
+				`✗ ${errorCode}: ${errorMessage}${errorHint ? ` (${errorHint})` : ''}`,
 				'error'
 			);
 			addQueryToHistory(query, 'error', undefined, errorMessage, executionTime);
@@ -1477,7 +1477,7 @@
 				Format & lint
 				{#if lintIssues.length}
 					<span
-						class="border-warning-border bg-warning-soft text-warning inline-flex min-w-4 items-center justify-center rounded border px-1 text-[7px] tabular-nums"
+						class="border-warning-border bg-warning-soft text-warning-foreground inline-flex min-w-4 items-center justify-center rounded border px-1 text-[9px] tabular-nums"
 						>{lintIssues.length}</span
 					>
 				{/if}
@@ -1488,8 +1488,8 @@
 				<span
 					class="inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[9px] font-semibold {transactionState ===
 					'failed'
-						? 'border-danger-border bg-danger-soft text-danger'
-						: 'border-warning-border bg-warning-soft text-warning'}"
+						? 'border-danger-border bg-danger-soft text-danger-foreground'
+						: 'border-warning-border bg-warning-soft text-warning-foreground'}"
 					title={`Transaction ${transactionID}`}
 				>
 					{#if transactionState === 'committing' || transactionState === 'rolling_back'}
@@ -1564,7 +1564,7 @@
 
 			{#if isRunning}
 				<button
-					class="border-danger-border bg-danger-soft text-danger hover:bg-danger-soft inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-[10px] font-bold transition-colors disabled:cursor-wait disabled:opacity-60"
+					class="border-danger-border bg-danger-soft text-danger-foreground hover:bg-danger-soft inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-[10px] font-bold transition-colors disabled:cursor-wait disabled:opacity-60"
 					onclick={cancelRunningQuery}
 					disabled={queryCancelling}
 					title="Cancel the running query"
@@ -1595,7 +1595,7 @@
 
 	{#if navigationNotice}
 		<div
-			class="border-warning-border bg-warning-soft text-warning mb-2 flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2"
+			class="border-warning-border bg-warning-soft text-warning-foreground mb-2 flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2"
 			role="status"
 			aria-live="polite"
 		>
@@ -1677,14 +1677,16 @@
 								</div>
 							</div>
 							<button
-								class="hover:bg-danger-soft hover:text-danger invisible shrink-0 rounded p-1 group-hover:visible"
+								type="button"
+								class="hover:bg-danger-soft hover:text-danger-foreground shrink-0 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
 								onclick={(e) => {
 									e.stopPropagation();
 									deleteQueryHistoryItem(item.id);
 								}}
-								title="Delete"
+								title="Delete query history entry"
+								aria-label="Delete query history entry"
 							>
-								<Trash2 class="h-3 w-3" />
+								<Trash2 class="h-3 w-3" aria-hidden="true" />
 							</button>
 						</div>
 					{/each}
@@ -1709,7 +1711,7 @@
 					>
 					{#if queryResultTruncated}
 						<span
-							class="bg-warning-soft text-warning ml-1 rounded px-1.5 py-0.5 text-[9px] font-semibold"
+							class="bg-warning-soft text-warning-foreground ml-1 rounded px-1.5 py-0.5 text-[9px] font-semibold"
 							title={`${APPLICATION.name} caps interactive query results to keep the workspace responsive`}
 						>
 							Limited to {queryResultLimit.toLocaleString()}
@@ -1783,7 +1785,7 @@
 
 		{#if errorMessage}
 			<div
-				class="border-danger-border bg-danger-soft text-danger flex items-start gap-2.5 rounded-lg border p-3"
+				class="border-danger-border bg-danger-soft text-danger-foreground flex items-start gap-2.5 rounded-lg border p-3"
 			>
 				<TriangleAlert class="mt-0.5 h-4 w-4 shrink-0" />
 				<div class="min-w-0">
@@ -1812,7 +1814,7 @@
 			<div class="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
 				{#if queryResultTruncated}
 					<div
-						class="border-warning-border bg-warning-soft text-warning flex shrink-0 items-start gap-2 rounded-lg border px-3 py-2 text-[9px]"
+						class="border-warning-border bg-warning-soft text-warning-foreground flex shrink-0 items-start gap-2 rounded-lg border px-3 py-2 text-[9px]"
 					>
 						<TriangleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
 						<span>
@@ -1888,7 +1890,7 @@
 		>
 			<div class="flex items-start gap-3">
 				<span
-					class="bg-danger-soft text-danger flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+					class="bg-danger-soft text-danger-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
 				>
 					<TriangleAlert class="h-4 w-4" />
 				</span>
@@ -1906,7 +1908,7 @@
 				></pre>
 
 			<div
-				class="border-warning-border bg-warning-soft text-warning mt-3 rounded-lg border px-3 py-2 text-[9px] leading-relaxed"
+				class="border-warning-border bg-warning-soft text-warning-foreground mt-3 rounded-lg border px-3 py-2 text-[9px] leading-relaxed"
 			>
 				{#if transactionID}
 					The statement will run inside the active transaction. You can inspect the result and roll

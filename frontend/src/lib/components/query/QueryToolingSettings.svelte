@@ -151,7 +151,7 @@
 						</div>
 						<span
 							class="{issues.length
-								? 'border-warning-border bg-warning-soft text-warning'
+								? 'border-warning-border bg-warning-soft text-warning-foreground'
 								: 'bg-muted text-muted-foreground'} shrink-0 rounded border border-transparent px-1.5 py-0.5 text-[7px] font-semibold tabular-nums"
 						>
 							{issues.length ? `${issues.length} active` : 'No issues'}

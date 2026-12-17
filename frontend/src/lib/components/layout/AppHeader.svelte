@@ -17,9 +17,11 @@
 		ArchiveRestore,
 		AlertTriangle,
 		Lock,
+		Network,
 		Unlock,
 		X
 	} from 'lucide-svelte';
+	import { focusTrap } from '$lib/actions/focusTrap';
 	import { createDropdownMenu, melt } from '@melt-ui/svelte';
 	import { onMount } from 'svelte';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
@@ -269,7 +271,13 @@
 >
 	<div class="flex min-w-0 items-center">
 		<div class="flex shrink-0 items-center gap-2.5 pr-3">
-			<img src="/logo.png" alt="" class="rt-brand-logo h-8 w-8 rounded-[9px]" />
+			<img
+				src="/logo.png"
+				alt=""
+				width="32"
+				height="32"
+				class="rt-brand-logo h-8 w-8 rounded-[9px]"
+			/>
 			<span class="hidden leading-none sm:block">
 				<span class="block text-[13px] font-bold tracking-[-0.02em]">{APPLICATION.name}</span>
 				<span
@@ -309,14 +317,23 @@
 										connectionStore.activeConnection.database}
 								</span>
 								<span
-									class="shrink-0 rounded border px-1 py-0.5 text-[6px] font-bold tracking-wide uppercase {activeEnvironment.toneClass}"
+									class="shrink-0 rounded border px-1 py-0.5 text-[9px] font-semibold {activeEnvironment.toneClass}"
 									title={activeEnvironment.description}
 								>
 									{activeEnvironment.label}
 								</span>
+								{#if connectionStore.activeConnection.sshTunnel}
+									<span
+										class="border-info-border bg-info-soft text-info-foreground inline-flex shrink-0 items-center gap-0.5 rounded border px-1 py-0.5 text-[9px] font-semibold"
+										title="Connected through an SSH tunnel"
+									>
+										<Network class="h-2.5 w-2.5" aria-hidden="true" />
+										SSH
+									</span>
+								{/if}
 								{#if connectionStore.activeConnection.readOnly}
 									<span
-										class="text-muted-foreground flex shrink-0 items-center gap-0.5 rounded border px-1 py-0.5 text-[6px] font-bold tracking-wide uppercase"
+										class="text-muted-foreground flex shrink-0 items-center gap-0.5 rounded border px-1 py-0.5 text-[9px] font-semibold"
 										title={connectionStore.activeConnection.writeUnlocked
 											? 'Writes temporarily unlocked'
 											: 'Database writes are blocked'}
@@ -363,7 +380,7 @@
 								<p class="text-muted-foreground mt-0.5 text-[9px]">Switch active workspace</p>
 							</div>
 							<span
-								class="bg-muted text-muted-foreground rounded-full px-2 py-1 text-[9px] font-semibold"
+								class="bg-muted text-muted-foreground rounded-md px-2 py-1 text-[10px] font-semibold"
 							>
 								{connectionStore.connections.length} open
 							</span>
@@ -394,9 +411,18 @@
 											></span>
 										</span>
 										<span class="min-w-0 flex-1">
-											<span class="block truncate text-[11px] font-bold"
-												>{conn.name || conn.database}</span
-											>
+											<span class="flex items-center gap-1.5">
+												<span class="truncate text-[11px] font-bold"
+													>{conn.name || conn.database}</span
+												>
+												{#if conn.sshTunnel}
+													<span
+														class="border-info-border bg-info-soft text-info-foreground inline-flex shrink-0 items-center gap-0.5 rounded border px-1 py-0.5 text-[9px] font-semibold"
+													>
+														SSH
+													</span>
+												{/if}
+											</span>
 											<span class="text-muted-foreground mt-0.5 block truncate text-[9px]"
 												>{providerOption(conn.driver).name} · {connectionEndpoint(conn)}</span
 											>
@@ -649,6 +675,11 @@
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="write-guard-title"
+			tabindex="-1"
+			use:focusTrap={{ active: writeGuardOpen }}
+			onkeydown={(event) => {
+				if (event.key === 'Escape' && !writeGuardBusy) writeGuardOpen = false;
+			}}
 		>
 			<div class="flex items-start gap-3 border-b p-4">
 				<span

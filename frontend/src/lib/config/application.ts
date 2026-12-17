@@ -248,21 +248,21 @@ export const CONNECTION_ENVIRONMENTS: ReadonlyArray<{
 		value: 'development',
 		label: 'Development',
 		description: 'Safe for iterative development work.',
-		toneClass: 'border-info-border bg-info-soft text-info',
+		toneClass: 'border-info-border bg-info-soft text-info-foreground',
 		dotClass: 'bg-info'
 	},
 	{
 		value: 'staging',
 		label: 'Staging',
 		description: 'Production-like data or workflows.',
-		toneClass: 'border-warning-border bg-warning-soft text-warning',
+		toneClass: 'border-warning-border bg-warning-soft text-warning-foreground',
 		dotClass: 'bg-warning'
 	},
 	{
 		value: 'production',
 		label: 'Production',
 		description: 'Changes can affect live systems.',
-		toneClass: 'border-danger-border bg-danger-soft text-danger',
+		toneClass: 'border-danger-border bg-danger-soft text-danger-foreground',
 		dotClass: 'bg-danger'
 	}
 ];

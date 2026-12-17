@@ -34,6 +34,7 @@ test('blocking application dialogs use the shared focus trap', async () => {
 		'src/lib/components/query/QueryToolingSettings.svelte',
 		'src/lib/components/query/QueryVariablesDialog.svelte',
 		'src/lib/components/query/SavedQueriesDrawer.svelte',
+		'src/lib/components/layout/AppHeader.svelte',
 		'src/routes/workspace/+page.svelte'
 	];
 

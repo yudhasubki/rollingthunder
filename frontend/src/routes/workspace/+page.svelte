@@ -663,7 +663,7 @@
 							>
 								{#if activeTab?.kind === 'table' && activeStagedCount > 0}
 									<span
-										class="bg-warning-soft text-warning mr-1 inline-flex h-6 items-center rounded-md px-2 text-[8px] font-semibold"
+										class="bg-warning-soft text-warning-foreground mr-1 inline-flex h-6 items-center rounded-md px-2 text-[9px] font-semibold"
 										title={`${activeStagedChanges?.data.added.length ?? 0} inserts · ${activeStagedChanges?.data.updated.length ?? 0} updates · ${activeStagedChanges?.data.deleted.length ?? 0} deletes`}
 									>
 										{activeStagedCount} pending
@@ -933,7 +933,7 @@
 		>
 			<header class="flex shrink-0 items-start gap-3 border-b p-4">
 				<span
-					class="bg-warning-soft text-warning flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+					class="bg-warning-soft text-warning-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
 				>
 					<ShieldCheck class="h-4 w-4" />
 				</span>
@@ -966,7 +966,9 @@
 
 			<div class="grid shrink-0 grid-cols-3 divide-x border-b bg-[var(--surface-sunken)]">
 				<div class="flex h-14 items-center gap-2.5 px-4">
-					<span class="bg-info-soft text-info flex h-7 w-7 items-center justify-center rounded-md">
+					<span
+						class="bg-info-soft text-info-foreground flex h-7 w-7 items-center justify-center rounded-md"
+					>
 						<Plus class="h-3.5 w-3.5" />
 					</span>
 					<div>
@@ -978,7 +980,7 @@
 				</div>
 				<div class="flex h-14 items-center gap-2.5 px-4">
 					<span
-						class="bg-warning-soft text-warning flex h-7 w-7 items-center justify-center rounded-md"
+						class="bg-warning-soft text-warning-foreground flex h-7 w-7 items-center justify-center rounded-md"
 					>
 						<Pencil class="h-3.5 w-3.5" />
 					</span>
@@ -991,7 +993,7 @@
 				</div>
 				<div class="flex h-14 items-center gap-2.5 px-4">
 					<span
-						class="bg-danger-soft text-danger flex h-7 w-7 items-center justify-center rounded-md"
+						class="bg-danger-soft text-danger-foreground flex h-7 w-7 items-center justify-center rounded-md"
 					>
 						<Trash2 class="h-3.5 w-3.5" />
 					</span>
@@ -1013,7 +1015,7 @@
 				{:else}
 					{#if reviewError}
 						<div
-							class="border-danger-border bg-danger-soft text-danger mb-3 flex items-start gap-2.5 rounded-lg border p-3"
+							class="border-danger-border bg-danger-soft text-danger-foreground mb-3 flex items-start gap-2.5 rounded-lg border p-3"
 						>
 							<TriangleAlert class="mt-0.5 h-4 w-4 shrink-0" />
 							<div class="min-w-0">
@@ -1185,7 +1187,7 @@
 		>
 			<div class="flex items-start gap-3">
 				<span
-					class="bg-warning-soft text-warning flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+					class="bg-warning-soft text-warning-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
 				>
 					<TriangleAlert class="h-4 w-4" />
 				</span>

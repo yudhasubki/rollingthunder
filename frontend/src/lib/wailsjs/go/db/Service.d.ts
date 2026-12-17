@@ -46,6 +46,10 @@ export function ChooseRestoreFile(arg1:string):Promise<response.BaseResponse_rol
 
 export function ChooseSQLiteDatabaseFile(arg1:boolean):Promise<response.BaseResponse_string_>;
 
+export function ChooseSSHKnownHostsFile():Promise<response.BaseResponse_string_>;
+
+export function ChooseSSHPrivateKeyFile():Promise<response.BaseResponse_string_>;
+
 export function ClearConnectionOracleWalletPassword(arg1:string):Promise<response.BaseResponse_bool_>;
 
 export function ClearConnectionPassword(arg1:string):Promise<response.BaseResponse_bool_>;
@@ -135,6 +139,8 @@ export function ImportData(arg1:database.ImportRequest):Promise<response.BaseRes
 export function InsertRow(arg1:string,arg2:database.Table,arg3:Record<string, any>):Promise<response.BaseResponse_bool_>;
 
 export function InspectImportFile(arg1:database.ImportPreviewRequest):Promise<response.BaseResponse_rollingthunder_pkg_database_ImportPreview_>;
+
+export function ListSSHConfigHosts():Promise<response.BaseResponse___rollingthunder_pkg_database_SSHConfigHost_>;
 
 export function OpenSQLFile():Promise<response.BaseResponse_rollingthunder_internal_db_SQLWorkspaceFile_>;
 

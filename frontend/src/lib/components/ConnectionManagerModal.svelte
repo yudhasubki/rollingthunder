@@ -6,14 +6,18 @@
 		ChooseOracleTNSFile,
 		ChooseOracleWalletDirectory,
 		ChooseSQLiteDatabaseFile,
+		ChooseSSHKnownHostsFile,
+		ChooseSSHPrivateKeyFile,
 		ClearConnectionOracleWalletPassword,
 		ClearConnectionPassword,
 		ClearConnectionSSHCredentials,
 		DeleteConnection,
 		GetSavedConnections,
+		ListSSHConfigHosts,
 		SaveConnection,
 		UpdateConnection
 	} from '$lib/wailsjs/go/db/Service';
+	import { hasBackendMethod } from '$lib/wails/backendCompatibility';
 	import {
 		CONNECTION_TIMEOUT_SECONDS,
 		cancelConnectionAttempt,
@@ -131,6 +135,8 @@
 	let hasStoredSSHKeyPassphrase = $state(false);
 	let showSSHSecret = $state(false);
 	let clearSSHCredentialsConfirm = $state(false);
+	let sshConfigHosts = $state<database.SSHConfigHost[]>([]);
+	let selectedSSHConfigAlias = $state('');
 	let oracleConnectionMode = $state<OracleConnectionMode>(CONNECTION_DEFAULTS.oracleConnectionMode);
 	let oracleTnsConfigPath = $state('');
 	let oracleTnsAlias = $state('');
@@ -246,6 +252,15 @@
 	const oracleTnsAliasOptions = $derived(
 		oracleTnsAliases.map((alias) => ({ value: alias, label: alias }))
 	);
+	const sshConfigHostOptions = $derived(
+		sshConfigHosts.map((entry) => {
+			const target = `${entry.user ? `${entry.user}@` : ''}${entry.hostName || entry.alias}:${entry.port || CONNECTION_DEFAULTS.sshPort}`;
+			return {
+				value: entry.alias,
+				label: `${entry.alias} (${target})`
+			};
+		})
+	);
 	const endpoint = $derived.by(() => {
 		if (provider === 'sqlite') return databaseName || 'Choose a local database file';
 		if (oracleUsesTNS) {
@@ -261,6 +276,7 @@
 		if (open && !loadedForOpen) {
 			loadedForOpen = true;
 			void loadProfiles(initialProfileId, startNew);
+			void loadSSHConfigHosts();
 		} else if (!open) {
 			loadedForOpen = false;
 			deleteConfirm = false;
@@ -364,6 +380,7 @@
 		hasStoredSSHKeyPassphrase = Boolean(profile.hasSshKeyPassphrase);
 		showSSHSecret = false;
 		clearSSHCredentialsConfirm = false;
+		selectedSSHConfigAlias = '';
 		oracleConnectionMode =
 			config.oracleConnectionMode === 'tns' ? 'tns' : CONNECTION_DEFAULTS.oracleConnectionMode;
 		oracleTnsConfigPath = config.oracleTnsConfigPath || '';
@@ -419,6 +436,7 @@
 		sshUser = '';
 		sshAuthMode = 'agent';
 		sshPrivateKeyPath = '';
+		selectedSSHConfigAlias = '';
 		sshKnownHostsPath = '';
 		sshHostKeyFingerprint = '';
 		sshPassword = '';
@@ -704,6 +722,78 @@
 			return `${config.oracleTnsAlias || config.db} · ${file}`;
 		}
 		return `${config.host}:${config.port}/${config.db}`;
+	}
+
+	async function loadSSHConfigHosts() {
+		if (!hasBackendMethod('ListSSHConfigHosts')) return;
+		try {
+			const response = await ListSSHConfigHosts();
+			if (!response.errors?.length && Array.isArray(response.data)) {
+				sshConfigHosts = response.data;
+			}
+		} catch {
+			sshConfigHosts = [];
+		}
+	}
+
+	function applySSHConfigHost(alias: string) {
+		const entry = sshConfigHosts.find((item) => item.alias === alias);
+		if (!entry) return;
+		selectedSSHConfigAlias = alias;
+		sshEnabled = true;
+		sshExpanded = true;
+		sshHost = entry.hostName || entry.alias;
+		sshPort = entry.port || CONNECTION_DEFAULTS.sshPort;
+		if (entry.user) sshUser = entry.user;
+		if (entry.identityFile) {
+			sshAuthMode = 'private-key';
+			sshPrivateKeyPath = entry.identityFile;
+		}
+		if (entry.knownHostsFile) {
+			sshKnownHostsPath = entry.knownHostsFile;
+		}
+		clearSSHCredentialsConfirm = false;
+		showMessage(`Loaded SSH host "${entry.alias}" from ~/.ssh/config.`, 'info');
+	}
+
+	async function chooseSSHPrivateKeyFile() {
+		if (action !== null || !sshEnabled) return;
+		if (!hasBackendMethod('ChooseSSHPrivateKeyFile')) {
+			showMessage('Restart the desktop app to use the SSH key file picker.', 'error');
+			return;
+		}
+		try {
+			const response = await ChooseSSHPrivateKeyFile();
+			if (response.errors?.length) {
+				throw createServiceError(response.errors[0], 'Could not choose SSH private key');
+			}
+			if (response.data) {
+				sshPrivateKeyPath = response.data;
+				showMessage('SSH private key selected.', 'info');
+			}
+		} catch (error: any) {
+			showMessage(error?.message || 'Could not choose SSH private key', 'error');
+		}
+	}
+
+	async function chooseSSHKnownHostsFile() {
+		if (action !== null || !sshEnabled) return;
+		if (!hasBackendMethod('ChooseSSHKnownHostsFile')) {
+			showMessage('Restart the desktop app to use the known_hosts file picker.', 'error');
+			return;
+		}
+		try {
+			const response = await ChooseSSHKnownHostsFile();
+			if (response.errors?.length) {
+				throw createServiceError(response.errors[0], 'Could not choose SSH known_hosts file');
+			}
+			if (response.data) {
+				sshKnownHostsPath = response.data;
+				showMessage('SSH known_hosts file selected.', 'info');
+			}
+		} catch (error: any) {
+			showMessage(error?.message || 'Could not choose SSH known_hosts file', 'error');
+		}
 	}
 
 	async function chooseSQLiteFile(create: boolean) {
@@ -1219,11 +1309,13 @@
 					<div class="min-h-0 flex-1 overflow-auto p-5">
 						{#if message}
 							<div
-								class="mb-4 flex items-center gap-2 rounded-md border px-3 py-2 text-[9px] font-semibold {messageLevel ===
+								role="status"
+								aria-live="polite"
+								class="mb-4 flex items-center gap-2 rounded-md border px-3 py-2 text-[10px] font-semibold {messageLevel ===
 								'error'
-									? 'border-danger-border bg-danger-soft text-danger'
+									? 'border-danger-border bg-danger-soft text-danger-foreground'
 									: messageLevel === 'success'
-										? 'border-success-border bg-success-soft text-success'
+										? 'border-success-border bg-success-soft text-success-foreground'
 										: 'text-muted-foreground bg-[var(--surface-sunken)]'}"
 							>
 								{#if action}
@@ -1858,8 +1950,8 @@
 												</button>
 												<button
 													type="button"
-													class="mr-3 inline-flex h-7 min-w-12 items-center justify-center rounded-full border px-2.5 text-[8px] font-bold transition-colors {sshEnabled
-														? 'border-success-border bg-success-soft text-success'
+													class="mr-3 inline-flex h-7 min-w-12 items-center justify-center rounded-md border px-2.5 text-[10px] font-bold transition-colors {sshEnabled
+														? 'border-success-border bg-success-soft text-success-foreground'
 														: 'text-muted-foreground bg-[var(--surface-raised)]'}"
 													onclick={() => {
 														sshEnabled = !sshEnabled;
@@ -1876,6 +1968,20 @@
 												<div
 													class="grid grid-cols-2 gap-3 border-t bg-[var(--surface-raised)] p-3.5"
 												>
+													{#if sshConfigHostOptions.length > 0}
+														<div class="col-span-2">
+															<label for="modal-ssh-config-host">Import from ~/.ssh/config</label>
+															<FilterCombobox
+																id="modal-ssh-config-host"
+																options={sshConfigHostOptions}
+																value={selectedSSHConfigAlias}
+																onChange={applySSHConfigHost}
+																disabled={action !== null}
+																triggerClass="h-9 px-3 text-xs"
+																placeholder="Select an SSH alias to fill host, user, and key"
+															/>
+														</div>
+													{/if}
 													<div>
 														<label for="modal-ssh-host">SSH host</label>
 														<input
@@ -1926,12 +2032,24 @@
 													{#if sshAuthMode === 'private-key'}
 														<div class="col-span-2">
 															<label for="modal-ssh-key">Private key path</label>
-															<input
-																id="modal-ssh-key"
-																bind:value={sshPrivateKeyPath}
-																placeholder="~/.ssh/id_ed25519"
-																disabled={action !== null || !sshEnabled}
-															/>
+															<div class="flex items-center gap-2">
+																<input
+																	id="modal-ssh-key"
+																	bind:value={sshPrivateKeyPath}
+																	placeholder="~/.ssh/id_ed25519"
+																	disabled={action !== null || !sshEnabled}
+																/>
+																<button
+																	type="button"
+																	class="rt-toolbar-button border-border h-9 shrink-0 gap-1.5 px-3 text-[11px] font-semibold"
+																	onclick={chooseSSHPrivateKeyFile}
+																	disabled={action !== null || !sshEnabled}
+																	aria-label="Browse for SSH private key"
+																>
+																	<FolderOpen class="h-3.5 w-3.5" aria-hidden="true" />
+																	Browse
+																</button>
+															</div>
 														</div>
 														<div class="col-span-2">
 															<div class="mb-1.5 flex items-center justify-between gap-2">
@@ -1939,7 +2057,7 @@
 																	Key passphrase
 																</label>
 																{#if hasStoredSSHKeyPassphrase}
-																	<span class="text-muted-foreground text-[8px] font-semibold">
+																	<span class="text-muted-foreground text-[10px] font-semibold">
 																		Stored securely
 																	</span>
 																{/if}
@@ -1964,9 +2082,9 @@
 																		: 'Show SSH key passphrase'}
 																>
 																	{#if showSSHSecret}
-																		<EyeOff class="h-3.5 w-3.5" />
+																		<EyeOff class="h-3.5 w-3.5" aria-hidden="true" />
 																	{:else}
-																		<Eye class="h-3.5 w-3.5" />
+																		<Eye class="h-3.5 w-3.5" aria-hidden="true" />
 																	{/if}
 																</button>
 															</div>
@@ -1976,7 +2094,7 @@
 															<div class="mb-1.5 flex items-center justify-between gap-2">
 																<label for="modal-ssh-password" class="!mb-0">SSH password</label>
 																{#if hasStoredSSHPassword}
-																	<span class="text-muted-foreground text-[8px] font-semibold">
+																	<span class="text-muted-foreground text-[10px] font-semibold">
 																		Stored securely
 																	</span>
 																{/if}
@@ -2001,16 +2119,16 @@
 																		: 'Show SSH password'}
 																>
 																	{#if showSSHSecret}
-																		<EyeOff class="h-3.5 w-3.5" />
+																		<EyeOff class="h-3.5 w-3.5" aria-hidden="true" />
 																	{:else}
-																		<Eye class="h-3.5 w-3.5" />
+																		<Eye class="h-3.5 w-3.5" aria-hidden="true" />
 																	{/if}
 																</button>
 															</div>
 														</div>
 													{:else}
 														<div
-															class="border-success-border bg-success-soft text-success col-span-2 rounded-md border px-3 py-2 text-[8px] leading-relaxed"
+															class="border-success-border bg-success-soft text-success-foreground col-span-2 rounded-md border px-3 py-2 text-[10px] leading-relaxed"
 														>
 															{APPLICATION.name} uses the agent exposed by
 															<code>SSH_AUTH_SOCK</code>. No private key or SSH password is copied
@@ -2020,12 +2138,24 @@
 
 													<div>
 														<label for="modal-known-hosts">Known hosts file</label>
-														<input
-															id="modal-known-hosts"
-															bind:value={sshKnownHostsPath}
-															placeholder="~/.ssh/known_hosts (default)"
-															disabled={action !== null || !sshEnabled}
-														/>
+														<div class="flex items-center gap-1.5">
+															<input
+																id="modal-known-hosts"
+																bind:value={sshKnownHostsPath}
+																placeholder="~/.ssh/known_hosts (default)"
+																disabled={action !== null || !sshEnabled}
+															/>
+															<button
+																type="button"
+																class="rt-toolbar-button border-border h-9 shrink-0 px-2.5"
+																onclick={chooseSSHKnownHostsFile}
+																disabled={action !== null || !sshEnabled}
+																title="Browse for known_hosts file"
+																aria-label="Browse for SSH known_hosts file"
+															>
+																<FolderOpen class="h-3.5 w-3.5" aria-hidden="true" />
+															</button>
+														</div>
 													</div>
 													<div>
 														<label for="modal-host-fingerprint">Pinned host fingerprint</label>
@@ -2040,10 +2170,13 @@
 													<div
 														class="col-span-2 flex items-start gap-2 rounded-md border px-3 py-2.5"
 													>
-														<ShieldCheck class="text-success mt-0.5 h-3.5 w-3.5 shrink-0" />
+														<ShieldCheck
+															class="text-success-foreground mt-0.5 h-3.5 w-3.5 shrink-0"
+															aria-hidden="true"
+														/>
 														<div class="min-w-0 flex-1">
-															<p class="text-[8px] font-bold">Strict host verification</p>
-															<p class="text-muted-foreground mt-1 text-[8px] leading-relaxed">
+															<p class="text-[10px] font-bold">Strict host verification</p>
+															<p class="text-muted-foreground mt-1 text-[10px] leading-relaxed">
 																The pinned SHA256 fingerprint takes priority. Otherwise the selected
 																or default known_hosts file must already trust this server.
 															</p>
@@ -2051,7 +2184,7 @@
 														{#if editingId && (hasStoredSSHPassword || hasStoredSSHKeyPassphrase)}
 															<button
 																type="button"
-																class="text-muted-foreground hover:text-destructive shrink-0 text-[8px] font-semibold"
+																class="text-muted-foreground hover:text-destructive shrink-0 text-[10px] font-semibold"
 																onclick={clearStoredSSHCredentials}
 																disabled={action !== null}
 															>
@@ -2061,7 +2194,7 @@
 															</button>
 														{/if}
 													</div>
-													<p class="text-muted-foreground col-span-2 text-[8px] leading-relaxed">
+													<p class="text-muted-foreground col-span-2 text-[10px] leading-relaxed">
 														The database host above is resolved from the SSH server. Use
 														<code>{CONNECTION_DEFAULTS.host}</code> when the database only listens on
 														that server.
@@ -2113,7 +2246,7 @@
 								{#if action === 'connect'}
 									<button
 										type="button"
-										class="border-danger-border bg-danger-soft text-danger hover:bg-danger-soft inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[10px] font-bold transition-colors disabled:opacity-50"
+										class="border-danger-border bg-danger-soft text-danger-foreground hover:bg-danger-soft inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[10px] font-bold transition-colors disabled:opacity-50"
 										onclick={cancelConnection}
 										disabled={cancellingConnection}
 									>

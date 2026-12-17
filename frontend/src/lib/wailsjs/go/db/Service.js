@@ -82,6 +82,14 @@ export function ChooseSQLiteDatabaseFile(arg1) {
   return window['go']['db']['Service']['ChooseSQLiteDatabaseFile'](arg1);
 }
 
+export function ChooseSSHKnownHostsFile() {
+  return window['go']['db']['Service']['ChooseSSHKnownHostsFile']();
+}
+
+export function ChooseSSHPrivateKeyFile() {
+  return window['go']['db']['Service']['ChooseSSHPrivateKeyFile']();
+}
+
 export function ClearConnectionOracleWalletPassword(arg1) {
   return window['go']['db']['Service']['ClearConnectionOracleWalletPassword'](arg1);
 }
@@ -260,6 +268,10 @@ export function InsertRow(arg1, arg2, arg3) {
 
 export function InspectImportFile(arg1) {
   return window['go']['db']['Service']['InspectImportFile'](arg1);
+}
+
+export function ListSSHConfigHosts() {
+  return window['go']['db']['Service']['ListSSHConfigHosts']();
 }
 
 export function OpenSQLFile() {

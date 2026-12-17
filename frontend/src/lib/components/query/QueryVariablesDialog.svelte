@@ -174,7 +174,7 @@
 				{/each}
 				{#if error}
 					<div
-						class="border-danger-border bg-danger-soft text-danger rounded-lg border px-3 py-2 text-[9px]"
+						class="border-danger-border bg-danger-soft text-danger-foreground rounded-lg border px-3 py-2 text-[10px]"
 					>
 						{error}
 					</div>

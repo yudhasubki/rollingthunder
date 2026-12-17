@@ -291,16 +291,16 @@
 
 					{#if message}
 						<div
-							class="border-success-border bg-success-soft text-success flex items-center gap-2 rounded-lg border px-3 py-2 text-[8px]"
+							class="border-success-border bg-success-soft text-success-foreground flex items-center gap-2 rounded-lg border px-3 py-2 text-[10px]"
 							role="status"
 						>
-							<Check class="h-3.5 w-3.5" />
+							<Check class="h-3.5 w-3.5" aria-hidden="true" />
 							{message}
 						</div>
 					{/if}
 					{#if error}
 						<div
-							class="border-danger-border bg-danger-soft text-danger rounded-lg border px-3 py-2 text-[8px]"
+							class="border-danger-border bg-danger-soft text-danger-foreground flex items-center gap-2 rounded-lg border px-3 py-2 text-[10px]"
 							role="alert"
 						>
 							{error}

@@ -2124,6 +2124,28 @@ export namespace database {
 	        this.passwordRequired = source["passwordRequired"];
 	    }
 	}
+	export class SSHConfigHost {
+	    alias: string;
+	    hostName: string;
+	    port: string;
+	    user: string;
+	    identityFile: string;
+	    knownHostsFile: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SSHConfigHost(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.alias = source["alias"];
+	        this.hostName = source["hostName"];
+	        this.port = source["port"];
+	        this.user = source["user"];
+	        this.identityFile = source["identityFile"];
+	        this.knownHostsFile = source["knownHostsFile"];
+	    }
+	}
 	
 	export class QueryVariable {
 	    name: string;
@@ -4199,6 +4221,38 @@ export namespace response {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.errors = this.convertValues(source["errors"], BaseErrorResponse);
 	        this.data = this.convertValues(source["data"], database.OracleTNSSelection);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class BaseResponse___rollingthunder_pkg_database_SSHConfigHost_ {
+	    errors?: BaseErrorResponse[];
+	    data?: database.SSHConfigHost[];
+	
+	    static createFrom(source: any = {}) {
+	        return new BaseResponse___rollingthunder_pkg_database_SSHConfigHost_(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.errors = this.convertValues(source["errors"], BaseErrorResponse);
+	        this.data = this.convertValues(source["data"], database.SSHConfigHost);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

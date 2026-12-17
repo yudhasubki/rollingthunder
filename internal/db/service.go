@@ -82,6 +82,8 @@ type Service struct {
 	importOpenDialog    openFileDialogFunc
 	restoreOpenDialog   openFileDialogFunc
 	sqlOpenDialog       openFileDialogFunc
+	sshOpenDialog       openFileDialogFunc
+	loadSSHConfigHosts  func() ([]database.SSHConfigHost, error)
 	importFiles         map[string]importFileGrant
 	importFileMu        sync.RWMutex
 	restoreFiles        map[string]restoreFileGrant
@@ -143,6 +145,10 @@ func NewServiceWithDiagnosticsAndVersion(
 		importOpenDialog:    defaultOpenFileDialog,
 		restoreOpenDialog:   defaultOpenFileDialog,
 		sqlOpenDialog:       defaultOpenFileDialog,
+		sshOpenDialog:       defaultOpenFileDialog,
+		loadSSHConfigHosts: func() ([]database.SSHConfigHost, error) {
+			return database.LoadSSHConfigHosts("")
+		},
 		importFiles:         make(map[string]importFileGrant),
 		restoreFiles:        make(map[string]restoreFileGrant),
 		sqlFiles:            make(map[string]sqlFileGrant),

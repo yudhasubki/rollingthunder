@@ -7,6 +7,7 @@ import "time"
 const (
 	defaultServiceVersion        = "0.0.1"
 	defaultConnectionTimeout     = 15 * time.Second
+	defaultSSHKeepaliveInterval  = 30 * time.Second
 	defaultHealthMonitorInterval = 20 * time.Second
 	defaultHealthCheckTimeout    = 5 * time.Second
 	healthMonitorShutdownTimeout = 2 * time.Second

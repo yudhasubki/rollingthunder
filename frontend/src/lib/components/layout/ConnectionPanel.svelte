@@ -60,7 +60,7 @@
 
 	function connectionEndpoint(connection: (typeof connectionState.connections)[number]): string {
 		if (connection.driver === 'sqlite') return connection.database;
-		return `${connection.database} · ${connection.host}`;
+		return `${connection.database} · ${connection.host}${connection.sshTunnel ? ' · SSH' : ''}`;
 	}
 </script>
 

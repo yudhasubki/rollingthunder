@@ -34,15 +34,16 @@ type tunnelConnection struct {
 }
 
 type sshDatabaseTunnel struct {
-	client     *ssh.Client
-	listener   net.Listener
-	target     string
-	done       chan struct{}
-	closeOnce  sync.Once
-	closeError error
-	mu         sync.Mutex
-	active     map[*tunnelConnection]struct{}
-	wg         sync.WaitGroup
+	client            *ssh.Client
+	listener          net.Listener
+	target            string
+	keepaliveInterval time.Duration
+	done              chan struct{}
+	closeOnce         sync.Once
+	closeError        error
+	mu                sync.Mutex
+	active            map[*tunnelConnection]struct{}
+	wg                sync.WaitGroup
 }
 
 func (tunnel *sshDatabaseTunnel) LocalHost() string {
@@ -87,6 +88,26 @@ func (tunnel *sshDatabaseTunnel) Close() error {
 		tunnel.wg.Wait()
 	})
 	return tunnel.closeError
+}
+
+func (tunnel *sshDatabaseTunnel) keepalive() {
+	defer tunnel.wg.Done()
+	if tunnel.keepaliveInterval <= 0 {
+		return
+	}
+	ticker := time.NewTicker(tunnel.keepaliveInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-tunnel.done:
+			return
+		case <-ticker.C:
+			_, _, err := tunnel.client.SendRequest("keepalive@openssh.com", true, nil)
+			if err != nil {
+				return
+			}
+		}
+	}
 }
 
 func (tunnel *sshDatabaseTunnel) serve() {
@@ -397,12 +418,15 @@ func newSSHTunnel(
 		return nil, fmt.Errorf("open local SSH forwarding socket: %w", err)
 	}
 	tunnel := &sshDatabaseTunnel{
-		client:   client,
-		listener: listener,
-		target:   target,
-		done:     make(chan struct{}),
-		active:   make(map[*tunnelConnection]struct{}),
+		client:            client,
+		listener:          listener,
+		target:            target,
+		keepaliveInterval: defaultSSHKeepaliveInterval,
+		done:              make(chan struct{}),
+		active:            make(map[*tunnelConnection]struct{}),
 	}
+	tunnel.wg.Add(1)
+	go tunnel.keepalive()
 	go tunnel.serve()
 	return tunnel, nil
 }
