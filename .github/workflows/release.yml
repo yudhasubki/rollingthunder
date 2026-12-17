@@ -330,6 +330,9 @@ jobs:
           mkdir -p dist/package
           install -m 0755 build/bin/rollingthunder dist/package/rollingthunder
           install -m 0644 README.md LICENSE dist/package/
+          if [ -f build/appicon.png ]; then
+            install -m 0644 build/appicon.png dist/package/rollingthunder.png
+          fi
           tar -C dist/package -czf "dist/rollingthunder_${VERSION}_linux_amd64.tar.gz" .
           rm -rf dist/package
 

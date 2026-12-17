@@ -75,6 +75,8 @@ install_linux() {
 	local tmpdir="$2"
 	local target_bin="${INSTALL_DIR}/rollingthunder"
 	local desktop_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+	local icon_dir="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/256x256/apps"
+	local icon_line=""
 
 	tar -xzf "$archive" -C "$tmpdir"
 	[[ -f "${tmpdir}/rollingthunder" ]] || fail "rollingthunder binary not found in archive"
@@ -83,12 +85,19 @@ install_linux() {
 	install -m 0755 "${tmpdir}/rollingthunder" "$target_bin"
 	log "Installed binary to ${target_bin}"
 
+	if [[ -f "${tmpdir}/rollingthunder.png" ]]; then
+		mkdir -p "$icon_dir"
+		install -m 0644 "${tmpdir}/rollingthunder.png" "${icon_dir}/rollingthunder.png"
+		icon_line="Icon=rollingthunder"
+	fi
+
 	mkdir -p "$desktop_dir"
 	cat >"${desktop_dir}/rollingthunder.desktop" <<EOF
 [Desktop Entry]
 Name=Rolling Thunder
 Comment=Cross-platform SQL database studio
 Exec=${target_bin}
+${icon_line}
 Terminal=false
 Type=Application
 Categories=Development;Database;
