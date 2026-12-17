@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -34,25 +35,50 @@ type CheckResult struct {
 	Available      bool   `json:"available"`
 	CurrentVersion string `json:"currentVersion"`
 	LatestVersion  string `json:"latestVersion,omitempty"`
+	TagName        string `json:"tagName,omitempty"`
 	Name           string `json:"name,omitempty"`
 	ReleaseNotes   string `json:"releaseNotes,omitempty"`
 	ReleaseURL     string `json:"releaseUrl,omitempty"`
 	PublishedAt    string `json:"publishedAt,omitempty"`
+	CanInstall     bool   `json:"canInstall"`
+	AssetName      string `json:"assetName,omitempty"`
+	AssetSize      int64  `json:"assetSize,omitempty"`
+}
+
+type ReleaseAsset struct {
+	Name        string
+	DownloadURL string
+	Size        int64
+}
+
+type ReleaseDetails struct {
+	Check        CheckResult
+	Asset        *ReleaseAsset
+	ChecksumsURL string
 }
 
 type Checker struct {
 	currentVersion string
 	endpoint       string
 	client         *http.Client
+	goos           string
+	goarch         string
+}
+
+type githubReleaseAsset struct {
+	Name               string `json:"name"`
+	BrowserDownloadURL string `json:"browser_download_url"`
+	Size               int64  `json:"size"`
 }
 
 type githubRelease struct {
-	TagName     string `json:"tag_name"`
-	Name        string `json:"name"`
-	Body        string `json:"body"`
-	Draft       bool   `json:"draft"`
-	Prerelease  bool   `json:"prerelease"`
-	PublishedAt string `json:"published_at"`
+	TagName     string               `json:"tag_name"`
+	Name        string               `json:"name"`
+	Body        string               `json:"body"`
+	Draft       bool                 `json:"draft"`
+	Prerelease  bool                 `json:"prerelease"`
+	PublishedAt string               `json:"published_at"`
+	Assets      []githubReleaseAsset `json:"assets"`
 }
 
 type semanticVersion struct {
@@ -97,14 +123,23 @@ func newChecker(currentVersion, endpoint string, client *http.Client) *Checker {
 		currentVersion: strings.TrimSpace(currentVersion),
 		endpoint:       endpoint,
 		client:         client,
+		goos:           runtime.GOOS,
+		goarch:         runtime.GOARCH,
 	}
 }
 
 func (c *Checker) Check(ctx context.Context) (CheckResult, error) {
-	result := CheckResult{CurrentVersion: c.currentVersion}
+	details, err := c.FetchLatest(ctx)
+	return details.Check, err
+}
+
+func (c *Checker) FetchLatest(ctx context.Context) (ReleaseDetails, error) {
+	details := ReleaseDetails{
+		Check: CheckResult{CurrentVersion: c.currentVersion},
+	}
 	current, err := parseSemanticVersion(c.currentVersion)
 	if err != nil {
-		return result, fmt.Errorf("parse current application version: %w", err)
+		return details, fmt.Errorf("parse current application version: %w", err)
 	}
 
 	if ctx == nil {
@@ -120,7 +155,7 @@ func (c *Checker) Check(ctx context.Context) (CheckResult, error) {
 		nil,
 	)
 	if err != nil {
-		return result, fmt.Errorf("create update request: %w", err)
+		return details, fmt.Errorf("create update request: %w", err)
 	}
 	request.Header.Set("Accept", "application/vnd.github+json")
 	request.Header.Set("X-GitHub-Api-Version", githubAPIVersion)
@@ -128,15 +163,15 @@ func (c *Checker) Check(ctx context.Context) (CheckResult, error) {
 
 	httpResponse, err := c.client.Do(request)
 	if err != nil {
-		return result, fmt.Errorf("request latest Rolling Thunder release: %w", err)
+		return details, fmt.Errorf("request latest Rolling Thunder release: %w", err)
 	}
 	defer httpResponse.Body.Close()
 
 	if httpResponse.StatusCode == http.StatusNotFound {
-		return result, nil
+		return details, nil
 	}
 	if httpResponse.StatusCode != http.StatusOK {
-		return result, fmt.Errorf(
+		return details, fmt.Errorf(
 			"GitHub release API returned %s",
 			httpResponse.Status,
 		)
@@ -147,43 +182,70 @@ func (c *Checker) Check(ctx context.Context) (CheckResult, error) {
 		maxReleaseResponseSize+1,
 	))
 	if err != nil {
-		return result, fmt.Errorf("read latest release response: %w", err)
+		return details, fmt.Errorf("read latest release response: %w", err)
 	}
 	if len(body) > maxReleaseResponseSize {
-		return result, errors.New("latest release response exceeded the size limit")
+		return details, errors.New("latest release response exceeded the size limit")
 	}
 
 	var release githubRelease
 	if err := json.Unmarshal(body, &release); err != nil {
-		return result, fmt.Errorf("decode latest release response: %w", err)
+		return details, fmt.Errorf("decode latest release response: %w", err)
 	}
 	if release.Draft || release.Prerelease {
-		return result, nil
+		return details, nil
 	}
 
 	latest, err := parseSemanticVersion(release.TagName)
 	if err != nil {
-		return result, fmt.Errorf("parse latest release version: %w", err)
+		return details, fmt.Errorf("parse latest release version: %w", err)
 	}
+	tagName := strings.TrimSpace(release.TagName)
 	latestVersion := strings.TrimPrefix(
-		strings.TrimPrefix(strings.TrimSpace(release.TagName), "v"),
+		strings.TrimPrefix(tagName, "v"),
 		"V",
 	)
-	result.LatestVersion = latestVersion
-	result.Name = strings.TrimSpace(release.Name)
-	if result.Name == "" {
-		result.Name = application.Name + " " + latestVersion
+	details.Check.TagName = tagName
+	details.Check.LatestVersion = latestVersion
+	details.Check.Name = strings.TrimSpace(release.Name)
+	if details.Check.Name == "" {
+		details.Check.Name = application.Name + " " + latestVersion
 	}
-	result.ReleaseNotes = truncateUTF8(
+	details.Check.ReleaseNotes = truncateUTF8(
 		strings.TrimSpace(release.Body),
 		maxReleaseNotesLength,
 	)
-	result.ReleaseURL = releasePageBaseURL + url.PathEscape(
-		strings.TrimSpace(release.TagName),
-	)
-	result.PublishedAt = normalizedPublishedAt(release.PublishedAt)
-	result.Available = compareSemanticVersions(latest, current) > 0
-	return result, nil
+	details.Check.ReleaseURL = releasePageBaseURL + url.PathEscape(tagName)
+	details.Check.PublishedAt = normalizedPublishedAt(release.PublishedAt)
+	details.Check.Available = compareSemanticVersions(latest, current) > 0
+
+	expectedAsset, supported := AssetNameForPlatform(latestVersion, c.goos, c.goarch)
+	if supported {
+		for _, asset := range release.Assets {
+			name := strings.TrimSpace(asset.Name)
+			downloadURL := strings.TrimSpace(asset.BrowserDownloadURL)
+			if name == "" || downloadURL == "" {
+				continue
+			}
+			switch name {
+			case expectedAsset:
+				details.Asset = &ReleaseAsset{
+					Name:        name,
+					DownloadURL: downloadURL,
+					Size:        asset.Size,
+				}
+			case checksumsAssetName:
+				details.ChecksumsURL = downloadURL
+			}
+		}
+		if details.Asset != nil && details.ChecksumsURL != "" {
+			details.Check.CanInstall = true
+			details.Check.AssetName = details.Asset.Name
+			details.Check.AssetSize = details.Asset.Size
+		}
+	}
+
+	return details, nil
 }
 
 func parseSemanticVersion(value string) (semanticVersion, error) {

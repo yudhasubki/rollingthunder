@@ -113,6 +113,11 @@ type Service struct {
 	healthDone          chan struct{}
 	diagnostics         *diagnostics.Manager
 	updateChecker       *updater.Checker
+	updateInstaller     *updater.Installer
+	updateMu            sync.Mutex
+	updateCancel        context.CancelFunc
+	updateProgress      updater.UpdateProgress
+	quitApp             func()
 }
 
 func NewService() *Service {
@@ -135,6 +140,7 @@ func NewServiceWithDiagnosticsAndVersion(
 	if diagnosticManager == nil {
 		diagnosticManager = diagnostics.NewManager()
 	}
+	updateChecker := updater.NewChecker(currentVersion)
 	return &Service{
 		connections:         make(map[string]*Connection),
 		saveDialog:          defaultSaveFileDialog,
@@ -167,7 +173,9 @@ func NewServiceWithDiagnosticsAndVersion(
 		healthInterval:     defaultHealthMonitorInterval,
 		healthTimeout:      defaultHealthCheckTimeout,
 		diagnostics:        diagnosticManager,
-		updateChecker:      updater.NewChecker(currentVersion),
+		updateChecker:      updateChecker,
+		updateInstaller:    updater.NewInstaller(updateChecker),
+		updateProgress:     updater.UpdateProgress{Stage: "idle"},
 	}
 }
 

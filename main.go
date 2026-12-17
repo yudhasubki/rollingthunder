@@ -135,6 +135,8 @@ func main() {
 		},
 	)
 
+	db.ConfigureQuitHandler(dbService, wailsApplication.Quit)
+
 	dbService.Start(appCtx)
 	wailsApplication.OnShutdown(func() {
 		cancelApp()

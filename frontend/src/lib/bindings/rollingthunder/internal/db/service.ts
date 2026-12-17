@@ -100,6 +100,12 @@ export function CancelQuery(attemptID: string): $CancellablePromise<response$0.B
     });
 }
 
+export function CancelUpdate(): $CancellablePromise<response$0.BaseResponse<boolean>> {
+    return $Call.ByID(1675836815).then(($result: any) => {
+        return $$createType16($result);
+    });
+}
+
 export function CheckConnection(connectionID: string): $CancellablePromise<response$0.BaseResponse<database$0.ConnectionHealth>> {
     return $Call.ByID(293969820, connectionID).then(($result: any) => {
         return $$createType20($result);
@@ -447,9 +453,15 @@ export function GetTableDDL(connectionID: string, table: database$0.Table): $Can
     });
 }
 
+export function GetUpdateProgress(): $CancellablePromise<response$0.BaseResponse<updater$0.UpdateProgress>> {
+    return $Call.ByID(508918826).then(($result: any) => {
+        return $$createType90($result);
+    });
+}
+
 export function ImportData(request: database$0.ImportRequest): $CancellablePromise<response$0.BaseResponse<database$0.ImportResult>> {
     return $Call.ByID(2324490617, request).then(($result: any) => {
-        return $$createType90($result);
+        return $$createType92($result);
     });
 }
 
@@ -464,7 +476,13 @@ export function InsertRow(connectionID: string, table: database$0.Table, data: {
 
 export function InspectImportFile(request: database$0.ImportPreviewRequest): $CancellablePromise<response$0.BaseResponse<database$0.ImportPreview>> {
     return $Call.ByID(1478735283, request).then(($result: any) => {
-        return $$createType92($result);
+        return $$createType94($result);
+    });
+}
+
+export function InstallUpdate(): $CancellablePromise<response$0.BaseResponse<updater$0.InstallResult>> {
+    return $Call.ByID(652077902).then(($result: any) => {
+        return $$createType96($result);
     });
 }
 
@@ -473,43 +491,43 @@ export function InspectImportFile(request: database$0.ImportPreviewRequest): $Ca
  */
 export function ListSSHConfigHosts(): $CancellablePromise<response$0.BaseResponse<database$0.SSHConfigHost[]>> {
     return $Call.ByID(4057109219).then(($result: any) => {
-        return $$createType95($result);
+        return $$createType99($result);
     });
 }
 
 export function OpenSQLFile(): $CancellablePromise<response$0.BaseResponse<$models.SQLWorkspaceFile>> {
     return $Call.ByID(2920817718).then(($result: any) => {
-        return $$createType97($result);
+        return $$createType101($result);
     });
 }
 
 export function PreviewDataSync(request: database$0.DataSyncRequest): $CancellablePromise<response$0.BaseResponse<database$0.DataSyncPreview>> {
     return $Call.ByID(2508660451, request).then(($result: any) => {
-        return $$createType99($result);
+        return $$createType103($result);
     });
 }
 
 export function PreviewDatabaseObjectChange(connectionID: string, request: database$0.ObjectChangeRequest): $CancellablePromise<response$0.BaseResponse<database$0.ObjectChangePreview>> {
     return $Call.ByID(3943298934, connectionID, request).then(($result: any) => {
-        return $$createType101($result);
+        return $$createType105($result);
     });
 }
 
 export function PreviewDatabaseRestore(request: database$0.RestorePreviewRequest): $CancellablePromise<response$0.BaseResponse<database$0.RestorePreview>> {
     return $Call.ByID(36641369, request).then(($result: any) => {
-        return $$createType103($result);
+        return $$createType107($result);
     });
 }
 
 export function PreviewSchemaMigration(request: database$0.SchemaMigrationRequest): $CancellablePromise<response$0.BaseResponse<database$0.SchemaMigrationPreview>> {
     return $Call.ByID(3627139869, request).then(($result: any) => {
-        return $$createType105($result);
+        return $$createType109($result);
     });
 }
 
 export function PreviewSecurityChange(connectionID: string, request: database$0.SecurityChangeRequest): $CancellablePromise<response$0.BaseResponse<database$0.SecurityChangePreview>> {
     return $Call.ByID(1144337122, connectionID, request).then(($result: any) => {
-        return $$createType107($result);
+        return $$createType111($result);
     });
 }
 
@@ -533,13 +551,13 @@ export function RollbackTransaction(transactionID: string): $CancellablePromise<
 
 export function SaveConnection(config: database$0.Config): $CancellablePromise<response$0.BaseResponse<$models.SavedConnection>> {
     return $Call.ByID(1710707581, config).then(($result: any) => {
-        return $$createType108($result);
+        return $$createType112($result);
     });
 }
 
 export function SaveSQLFile(request: $models.SaveSQLFileRequest): $CancellablePromise<response$0.BaseResponse<$models.SQLWorkspaceFile>> {
     return $Call.ByID(2508707365, request).then(($result: any) => {
-        return $$createType97($result);
+        return $$createType101($result);
     });
 }
 
@@ -577,7 +595,7 @@ export function TruncateTable(connectionID: string, table: database$0.Table): $C
 
 export function UpdateConnection(id: string, config: database$0.Config): $CancellablePromise<response$0.BaseResponse<$models.SavedConnection>> {
     return $Call.ByID(813558105, id, config).then(($result: any) => {
-        return $$createType108($result);
+        return $$createType112($result);
     });
 }
 
@@ -696,23 +714,27 @@ const $$createType85 = $Create.Array($$createType84);
 const $$createType86 = response$0.BaseResponse.createFrom($$createType85);
 const $$createType87 = database$0.SecurityOverview.createFrom;
 const $$createType88 = response$0.BaseResponse.createFrom($$createType87);
-const $$createType89 = database$0.ImportResult.createFrom;
+const $$createType89 = updater$0.UpdateProgress.createFrom;
 const $$createType90 = response$0.BaseResponse.createFrom($$createType89);
-const $$createType91 = database$0.ImportPreview.createFrom;
+const $$createType91 = database$0.ImportResult.createFrom;
 const $$createType92 = response$0.BaseResponse.createFrom($$createType91);
-const $$createType93 = database$0.SSHConfigHost.createFrom;
-const $$createType94 = $Create.Array($$createType93);
-const $$createType95 = response$0.BaseResponse.createFrom($$createType94);
-const $$createType96 = $models.SQLWorkspaceFile.createFrom;
-const $$createType97 = response$0.BaseResponse.createFrom($$createType96);
-const $$createType98 = database$0.DataSyncPreview.createFrom;
+const $$createType93 = database$0.ImportPreview.createFrom;
+const $$createType94 = response$0.BaseResponse.createFrom($$createType93);
+const $$createType95 = updater$0.InstallResult.createFrom;
+const $$createType96 = response$0.BaseResponse.createFrom($$createType95);
+const $$createType97 = database$0.SSHConfigHost.createFrom;
+const $$createType98 = $Create.Array($$createType97);
 const $$createType99 = response$0.BaseResponse.createFrom($$createType98);
-const $$createType100 = database$0.ObjectChangePreview.createFrom;
+const $$createType100 = $models.SQLWorkspaceFile.createFrom;
 const $$createType101 = response$0.BaseResponse.createFrom($$createType100);
-const $$createType102 = database$0.RestorePreview.createFrom;
+const $$createType102 = database$0.DataSyncPreview.createFrom;
 const $$createType103 = response$0.BaseResponse.createFrom($$createType102);
-const $$createType104 = database$0.SchemaMigrationPreview.createFrom;
+const $$createType104 = database$0.ObjectChangePreview.createFrom;
 const $$createType105 = response$0.BaseResponse.createFrom($$createType104);
-const $$createType106 = database$0.SecurityChangePreview.createFrom;
+const $$createType106 = database$0.RestorePreview.createFrom;
 const $$createType107 = response$0.BaseResponse.createFrom($$createType106);
-const $$createType108 = response$0.BaseResponse.createFrom($$createType84);
+const $$createType108 = database$0.SchemaMigrationPreview.createFrom;
+const $$createType109 = response$0.BaseResponse.createFrom($$createType108);
+const $$createType110 = database$0.SecurityChangePreview.createFrom;
+const $$createType111 = response$0.BaseResponse.createFrom($$createType110);
+const $$createType112 = response$0.BaseResponse.createFrom($$createType84);

@@ -9,10 +9,14 @@ export class CheckResult {
     "available": boolean;
     "currentVersion": string;
     "latestVersion"?: string;
+    "tagName"?: string;
     "name"?: string;
     "releaseNotes"?: string;
     "releaseUrl"?: string;
     "publishedAt"?: string;
+    "canInstall": boolean;
+    "assetName"?: string;
+    "assetSize"?: number;
 
     /** Creates a new CheckResult instance. */
     constructor($$source: Partial<CheckResult> = {}) {
@@ -21,6 +25,9 @@ export class CheckResult {
         }
         if (!("currentVersion" in $$source)) {
             this["currentVersion"] = "";
+        }
+        if (!("canInstall" in $$source)) {
+            this["canInstall"] = false;
         }
 
         Object.assign(this, $$source);
@@ -32,5 +39,72 @@ export class CheckResult {
     static createFrom($$source: any = {}): CheckResult {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new CheckResult($$parsedSource as Partial<CheckResult>);
+    }
+}
+
+export class InstallResult {
+    "installedVersion": string;
+    "restartRequired": boolean;
+    "relaunched": boolean;
+    "message": string;
+
+    /** Creates a new InstallResult instance. */
+    constructor($$source: Partial<InstallResult> = {}) {
+        if (!("installedVersion" in $$source)) {
+            this["installedVersion"] = "";
+        }
+        if (!("restartRequired" in $$source)) {
+            this["restartRequired"] = false;
+        }
+        if (!("relaunched" in $$source)) {
+            this["relaunched"] = false;
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new InstallResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): InstallResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new InstallResult($$parsedSource as Partial<InstallResult>);
+    }
+}
+
+export class UpdateProgress {
+    "stage": string;
+    "message"?: string;
+    "downloadedBytes": number;
+    "totalBytes": number;
+    "percent": number;
+
+    /** Creates a new UpdateProgress instance. */
+    constructor($$source: Partial<UpdateProgress> = {}) {
+        if (!("stage" in $$source)) {
+            this["stage"] = "";
+        }
+        if (!("downloadedBytes" in $$source)) {
+            this["downloadedBytes"] = 0;
+        }
+        if (!("totalBytes" in $$source)) {
+            this["totalBytes"] = 0;
+        }
+        if (!("percent" in $$source)) {
+            this["percent"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UpdateProgress instance from a string or object.
+     */
+    static createFrom($$source: any = {}): UpdateProgress {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UpdateProgress($$parsedSource as Partial<UpdateProgress>);
     }
 }
