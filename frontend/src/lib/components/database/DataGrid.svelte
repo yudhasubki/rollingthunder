@@ -23,7 +23,10 @@
 		X,
 		Download,
 		Columns3,
-		RefreshCw
+		RefreshCw,
+		Code2,
+		Table2,
+		ListFilter
 	} from 'lucide-svelte';
 	import { database } from '$lib/bindings/models';
 	import DataCellValue from '$lib/components/database/DataCellValue.svelte';
@@ -33,6 +36,13 @@
 	import { getForeignRelation } from '$lib/table/relations';
 	import { getNextSortingState } from '$lib/table/sorting';
 	import { getRowIdentity, STAGED_CHANGED_COLUMNS } from '$lib/table/changes';
+	import {
+		formatRowsAsInsertSQL,
+		formatRowsAsMarkdown,
+		formatRowsAsTsv,
+		formatValuesAsSqlInClause
+	} from '$lib/table/clipboard';
+	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import { updateStatus } from '$lib/stores/status.svelte';
 	import { fly } from 'svelte/transition';
 
@@ -542,6 +552,81 @@
 			`Pasted ${matrix.length} row${matrix.length === 1 ? '' : 's'} as staged changes`,
 			'success'
 		);
+	}
+
+	function getContextTargetRows(): Record<string, any>[] {
+		if (
+			contextRowIndex !== null &&
+			exportSelectedRowIndexes.includes(contextRowIndex) &&
+			exportSelectedRowIndexes.length > 1
+		) {
+			return exportSelectedRowIndexes
+				.map((index) => displayData[index])
+				.filter((row): row is Record<string, any> => Boolean(row));
+		}
+		return contextRow ? [contextRow] : [];
+	}
+
+	async function copyContextRows(format: 'json' | 'insert' | 'markdown' | 'tsv') {
+		const targetRows = getContextTargetRows();
+		if (targetRows.length === 0) return;
+		const colNames = visibleColumns.map((col) => col.name);
+		const driver = connectionStore.activeConnection?.driver || 'postgres';
+		let text = '';
+		let label = '';
+
+		switch (format) {
+			case 'json':
+				text = JSON.stringify(targetRows.length === 1 ? targetRows[0] : targetRows, null, 2);
+				label = 'JSON';
+				break;
+			case 'insert':
+				text = formatRowsAsInsertSQL(detailTitle, colNames, targetRows, driver);
+				label = 'SQL INSERT';
+				break;
+			case 'markdown':
+				text = formatRowsAsMarkdown(colNames, targetRows);
+				label = 'Markdown';
+				break;
+			case 'tsv':
+				text = formatRowsAsTsv(colNames, targetRows);
+				label = 'TSV';
+				break;
+		}
+		if (text) {
+			try {
+				await navigator.clipboard.writeText(text);
+				updateStatus(
+					`Copied ${targetRows.length} row${targetRows.length === 1 ? '' : 's'} as ${label}`,
+					'success'
+				);
+			} catch {
+				updateStatus('Could not write to clipboard', 'error');
+			}
+		}
+		closeContextMenu();
+	}
+
+	async function copyColumnAsInClause() {
+		const colIndex = selectionAnchor?.column ?? 0;
+		const column = visibleColumns[colIndex];
+		if (!column) return;
+		const targetRows =
+			selectedCellRange && selectedCellRange.endRow > selectedCellRange.startRow
+				? displayData.slice(selectedCellRange.startRow, selectedCellRange.endRow + 1)
+				: getContextTargetRows();
+		const values = targetRows.map((row) => row[column.name]);
+		const clause = formatValuesAsSqlInClause(values);
+		try {
+			await navigator.clipboard.writeText(clause);
+			updateStatus(
+				`Copied "${column.name}" as SQL IN ${clause.length > 48 ? '(...)' : clause}`,
+				'success'
+			);
+		} catch {
+			updateStatus('Could not write to clipboard', 'error');
+		}
+		closeContextMenu();
 	}
 
 	function deleteSelectedRow() {
@@ -1160,17 +1245,70 @@
 			<button
 				type="button"
 				class="rt-context-item"
-				onclick={() => {
-					navigator.clipboard.writeText(JSON.stringify(contextRow));
-					closeContextMenu();
-				}}
+				onclick={() => void copyContextRows('json')}
 				role="menuitem"
 			>
 				<span class="rt-context-item-icon">
 					<Copy class="h-3.5 w-3.5" />
 				</span>
-				<span class="rt-context-label">Copy as JSON</span>
+				<span class="rt-context-label">
+					{contextRowIndex !== null &&
+					exportSelectedRowIndexes.includes(contextRowIndex) &&
+					exportSelectedRowIndexes.length > 1
+						? `Copy ${exportSelectedRowIndexes.length} rows as JSON`
+						: 'Copy as JSON'}
+				</span>
 				<span class="text-muted-foreground text-[11px] font-medium">JSON</span>
+			</button>
+			<button
+				type="button"
+				class="rt-context-item"
+				onclick={() => void copyContextRows('insert')}
+				role="menuitem"
+			>
+				<span class="rt-context-item-icon">
+					<Code2 class="h-3.5 w-3.5" />
+				</span>
+				<span class="rt-context-label">Copy as SQL INSERT</span>
+				<span class="text-muted-foreground text-[11px] font-medium">SQL</span>
+			</button>
+			<button
+				type="button"
+				class="rt-context-item"
+				onclick={() => void copyColumnAsInClause()}
+				role="menuitem"
+			>
+				<span class="rt-context-item-icon">
+					<ListFilter class="h-3.5 w-3.5" />
+				</span>
+				<span class="rt-context-label">
+					Copy {visibleColumns[selectionAnchor?.column ?? 0]?.name || 'column'} as IN (...)
+				</span>
+				<span class="text-muted-foreground text-[11px] font-medium">SQL</span>
+			</button>
+			<button
+				type="button"
+				class="rt-context-item"
+				onclick={() => void copyContextRows('markdown')}
+				role="menuitem"
+			>
+				<span class="rt-context-item-icon">
+					<Table2 class="h-3.5 w-3.5" />
+				</span>
+				<span class="rt-context-label">Copy as Markdown</span>
+				<span class="text-muted-foreground text-[11px] font-medium">MD</span>
+			</button>
+			<button
+				type="button"
+				class="rt-context-item"
+				onclick={() => void copyContextRows('tsv')}
+				role="menuitem"
+			>
+				<span class="rt-context-item-icon">
+					<Copy class="h-3.5 w-3.5" />
+				</span>
+				<span class="rt-context-label">Copy as TSV (spreadsheet)</span>
+				<span class="text-muted-foreground text-[11px] font-medium">TSV</span>
 			</button>
 			{#if !readonly}
 				<button
