@@ -290,14 +290,38 @@ Maintainer guardrails for runtime policy, trust boundaries, and semantic colors 
 
 ## Tech stack
 
-- **Desktop runtime:** Wails 2
-- **Backend:** Go 1.23, pgx, and sqlx
+- **Desktop runtime:** Wails 3
+- **Backend:** Go 1.25+, pgx, and sqlx
 - **Frontend:** Svelte 5 and TypeScript
 - **UI:** Tailwind CSS, Melt UI, and Lucide
 - **SQL editor:** Monaco Editor
 - **Database drivers:** PostgreSQL, MySQL/MariaDB, pure-Go SQLite, Oracle, and SQL Server
 
 ## Getting started
+
+### Quick install
+
+Install the latest verified GitHub Release directly from your terminal (every script verifies `SHA256SUMS` before installing):
+
+**Linux / macOS:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/yudhasubki/rollingthunder/main/scripts/install.sh | bash
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/yudhasubki/rollingthunder/main/scripts/install.ps1 | iex
+```
+
+**Windows (Command Prompt):**
+
+```cmd
+curl -fsSL https://raw.githubusercontent.com/yudhasubki/rollingthunder/main/scripts/install.cmd -o install.cmd && install.cmd && del install.cmd
+```
+
+Set `ROLLINGTHUNDER_VERSION=v0.1.1` (or any published tag) to pin a specific version.
 
 ### Download
 
@@ -317,9 +341,9 @@ guidance.
 
 ### Prerequisites
 
-- Go 1.23 or newer
-- Node.js and npm
-- Wails 2 CLI
+- Go 1.25 or newer
+- Node.js 22 and npm
+- Wails 3 CLI (`go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`)
 - A supported database server, or a local SQLite database file
 - Optional native database client tools for PostgreSQL/MySQL/MariaDB backup and restore
 
@@ -333,13 +357,14 @@ cd frontend
 npm install
 cd ..
 
-wails dev
+wails3 dev
 ```
 
 ### Production build
 
 ```bash
-wails build
+cd frontend && npm run build && cd ..
+go build -tags gtk3,production -trimpath -o build/bin/rollingthunder .
 ```
 
 ### Local checks
