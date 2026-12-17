@@ -26,6 +26,17 @@ func ConfigureQuitHandler(s *Service, quit func()) {
 	s.updateMu.Unlock()
 }
 
+func (s *Service) GetAppVersion() response.BaseResponse[string] {
+	if s.updateChecker == nil {
+		return response.BaseResponse[string]{Data: defaultServiceVersion}
+	}
+	version := s.updateChecker.CurrentVersion()
+	if version == "" {
+		version = defaultServiceVersion
+	}
+	return response.BaseResponse[string]{Data: version}
+}
+
 func (s *Service) CheckForUpdates() response.BaseResponse[updater.CheckResult] {
 	if s.updateChecker == nil {
 		return serviceErrorWithCode[updater.CheckResult](

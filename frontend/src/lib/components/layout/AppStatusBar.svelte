@@ -1,15 +1,43 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { getSegments, getLevel, getDatabaseInfo } from '$lib/stores/status.svelte';
 	import { getStagedChanges, hasChanges } from '$lib/stores/staged.svelte';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
-	import { CircleCheck, CircleAlert, CircleX, Database, Info, Network } from 'lucide-svelte';
+	import { GetAppVersion } from '$lib/bindings/rollingthunder/internal/db/service';
+	import { hasBackendMethod } from '$lib/wails/backendCompatibility';
+	import { displayVersion } from '$lib/update/notification';
+	import {
+		CircleCheck,
+		CircleAlert,
+		CircleX,
+		Database,
+		Info,
+		Network,
+		RefreshCw
+	} from 'lucide-svelte';
 
 	const segments = $derived(getSegments());
 	const level = $derived(getLevel());
 	const dbInfo = $derived(getDatabaseInfo());
 	const changes = $derived(hasChanges(tabsStore.activeTabId));
 	const staged = $derived(tabsStore.activeTabId ? getStagedChanges(tabsStore.activeTabId) : null);
+	let appVersion = $state('');
+
+	onMount(() => {
+		if (!hasBackendMethod('GetAppVersion')) return;
+		void GetAppVersion()
+			.then((response) => {
+				if (!response.errors?.length && response.data) {
+					appVersion = response.data;
+				}
+			})
+			.catch(() => {});
+	});
+
+	function checkForUpdatesManually() {
+		window.dispatchEvent(new CustomEvent('check-for-updates'));
+	}
 
 	const statusColor = $derived(
 		level === 'error'
@@ -77,6 +105,20 @@
 			</div>
 			<span class="h-3 border-l"></span>
 			<span>{dbInfo.database || 'db'}</span>
+		{/if}
+
+		{#if appVersion}
+			<span class="h-3 border-l"></span>
+			<button
+				type="button"
+				class="hover:text-foreground inline-flex cursor-pointer items-center gap-1 font-mono text-[11px] transition-colors"
+				onclick={checkForUpdatesManually}
+				title="Check for updates"
+				aria-label={`Rolling Thunder ${displayVersion(appVersion)} - Check for updates`}
+			>
+				<RefreshCw class="h-2.5 w-2.5" aria-hidden="true" />
+				{displayVersion(appVersion)}
+			</button>
 		{/if}
 	</div>
 </footer>

@@ -321,6 +321,12 @@ export function GetActiveConnections(): $CancellablePromise<response$0.BaseRespo
     });
 }
 
+export function GetAppVersion(): $CancellablePromise<response$0.BaseResponse<string>> {
+    return $Call.ByID(3346909317).then(($result: any) => {
+        return $$createType31($result);
+    });
+}
+
 export function GetBackupCapabilities(connectionID: string): $CancellablePromise<response$0.BaseResponse<database$0.BackupCapabilities>> {
     return $Call.ByID(501426208, connectionID).then(($result: any) => {
         return $$createType47($result);

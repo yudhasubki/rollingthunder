@@ -30,6 +30,7 @@
 		isUpdateSnoozed
 	} from '$lib/update/notification';
 	import { APPLICATION } from '$lib/config/application';
+	import { updateStatus } from '$lib/stores/status.svelte';
 
 	interface UpdateInfo {
 		currentVersion: string;
@@ -82,10 +83,19 @@
 		phase === 'installing' && !cancelling && canCancelUpdateStage(progress.stage)
 	);
 
+	let checkingManual = $state(false);
+
 	onMount(() => {
 		if (hasBackendMethod('CheckForUpdates')) {
-			void checkForUpdates();
+			void checkForUpdates(false);
 		}
+		const handleManualCheck = () => {
+			if (hasBackendMethod('CheckForUpdates')) {
+				void checkForUpdates(true);
+			}
+		};
+		window.addEventListener('check-for-updates', handleManualCheck);
+		return () => window.removeEventListener('check-for-updates', handleManualCheck);
 	});
 
 	onDestroy(() => {
@@ -117,19 +127,29 @@
 		}
 	}
 
-	async function checkForUpdates(): Promise<void> {
+	async function checkForUpdates(manual = false): Promise<void> {
+		if (manual && checkingManual) return;
+		if (manual) {
+			checkingManual = true;
+			updateStatus('Checking for updates...', 'info');
+		}
 		try {
 			const response = await CheckForUpdates();
 			const result = response.data;
-			if (
-				response.errors?.length ||
-				!result?.available ||
-				!result.latestVersion ||
-				!result.releaseUrl
-			) {
+			if (response.errors?.length) {
+				if (manual) {
+					updateStatus(response.errors[0]?.detail || 'Could not check for updates', 'error');
+				}
 				return;
 			}
-			if (isUpdateSnoozed(storedSnooze(), result.latestVersion)) {
+			if (!result?.available || !result.latestVersion || !result.releaseUrl) {
+				if (manual) {
+					const ver = result?.currentVersion ? ` ${displayVersion(result.currentVersion)}` : '';
+					updateStatus(`${APPLICATION.name}${ver} is up to date`, 'success');
+				}
+				return;
+			}
+			if (!manual && isUpdateSnoozed(storedSnooze(), result.latestVersion)) {
 				return;
 			}
 
@@ -149,8 +169,18 @@
 			open = true;
 			await tick();
 			heading?.focus();
-		} catch {
-			// Update checks are best-effort and must never interrupt the database workflow.
+		} catch (error) {
+			if (manual) {
+				updateStatus(
+					error instanceof Error ? error.message : 'Could not check for updates',
+					'error'
+				);
+			}
+			// Automatic update checks are best-effort and must never interrupt the database workflow.
+		} finally {
+			if (manual) {
+				checkingManual = false;
+			}
 		}
 	}
 

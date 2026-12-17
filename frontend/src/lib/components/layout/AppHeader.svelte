@@ -53,6 +53,10 @@
 	let writeGuardBusy = $state(false);
 	let writeGuardConfirmation = $state('');
 	let writeGuardError = $state('');
+	const isMac =
+		typeof navigator !== 'undefined' &&
+		/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+	const isProduction = $derived(connectionStore.activeConnection?.environment === 'production');
 
 	// Create melt-ui dropdown menu for theme
 	const {
@@ -266,7 +270,11 @@
 	}
 </script>
 
-<header class="rt-app-header z-20 flex h-12 shrink-0 items-center justify-between px-3">
+<header
+	class="rt-app-header z-20 flex h-12 shrink-0 items-center justify-between px-3 {isProduction
+		? 'border-t-danger border-t-2'
+		: ''}"
+>
 	<div class="flex min-w-0 items-center">
 		<div class="flex shrink-0 items-center gap-2 pr-3">
 			<img src="/logo.png" alt="" width="24" height="24" class="rt-brand-logo h-6 w-6" />
@@ -279,7 +287,7 @@
 			<div class="relative ml-1 border-l pl-3">
 				<button
 					use:melt={$connTrigger}
-					class="group hover:border-border flex h-9 max-w-[310px] min-w-[190px] items-center gap-2.5 rounded-lg border border-transparent px-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
+					class="group hover:border-border flex h-9 max-w-[460px] min-w-[200px] items-center gap-2.5 rounded-lg border border-transparent px-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
 					title="Switch connection"
 					aria-label="Switch active connection"
 					aria-expanded={$connOpen}
@@ -299,7 +307,7 @@
 							></span>
 						</span>
 						<span class="min-w-0 flex-1">
-							<span class="flex max-w-52 items-center gap-1.5">
+							<span class="flex max-w-[380px] items-center gap-1.5">
 								<span class="min-w-0 truncate text-[12px] font-bold">
 									{connectionStore.activeConnection.name ||
 										connectionStore.activeConnection.database}
@@ -336,7 +344,9 @@
 									</span>
 								{/if}
 							</span>
-							<span class="text-muted-foreground block max-w-52 truncate font-mono text-[10px]">
+							<span
+								class="text-muted-foreground block max-w-[380px] truncate font-mono text-[10px]"
+							>
 								{providerOption(connectionStore.activeConnection.driver).name} ·
 								{connectionEndpoint(connectionStore.activeConnection)}
 							</span>
@@ -563,7 +573,9 @@
 		>
 			<Search class="h-3.5 w-3.5" aria-hidden="true" />
 			<span>Commands</span>
-			<span class="text-muted-foreground rounded border px-1 py-0.5 font-mono text-[10px]">⌘K</span>
+			<span class="text-muted-foreground rounded border px-1 py-0.5 font-mono text-[10px]"
+				>{isMac ? '⌘K' : 'Ctrl+K'}</span
+			>
 		</button>
 		<button
 			class="rt-primary-button inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[12px] font-semibold"

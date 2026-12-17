@@ -128,6 +128,13 @@ func newChecker(currentVersion, endpoint string, client *http.Client) *Checker {
 	}
 }
 
+func (c *Checker) CurrentVersion() string {
+	if c == nil {
+		return ""
+	}
+	return c.currentVersion
+}
+
 func (c *Checker) Check(ctx context.Context) (CheckResult, error) {
 	details, err := c.FetchLatest(ctx)
 	return details.Check, err
