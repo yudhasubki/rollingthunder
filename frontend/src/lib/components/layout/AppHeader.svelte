@@ -277,12 +277,16 @@
 		: ''}"
 >
 	<div class="flex min-w-0 items-center">
-		<div class="flex shrink-0 items-center gap-2 pr-3">
+		<a
+			href="/"
+			class="flex shrink-0 items-center gap-2 rounded-md py-1 pr-2.5 pl-1 transition-colors hover:bg-[var(--surface-hover)]"
+			title="Back to connections hub"
+		>
 			<img src="/logo.png" alt="" width="24" height="24" class="rt-brand-logo h-6 w-6" />
 			<span class="hidden leading-none sm:block">
 				<span class="block text-[13px] font-bold tracking-[-0.02em]">{APPLICATION.name}</span>
 			</span>
-		</div>
+		</a>
 
 		{#if connectionStore.connections.length > 0}
 			<div class="relative ml-1 border-l pl-3">
