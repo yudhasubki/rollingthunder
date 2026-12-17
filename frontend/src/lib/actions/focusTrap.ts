@@ -38,10 +38,9 @@ export function focusTrap(node: HTMLElement) {
 
 	node.addEventListener('keydown', handleKeydown);
 	queueMicrotask(() => {
+		if (node.contains(document.activeElement)) return;
 		const [first] = focusableElements();
-		if (!node.contains(document.activeElement)) {
-			(first || node).focus();
-		}
+		(first || node).focus();
 	});
 
 	return {

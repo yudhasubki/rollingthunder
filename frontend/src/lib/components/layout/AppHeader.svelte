@@ -545,8 +545,12 @@
 		</button>
 		<button
 			type="button"
-			class="rt-toolbar-button border-border hidden h-8 gap-2 px-2.5 text-[12px] font-medium md:inline-flex"
-			onclick={openCommandPalette}
+			class="rt-toolbar-button border-border hidden h-8 cursor-pointer gap-2 px-2.5 text-[12px] font-medium md:inline-flex"
+			onclick={() => {
+				connOpen.set(false);
+				themeOpen.set(false);
+				openCommandPalette();
+			}}
 			title="Command palette"
 			aria-label="Open command palette"
 		>

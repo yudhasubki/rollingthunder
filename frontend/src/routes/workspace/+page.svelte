@@ -268,13 +268,22 @@
 
 		// Keyboard shortcuts
 		function handleKeydown(e: KeyboardEvent) {
-			if (matchesShortcut(e, shortcutStore.get('commandPalette'))) {
+			const paletteShortcut = shortcutStore.get('commandPalette');
+			const isDefaultPaletteKey =
+				paletteShortcut === 'Mod+K' &&
+				(e.ctrlKey || e.metaKey) &&
+				!e.altKey &&
+				!e.shiftKey &&
+				e.code === 'KeyK';
+			if (matchesShortcut(e, paletteShortcut) || isDefaultPaletteKey) {
 				e.preventDefault();
 				e.stopPropagation();
+				if (e.repeat) return;
 				commandPaletteOpen = !commandPaletteOpen;
 				return;
 			}
 			if (commandPaletteOpen) return;
+			if (e.repeat) return;
 			for (const command of commandDefinitions) {
 				if (!matchesShortcut(e, shortcutStore.get(command.id))) continue;
 				e.preventDefault();

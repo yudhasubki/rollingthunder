@@ -69,8 +69,9 @@
 	let shortcutMessage = $state('');
 	let wasOpen = false;
 
-	const availableCommands = $derived(
-		commandDefinitions.filter((command) => {
+	const availableCommands = $derived.by(() => {
+		if (!open) return [];
+		return commandDefinitions.filter((command) => {
 			if (
 				!hasConnection &&
 				command.id !== 'manageConnections' &&
@@ -85,11 +86,11 @@
 				!needle ||
 				`${command.label} ${command.description} ${command.group}`.toLowerCase().includes(needle)
 			);
-		})
-	);
+		});
+	});
 
 	const matchingTables = $derived.by(() => {
-		if (!hasConnection || !onSelectTable || tables.length === 0) return [];
+		if (!open || !hasConnection || !onSelectTable || tables.length === 0) return [];
 		const needle = query.trim().toLowerCase();
 		const filtered = needle
 			? tables.filter((entry) =>
@@ -98,6 +99,10 @@
 			: tables.slice(0, 8);
 		return filtered.slice(0, 12);
 	});
+
+	function autoFocusInput(node: HTMLInputElement) {
+		requestAnimationFrame(() => node.focus());
+	}
 
 	const paletteItems = $derived<PaletteItem[]>([
 		...availableCommands.map(
@@ -242,7 +247,7 @@
 		></button>
 		<div
 			use:focusTrap
-			class="rt-popover relative flex max-h-[72vh] w-full max-w-[620px] flex-col overflow-hidden rounded-lg shadow-2xl"
+			class="rt-popover relative flex max-h-[72vh] w-full max-w-[620px] flex-col overflow-hidden rounded-xl"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="command-palette-title"
@@ -277,6 +282,7 @@
 						<span id="command-palette-title" class="sr-only">Command palette</span>
 						<input
 							bind:this={searchInput}
+							use:autoFocusInput
 							type="search"
 							class="h-12 w-full border-0 bg-transparent text-[13px] outline-none"
 							placeholder={hasConnection
