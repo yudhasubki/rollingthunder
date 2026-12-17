@@ -2,12 +2,16 @@ package db
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
 	"net"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -17,6 +21,7 @@ import (
 	"rollingthunder/pkg/database"
 
 	"golang.org/x/crypto/ssh"
+	"golang.org/x/crypto/ssh/knownhosts"
 )
 
 type fakeConnectionTunnel struct {
@@ -417,4 +422,84 @@ func TestSSHTunnelForwardsTrafficWithPinnedHostKey(t *testing.T) {
 	if string(received) != string(message) {
 		t.Fatalf("forwarded payload = %q", received)
 	}
+}
+
+func TestSSHTunnelNegotiatesKnownHostsKeyAlgorithmWhenServerOffersMultipleKeys(t *testing.T) {
+	ecdsaKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ecdsaSigner, err := ssh.NewSignerFromKey(ecdsaKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, edKey, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edSigner, err := ssh.NewSignerFromKey(edKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	serverConfig := &ssh.ServerConfig{
+		PasswordCallback: func(_ ssh.ConnMetadata, password []byte) (*ssh.Permissions, error) {
+			if string(password) != "ssh-secret" {
+				return nil, fmt.Errorf("password rejected")
+			}
+			return nil, nil
+		},
+	}
+	// Register ECDSA first (matching OpenSSH servers that offer ECDSA + ED25519).
+	serverConfig.AddHostKey(ecdsaSigner)
+	serverConfig.AddHostKey(edSigner)
+
+	sshListener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		if errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.EACCES) {
+			t.Skipf("local TCP listeners are not allowed in this sandbox: %v", err)
+		}
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = sshListener.Close() })
+	go func() {
+		for {
+			connection, err := sshListener.Accept()
+			if err != nil {
+				return
+			}
+			go serveSSHForwardConnection(connection, serverConfig)
+		}
+	}()
+
+	sshHost, sshPort, err := net.SplitHostPort(sshListener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Write a hashed known_hosts entry trusting ONLY the ED25519 key.
+	knownHostsPath := filepath.Join(t.TempDir(), "known_hosts")
+	hashedAddr := knownhosts.HashHostname(knownhosts.Normalize(sshListener.Addr().String()))
+	line := knownhosts.Line([]string{hashedAddr}, edSigner.PublicKey()) + "\n"
+	if err := os.WriteFile(knownHostsPath, []byte(line), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	tunnel, err := newSSHTunnel(ctx, database.Config{
+		Driver:            "postgres",
+		Host:              "127.0.0.1",
+		Port:              "5432",
+		SSHEnabled:        true,
+		SSHHost:           sshHost,
+		SSHPort:           sshPort,
+		SSHUser:           "root",
+		SSHAuthMode:       "password",
+		SSHPassword:       "ssh-secret",
+		SSHKnownHostsPath: knownHostsPath,
+	})
+	if err != nil {
+		t.Fatalf("newSSHTunnel() with hashed ed25519 known_hosts failed: %v", err)
+	}
+	_ = tunnel.Close()
 }

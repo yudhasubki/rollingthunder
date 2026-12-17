@@ -2,6 +2,8 @@ package db
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
 	"crypto/subtle"
 	"errors"
 	"fmt"
@@ -161,6 +163,53 @@ func normalizeSSHFingerprint(value string) string {
 		value = "SHA256:" + value
 	}
 	return value
+}
+
+func sshHostKeyAlgorithmsForKnownHosts(
+	callback ssh.HostKeyCallback,
+	sshAddress string,
+) []string {
+	// Probe known_hosts with a throwaway key so knownhosts handles hashed
+	// hostnames and port normalization, returning the exact trusted key types.
+	_, probeKey, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		return nil
+	}
+	probeSigner, err := ssh.NewSignerFromKey(probeKey)
+	if err != nil {
+		return nil
+	}
+	checkErr := callback(sshAddress, &net.TCPAddr{}, probeSigner.PublicKey())
+	var keyErr *knownhosts.KeyError
+	if !errors.As(checkErr, &keyErr) || len(keyErr.Want) == 0 {
+		return nil
+	}
+	var algorithms []string
+	seen := make(map[string]struct{})
+	add := func(alg string) {
+		if alg == "" {
+			return
+		}
+		if _, exists := seen[alg]; exists {
+			return
+		}
+		seen[alg] = struct{}{}
+		algorithms = append(algorithms, alg)
+	}
+	for _, knownKey := range keyErr.Want {
+		if knownKey.Key == nil {
+			continue
+		}
+		keyType := knownKey.Key.Type()
+		if keyType == ssh.KeyAlgoRSA {
+			add(ssh.KeyAlgoRSASHA512)
+			add(ssh.KeyAlgoRSASHA256)
+			add(ssh.KeyAlgoRSA)
+		} else {
+			add(keyType)
+		}
+	}
+	return algorithms
 }
 
 func sshHostKeyCallback(
@@ -372,6 +421,11 @@ func newSSHTunnel(
 		Auth:            []ssh.AuthMethod{authMethod},
 		HostKeyCallback: hostKeyCallback,
 		Timeout:         defaultConnectionTimeout,
+	}
+	if normalizeSSHFingerprint(config.SSHHostKeyFingerprint) == "" {
+		if algorithms := sshHostKeyAlgorithmsForKnownHosts(hostKeyCallback, sshAddress); len(algorithms) > 0 {
+			clientConfig.HostKeyAlgorithms = algorithms
+		}
 	}
 	rawConnection, err := (&net.Dialer{}).DialContext(ctx, "tcp", sshAddress)
 	if err != nil {
