@@ -7,6 +7,7 @@
 	import { GetAppVersion } from '$lib/bindings/rollingthunder/internal/db/service';
 	import { hasBackendMethod } from '$lib/wails/backendCompatibility';
 	import { displayVersion } from '$lib/update/notification';
+	import DatabaseIcon from '$lib/components/ui/DatabaseIcon.svelte';
 	import {
 		CircleCheck,
 		CircleAlert,
@@ -100,7 +101,10 @@
 
 		{#if dbInfo}
 			<div class="flex items-center gap-1">
-				<Database class="h-2.5 w-2.5" />
+				<DatabaseIcon
+					driver={connectionStore.activeConnection?.driver || dbInfo.engine}
+					class="h-3 w-3"
+				/>
 				<span class="font-semibold">{dbInfo.engine || 'Unknown'}</span>
 			</div>
 			<span class="h-3 border-l"></span>

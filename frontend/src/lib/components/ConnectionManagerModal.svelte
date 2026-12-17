@@ -27,6 +27,7 @@
 	import { parseConnectionURL } from '$lib/connection/urlParser';
 	import { createServiceError } from '$lib/errors/service';
 	import FilterCombobox from '$lib/components/ui/FilterCombobox.svelte';
+	import DatabaseIcon from '$lib/components/ui/DatabaseIcon.svelte';
 	import { database, db } from '$lib/bindings/models';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import { updateStatus } from '$lib/stores/status.svelte';
@@ -1274,11 +1275,12 @@
 															aria-hidden="true"
 														></span>
 													{/if}
-													<span
-														class="bg-muted text-foreground flex h-7 w-7 shrink-0 items-center justify-center rounded font-mono text-[10px] font-bold"
-													>
-														{profileProvider.mark}
-													</span>
+													<DatabaseIcon
+														driver={profileProvider.id}
+														framed
+														frameClass="h-7 w-7 rounded"
+														class="h-4 w-4"
+													/>
 													<span class="min-w-0 flex-1">
 														<span class="block truncate text-[12px] font-semibold">
 															{profile.config.name || 'Unnamed profile'}
@@ -1398,18 +1400,18 @@
 								<div class="mb-5 rounded-md border bg-[var(--surface-sunken)] p-3.5">
 									<label
 										for="modal-import-url-step1"
-										class="flex items-center gap-1.5 text-[11px] font-semibold"
+										class="!flex items-center gap-1.5 text-[11px] font-semibold"
 									>
-										<Link2 class="text-primary h-3.5 w-3.5" aria-hidden="true" />
-										Quick import from connection URL
+										<Link2 class="text-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+										<span>Quick import from connection URL</span>
 									</label>
-									<p class="text-muted-foreground mt-0.5 text-[11px]">
-										Paste a <span class="font-mono">postgres://</span>,
-										<span class="font-mono">mysql://</span>,
-										<span class="font-mono">sqlserver://</span>,
-										<span class="font-mono">oracle://</span>, or
-										<span class="font-mono">sqlite://</span> URL (or full
-										<span class="font-mono">.env</span> line).
+									<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
+										Paste a <code class="font-mono">postgres://</code>,
+										<code class="font-mono">mysql://</code>,
+										<code class="font-mono">sqlserver://</code>,
+										<code class="font-mono">oracle://</code>, or
+										<code class="font-mono">sqlite://</code> URL (or a full
+										<code class="font-mono">.env</code> line).
 									</p>
 									<div class="mt-2.5 flex gap-2">
 										<input
@@ -1455,11 +1457,12 @@
 											onclick={() => selectProvider(item)}
 											disabled={!item.available}
 										>
-											<span
-												class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-[var(--surface-sunken)] font-mono text-[11px] font-bold"
-											>
-												{item.mark}
-											</span>
+											<DatabaseIcon
+												driver={item.id}
+												framed
+												frameClass="h-9 w-9 rounded-md"
+												class="h-5 w-5"
+											/>
 											<span class="min-w-0 flex-1">
 												<span class="block text-[13px] font-semibold">{item.name}</span>
 												<span class="text-muted-foreground mt-0.5 block text-[11px]">
@@ -1486,10 +1489,10 @@
 									<div class="flex items-center justify-between gap-2">
 										<label
 											for="modal-import-url-step2"
-											class="flex items-center gap-1.5 text-[11px] font-semibold"
+											class="!flex items-center gap-1.5 text-[11px] font-semibold"
 										>
-											<Link2 class="text-primary h-3.5 w-3.5" aria-hidden="true" />
-											Paste connection URL to autofill fields
+											<Link2 class="text-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+											<span>Paste connection URL to autofill fields</span>
 										</label>
 										<button
 											type="button"

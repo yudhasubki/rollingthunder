@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Database, Plus, Unplug, Cable } from 'lucide-svelte';
+	import DatabaseIcon from '$lib/components/ui/DatabaseIcon.svelte';
 	import {
 		connectionState,
 		refreshConnections,
@@ -86,7 +87,7 @@
 				title="{providerOption(conn.driver).name} · {connectionEndpoint(conn)}"
 			>
 				<div class="flex h-7 w-7 items-center justify-center rounded-md">
-					<Database class="h-4 w-4 {conn.isActive ? 'text-foreground' : 'text-muted-foreground'}" />
+					<DatabaseIcon driver={conn.driver} class="h-4 w-4" />
 				</div>
 				{#if conn.isActive}
 					<div
@@ -130,7 +131,7 @@
 		>
 			<div class="rt-context-header">
 				<span class="rt-context-header-icon">
-					<Database class="h-3.5 w-3.5" />
+					<DatabaseIcon driver={contextMenuConnection.driver} class="h-3.5 w-3.5" />
 				</span>
 				<span class="min-w-0">
 					<span class="rt-context-title"

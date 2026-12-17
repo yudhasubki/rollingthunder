@@ -9,6 +9,7 @@
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import ConnectionManagerModal from '$lib/components/ConnectionManagerModal.svelte';
 	import DiagnosticsDialog from '$lib/components/DiagnosticsDialog.svelte';
+	import DatabaseIcon from '$lib/components/ui/DatabaseIcon.svelte';
 	import {
 		CONNECTION_TIMEOUT_SECONDS,
 		cancelConnectionAttempt,
@@ -519,8 +520,14 @@
 					{#each filteredProfiles as profile (profile.id)}
 						{@const environment = connectionEnvironmentOption(profile.config.environment)}
 						<article
-							class="group flex items-center gap-4 rounded-md border bg-[var(--surface-raised)] px-4 py-3.5 transition-colors hover:border-[var(--input)] hover:bg-[var(--surface-hover)]"
+							class="group flex items-center gap-3.5 rounded-md border bg-[var(--surface-raised)] px-4 py-3.5 transition-colors hover:border-[var(--input)] hover:bg-[var(--surface-hover)]"
 						>
+							<DatabaseIcon
+								driver={profile.config.driver || CONNECTION_DEFAULTS.provider}
+								framed
+								frameClass="h-9 w-9 rounded-md"
+								class="h-5 w-5"
+							/>
 							<div class="min-w-0 flex-1">
 								<div class="flex flex-wrap items-center gap-2">
 									<h2 class="truncate text-[14px] font-bold tracking-[-0.01em]">

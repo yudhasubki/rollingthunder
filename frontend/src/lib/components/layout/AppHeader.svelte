@@ -22,6 +22,7 @@
 		X
 	} from 'lucide-svelte';
 	import { focusTrap } from '$lib/actions/focusTrap';
+	import DatabaseIcon from '$lib/components/ui/DatabaseIcon.svelte';
 	import { createDropdownMenu, melt } from '@melt-ui/svelte';
 	import { onMount } from 'svelte';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
@@ -299,7 +300,7 @@
 						<span
 							class="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-[var(--surface-sunken)]"
 						>
-							<Database class="text-muted-foreground h-3.5 w-3.5" />
+							<DatabaseIcon driver={connectionStore.activeConnection.driver} class="h-4 w-4" />
 							<span
 								class="ring-background absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full ring-2 {healthColor(
 									connectionStore.activeConnection.health?.state
@@ -401,7 +402,7 @@
 										<span
 											class="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-[var(--surface-raised)]"
 										>
-											<Database class="text-muted-foreground h-3.5 w-3.5" />
+											<DatabaseIcon driver={conn.driver} class="h-4 w-4" />
 											<span
 												class="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full ring-2 ring-[var(--surface-raised)] {healthColor(
 													conn.health?.state
