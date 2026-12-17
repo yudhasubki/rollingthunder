@@ -6,7 +6,7 @@
   <h1>Rolling Thunder</h1>
 
   <p>
-    <strong>Native desktop database studio for PostgreSQL, MySQL/MariaDB, SQLite, Oracle, SQL Server, and Redis.</strong><br />
+    <strong>Native desktop database studio for PostgreSQL, MySQL/MariaDB, SQLite, Oracle, SQL Server, Redis/Valkey, MongoDB, and DynamoDB.</strong><br />
     Built with Go, Wails 3, Svelte 5, and Monaco Editor. Free, open-source, no Electron overhead.
   </p>
 
@@ -64,7 +64,7 @@ irm https://raw.githubusercontent.com/yudhasubki/rollingthunder/main/scripts/ins
 curl -fsSL https://raw.githubusercontent.com/yudhasubki/rollingthunder/main/scripts/install.cmd -o install.cmd && install.cmd && del install.cmd
 ```
 
-To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.3.0` before running the script. Prefer manual downloads? Grab binaries and `SHA256SUMS` directly from [GitHub Releases](https://github.com/yudhasubki/rollingthunder/releases).
+To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.4.0` before running the script. Prefer manual downloads? Grab binaries and `SHA256SUMS` directly from [GitHub Releases](https://github.com/yudhasubki/rollingthunder/releases).
 
 > [!NOTE]
 > Rolling Thunder is under active development. Keep independent backups before running structural changes or destructive operations on production databases.
@@ -100,7 +100,9 @@ To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.3.0` before running the sc
 | **SQLite** | Available | Attached DBs, tables, views, triggers | Schema/data sync, built-in online backup/restore | Pure-Go bundled driver |
 | **Oracle Database Free** | Stable | Schemas, tables, views, MVs, routines, triggers, dependencies | Schema/data sync, Data Pump (`.dmp`), users & grants, activity monitor | 23.x required PR gate + weekly extended |
 | **SQL Server** | Beta | Schemas, tables, views, routines, triggers, sequences, dependencies | Schema/data sync, native `.bak` backup/restore, security, activity monitor | 2022 TLS + 2025 TDS 8.0 Strict |
-| **Redis** | Beta | Logical DBs (`db0`..`db15`), key prefix browser, string/hash/list/set/zset/stream values & TTL | Direct CLI console (`PING`, `INFO`, `GET`, `HGETALL`, `SCAN`), CSV/JSON export, TLS & SSH tunnel | In-process RESP2 driver test suite |
+| **Redis / Valkey** | Beta | Logical DBs (`db0`..`db15`), smart keyspace prefix browser with key counts, TTL & type inspection | Direct CLI console (`PING`, `INFO`, `GET`, `HGETALL`, `SCAN`), CSV/JSON export, TLS & SSH tunnel | In-process RESP2 driver test suite |
+| **MongoDB** | Beta | Databases, collections with document counts, sampled BSON schema & index inspection | MongoDB console (`find`, `aggregate`, `countDocuments`, JSON commands), CSV/JSON export, TLS & SSH tunnel | Unit & command parser test suite |
+| **DynamoDB** | Beta | AWS Regions, tables with PK/SK & item counts, GSI/LSI inspection, LocalStack/DynamoDB Local support | PartiQL console (`ExecuteStatement`), item browsing/editing, CSV/JSON export, AWS credential chain | In-process mock AWS JSON-1.0 test suite |
 
 ## Full feature reference & known limitations
 
@@ -154,7 +156,7 @@ To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.3.0` before running the sc
 ## Tech stack
 
 - **Desktop runtime:** Wails 3 (`v3.1.0`)
-- **Backend:** Go 1.26+, `pgx`, `sqlx`, `go-sql-driver/mysql`, `modernc.org/sqlite`, `go-ora`, `go-mssqldb`
+- **Backend:** Go 1.26+, `pgx`, `sqlx`, `go-sql-driver/mysql`, `modernc.org/sqlite`, `go-ora`, `go-mssqldb`, `go-redis/v9`, `mongo-driver/v2`, `aws-sdk-go-v2/service/dynamodb`
 - **Frontend:** Svelte 5, TypeScript, Tailwind CSS, Melt UI, Monaco Editor
 
 ## Build from source
