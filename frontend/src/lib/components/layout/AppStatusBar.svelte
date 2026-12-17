@@ -29,7 +29,7 @@
 </script>
 
 <footer
-	class="flex h-6 shrink-0 items-center justify-between border-t bg-[var(--surface-raised)] px-3 text-[10px]"
+	class="flex h-7 shrink-0 items-center justify-between border-t bg-[var(--surface-raised)] px-3 text-[11px]"
 	role="status"
 	aria-live="polite"
 	aria-atomic="true"

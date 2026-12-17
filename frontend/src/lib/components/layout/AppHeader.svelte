@@ -266,24 +266,12 @@
 	}
 </script>
 
-<header
-	class="rt-app-header z-20 flex h-[52px] shrink-0 items-center justify-between border-b px-3"
->
+<header class="rt-app-header z-20 flex h-12 shrink-0 items-center justify-between px-3">
 	<div class="flex min-w-0 items-center">
-		<div class="flex shrink-0 items-center gap-2.5 pr-3">
-			<img
-				src="/logo.png"
-				alt=""
-				width="32"
-				height="32"
-				class="rt-brand-logo h-8 w-8 rounded-[9px]"
-			/>
+		<div class="flex shrink-0 items-center gap-2 pr-3">
+			<img src="/logo.png" alt="" width="24" height="24" class="rt-brand-logo h-6 w-6" />
 			<span class="hidden leading-none sm:block">
 				<span class="block text-[13px] font-bold tracking-[-0.02em]">{APPLICATION.name}</span>
-				<span
-					class="text-muted-foreground mt-1 block text-[9px] font-semibold tracking-[0.14em] uppercase"
-					>Database studio</span
-				>
 			</span>
 		</div>
 
@@ -311,20 +299,20 @@
 							></span>
 						</span>
 						<span class="min-w-0 flex-1">
-							<span class="flex max-w-44 items-center gap-1.5">
-								<span class="min-w-0 truncate text-[11px] font-bold">
+							<span class="flex max-w-52 items-center gap-1.5">
+								<span class="min-w-0 truncate text-[12px] font-bold">
 									{connectionStore.activeConnection.name ||
 										connectionStore.activeConnection.database}
 								</span>
 								<span
-									class="shrink-0 rounded border px-1 py-0.5 text-[9px] font-semibold {activeEnvironment.toneClass}"
+									class="shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold {activeEnvironment.toneClass}"
 									title={activeEnvironment.description}
 								>
 									{activeEnvironment.label}
 								</span>
 								{#if connectionStore.activeConnection.sshTunnel}
 									<span
-										class="border-info-border bg-info-soft text-info-foreground inline-flex shrink-0 items-center gap-0.5 rounded border px-1 py-0.5 text-[9px] font-semibold"
+										class="border-info-border bg-info-soft text-info-foreground inline-flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-semibold"
 										title="Connected through an SSH tunnel"
 									>
 										<Network class="h-2.5 w-2.5" aria-hidden="true" />
@@ -333,22 +321,22 @@
 								{/if}
 								{#if connectionStore.activeConnection.readOnly}
 									<span
-										class="text-muted-foreground flex shrink-0 items-center gap-0.5 rounded border px-1 py-0.5 text-[9px] font-semibold"
+										class="text-muted-foreground flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-semibold"
 										title={connectionStore.activeConnection.writeUnlocked
 											? 'Writes temporarily unlocked'
 											: 'Database writes are blocked'}
 									>
 										{#if connectionStore.activeConnection.writeUnlocked}
-											<Unlock class="h-2.5 w-2.5" />
+											<Unlock class="h-2.5 w-2.5" aria-hidden="true" />
 											Unlocked
 										{:else}
-											<Lock class="h-2.5 w-2.5" />
+											<Lock class="h-2.5 w-2.5" aria-hidden="true" />
 											Read only
 										{/if}
 									</span>
 								{/if}
 							</span>
-							<span class="text-muted-foreground block max-w-44 truncate text-[9px]">
+							<span class="text-muted-foreground block max-w-52 truncate font-mono text-[10px]">
 								{providerOption(connectionStore.activeConnection.driver).name} ·
 								{connectionEndpoint(connectionStore.activeConnection)}
 							</span>
@@ -566,34 +554,34 @@
 		{/if}
 	</div>
 
-	<div class="flex shrink-0 items-center gap-1">
+	<div class="flex shrink-0 items-center gap-1.5">
 		<button
 			type="button"
-			class="rt-toolbar-button hidden h-8 cursor-pointer gap-2 px-2.5 text-[10px] font-semibold lg:inline-flex"
+			class="rt-toolbar-button hidden h-8 gap-1.5 px-2.5 text-[12px] font-medium lg:inline-flex"
 			onclick={openDatabaseTools}
 			disabled={!connectionStore.activeConnection}
 			title="Schema migration, backup, security, and activity"
 		>
-			<ArchiveRestore class="h-3.5 w-3.5" />
-			<span>Database tools</span>
+			<ArchiveRestore class="h-3.5 w-3.5" aria-hidden="true" />
+			<span>Tools</span>
 		</button>
 		<button
 			type="button"
-			class="rt-toolbar-button hidden h-8 cursor-pointer gap-2 px-2.5 text-[10px] font-semibold md:inline-flex"
+			class="rt-toolbar-button border-border hidden h-8 gap-2 px-2.5 text-[12px] font-medium md:inline-flex"
 			onclick={openCommandPalette}
 			title="Command palette"
 			aria-label="Open command palette"
 		>
-			<Search class="h-3.5 w-3.5" />
+			<Search class="h-3.5 w-3.5" aria-hidden="true" />
 			<span>Commands</span>
-			<span class="text-muted-foreground rounded border px-1 py-0.5 font-mono text-[8px]">⌘K</span>
+			<span class="text-muted-foreground rounded border px-1 py-0.5 font-mono text-[10px]">⌘K</span>
 		</button>
 		<button
-			class="rt-primary-button inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-xs font-semibold"
+			class="rt-primary-button inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[12px] font-semibold"
 			onclick={openQueryTab}
 			disabled={!connectionStore.activeConnection}
 		>
-			<TerminalSquare class="h-3.5 w-3.5" />
+			<TerminalSquare class="h-3.5 w-3.5" aria-hidden="true" />
 			<span class="hidden sm:inline">New query</span>
 		</button>
 
@@ -664,7 +652,7 @@
 	<div class="fixed inset-0 z-[120] flex items-center justify-center p-5">
 		<button
 			type="button"
-			class="bg-overlay/45 absolute inset-0 cursor-default backdrop-blur-[2px]"
+			class="bg-overlay/55 absolute inset-0 cursor-default"
 			aria-label="Cancel write unlock"
 			onclick={() => {
 				if (!writeGuardBusy) writeGuardOpen = false;

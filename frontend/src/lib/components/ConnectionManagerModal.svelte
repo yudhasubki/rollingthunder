@@ -928,13 +928,31 @@
 			connectionElapsedSeconds = seconds;
 		});
 		showMessage(
-			`Connecting to ${endpoint}. Automatic timeout after ${CONNECTION_TIMEOUT_SECONDS} seconds.`
+			`Saving & connecting to ${endpoint}. Timeout after ${CONNECTION_TIMEOUT_SECONDS}s.`
 		);
 
 		try {
+			if (!connectionName.trim()) {
+				connectionName =
+					provider === 'sqlite'
+						? databaseName.split(/[\\/]/).pop() || 'SQLite'
+						: `${databaseName || host || 'Database'}${sshEnabled ? ' (SSH)' : ''}`;
+			}
 			const config = buildConfig();
-			const response = editingId
-				? await ConnectWithProfile(editingId, config, attemptID)
+			let profileId = editingId;
+			const persistResponse = profileId
+				? await UpdateConnection(profileId, config)
+				: await SaveConnection(config);
+			if (persistResponse.errors?.length) {
+				throw createServiceError(persistResponse.errors[0], 'Could not save connection profile');
+			}
+			profileId = persistResponse.data?.id || profileId;
+			if (profileId) {
+				editingId = profileId;
+			}
+
+			const response = profileId
+				? await ConnectWithProfile(profileId, config, attemptID)
 				: await Connect(
 						new db.ConnectRequest({
 							driver: provider || CONNECTION_DEFAULTS.provider,
@@ -1105,28 +1123,28 @@
 </script>
 
 {#if open}
-	<div class="fixed inset-0 z-[100] flex items-center justify-center p-6">
+	<div class="fixed inset-0 z-[100] flex items-center justify-center p-5">
 		<button
 			type="button"
-			class="bg-overlay/45 absolute inset-0 cursor-default backdrop-blur-[2px]"
+			class="bg-overlay/55 absolute inset-0 cursor-default"
 			aria-label="Close connection manager"
 			onclick={closeModal}
 		></button>
 
 		<div
 			use:focusTrap
-			class="rt-popover relative flex h-[min(640px,calc(100vh-48px))] w-[min(960px,calc(100vw-48px))] flex-col overflow-hidden rounded-xl"
+			class="rt-popover relative flex h-[min(680px,calc(100vh-40px))] w-[min(980px,calc(100vw-40px))] flex-col overflow-hidden rounded-lg"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="connection-manager-title"
 		>
-			<header class="flex h-14 shrink-0 items-center justify-between border-b px-4">
+			<header class="flex h-14 shrink-0 items-center justify-between border-b px-5">
 				<div class="flex min-w-0 items-center gap-2.5">
-					<img src="/logo.png" alt="" class="rt-brand-logo h-8 w-8 rounded-lg" />
+					<img src="/logo.png" alt="" width="28" height="28" class="rt-brand-logo h-7 w-7" />
 					<div class="min-w-0">
-						<h2 id="connection-manager-title" class="text-[13px] font-bold">Manage connections</h2>
-						<p class="text-muted-foreground mt-0.5 text-[9px]">
-							Add, edit, or connect a database profile in one place.
+						<h2 id="connection-manager-title" class="text-[14px] font-bold">Manage connections</h2>
+						<p class="text-muted-foreground text-[11px]">
+							Configure database endpoints, TLS, and SSH tunnel profiles.
 						</p>
 					</div>
 				</div>
@@ -1137,68 +1155,70 @@
 					disabled={action !== null}
 					aria-label="Close connection manager"
 				>
-					<X class="h-4 w-4" />
+					<X class="h-4 w-4" aria-hidden="true" />
 				</button>
 			</header>
 
-			<div class="grid min-h-0 flex-1 grid-cols-[286px_minmax(0,1fr)]">
-				<aside class="flex min-h-0 flex-col border-r bg-[var(--surface-sunken)]">
+			<div class="grid min-h-0 flex-1 grid-cols-[272px_minmax(0,1fr)]">
+				<aside class="flex min-h-0 flex-col border-r bg-[var(--sidebar)]">
 					<div class="border-b p-3">
 						<div class="relative">
 							<Search
 								class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
+								aria-hidden="true"
 							/>
 							<input
 								type="search"
-								class="rt-input h-8 w-full pr-3 pl-8 text-[10px]"
+								aria-label="Search saved profiles"
+								class="rt-input h-9 w-full pr-3 pl-8 text-[12px]"
 								placeholder="Search profiles"
 								bind:value={searchQuery}
 							/>
 						</div>
 						<button
 							type="button"
-							class="mt-2 flex h-8 w-full items-center justify-center gap-2 rounded-md border bg-[var(--surface-raised)] text-[10px] font-bold hover:bg-[var(--surface-hover)]"
+							class="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-md border bg-[var(--surface-raised)] text-[12px] font-semibold hover:bg-[var(--surface-hover)]"
 							onclick={newProfile}
 						>
-							<Plus class="h-3.5 w-3.5" />
+							<Plus class="h-3.5 w-3.5" aria-hidden="true" />
 							New connection
 						</button>
 					</div>
 
-					<div class="min-h-0 flex-1 overflow-auto p-2">
+					<div class="min-h-0 flex-1 overflow-auto p-2.5">
 						<div
-							class="text-muted-foreground flex items-center justify-between px-2 py-1.5 text-[8px] font-bold tracking-[0.12em] uppercase"
+							class="text-muted-foreground flex items-center justify-between px-2 py-1.5 text-[11px] font-semibold"
 						>
 							<span>Saved profiles</span>
-							<span>{filteredProfiles.length}</span>
+							<span class="font-mono tabular-nums">{filteredProfiles.length}</span>
 						</div>
 
 						{#if loadingProfiles}
 							<div
-								class="text-muted-foreground flex items-center justify-center gap-2 py-10 text-[10px]"
+								class="text-muted-foreground flex items-center justify-center gap-2 py-10 text-[12px]"
 							>
-								<Loader2 class="h-3.5 w-3.5 animate-spin" />
+								<Loader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
 								Loading profiles
 							</div>
 						{:else if filteredProfiles.length === 0}
-							<div class="text-muted-foreground px-5 py-10 text-center">
-								<Database class="mx-auto h-5 w-5 opacity-50" />
-								<p class="mt-2 text-[10px] font-semibold">
+							<div class="text-muted-foreground px-4 py-10 text-center">
+								<Database class="mx-auto h-5 w-5 opacity-60" aria-hidden="true" />
+								<p class="mt-2 text-[12px] font-semibold">
 									{searchQuery ? 'No matching profiles' : 'No saved profiles'}
 								</p>
 							</div>
 						{:else}
-							<div class="space-y-2">
+							<div class="space-y-3">
 								{#each groupedProfiles as group (group.name)}
 									<div>
 										<div
-											class="text-muted-foreground flex items-center gap-2 px-2 py-1 text-[7px] font-bold tracking-[0.1em] uppercase"
+											class="text-muted-foreground flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold"
 										>
-											<FolderOpen class="h-3 w-3" />
+											<FolderOpen class="h-3 w-3" aria-hidden="true" />
 											<span class="min-w-0 flex-1 truncate">{group.name}</span>
-											<span>{group.items.length}</span>
+											<span class="font-mono text-[10px] tabular-nums">{group.items.length}</span>
 										</div>
-										<div class="space-y-0.5">
+										<div class="space-y-1">
 											{#each group.items as profile (profile.id)}
 												{@const profileProvider =
 													providers.find(
@@ -1210,40 +1230,39 @@
 												)}
 												<button
 													type="button"
-													class="group relative flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors {editingId ===
+													class="group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors {editingId ===
 													profile.id
-														? 'text-foreground bg-[var(--surface-raised)] shadow-sm'
-														: 'text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]'}"
+														? 'text-foreground border-border border bg-[var(--surface-raised)]'
+														: 'text-muted-foreground hover:text-foreground border border-transparent hover:bg-[var(--surface-hover)]'}"
 													onclick={() => selectProfile(profile)}
 												>
 													{#if editingId === profile.id}
 														<span
-															class="bg-foreground absolute top-2 bottom-2 left-0 w-0.5 rounded-r"
+															class="bg-primary absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r"
+															aria-hidden="true"
 														></span>
 													{/if}
 													<span
-														class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border font-mono text-[8px] font-bold"
+														class="bg-muted text-foreground flex h-7 w-7 shrink-0 items-center justify-center rounded font-mono text-[10px] font-bold"
 													>
 														{profileProvider.mark}
 													</span>
 													<span class="min-w-0 flex-1">
-														<span class="block truncate text-[10px] font-bold">
+														<span class="block truncate text-[12px] font-semibold">
 															{profile.config.name || 'Unnamed profile'}
 														</span>
-														<span class="mt-0.5 block truncate font-mono text-[8px]">
+														<span class="mt-0.5 block truncate font-mono text-[10px]">
 															{profile.config.tags?.[0]
 																? `${profile.config.tags[0]} · ${profileEndpoint(profile)}`
 																: profileEndpoint(profile)}
 														</span>
 													</span>
 													<span
-														class="h-1.5 w-1.5 shrink-0 rounded-full {profileEnvironment.dotClass}"
+														class="h-2 w-2 shrink-0 rounded-full {profileEnvironment.dotClass}"
 														title={profileEnvironment.label}
 													></span>
 													{#if isConnected(profile)}
-														<span
-															class="bg-success h-1.5 w-1.5 shrink-0 rounded-full"
-															title="Connected"
+														<span class="bg-success h-2 w-2 shrink-0 rounded-full" title="Connected"
 														></span>
 													{/if}
 												</button>
@@ -1263,12 +1282,12 @@
 						void connectProfile();
 					}}
 				>
-					<div class="flex h-[66px] shrink-0 items-center justify-between border-b px-5">
+					<div class="flex h-16 shrink-0 items-center justify-between border-b px-5">
 						<div class="flex min-w-0 items-center gap-3">
 							{#if selectedProvider}
 								<button
 									type="button"
-									class="rt-toolbar-button h-8 shrink-0 gap-1.5 px-2.5 text-[9px] font-semibold"
+									class="rt-toolbar-button border-border h-8 shrink-0 gap-1.5 px-2.5 text-[11px] font-semibold"
 									onclick={() => {
 										provider = '';
 										message = '';
@@ -1276,20 +1295,19 @@
 									disabled={action !== null}
 									aria-label="Back to database providers"
 								>
-									<ArrowLeft class="h-3 w-3" />
-									Back
+									<ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+									Providers
 								</button>
-								<span class="h-8 border-l"></span>
 							{/if}
 							<div class="min-w-0">
-								<p class="text-muted-foreground text-[8px] font-bold tracking-[0.12em] uppercase">
+								<p class="text-muted-foreground text-[11px] font-medium">
 									{selectedProvider
 										? editingId
-											? 'Saved profile'
-											: 'New profile'
-										: 'New connection'}
+											? 'Editing saved profile'
+											: 'New connection profile'
+										: 'Step 1 of 2'}
 								</p>
-								<h3 class="mt-1 truncate text-[13px] font-bold">
+								<h3 class="truncate text-[14px] font-bold">
 									{selectedProvider
 										? connectionName || 'Untitled connection'
 										: 'Choose a database provider'}
@@ -1298,42 +1316,40 @@
 						</div>
 						{#if selectedProvider}
 							<div class="text-right">
-								<p class="text-muted-foreground font-mono text-[8px]">{endpoint}</p>
-								<p class="mt-1 text-[8px] font-semibold">{selectedProvider.name}</p>
+								<p class="text-muted-foreground font-mono text-[11px]">{endpoint}</p>
+								<p class="text-[11px] font-semibold">{selectedProvider.name}</p>
 							</div>
-						{:else}
-							<span class="text-muted-foreground text-[9px] font-semibold">Step 1 of 2</span>
 						{/if}
 					</div>
 
-					<div class="min-h-0 flex-1 overflow-auto p-5">
-						{#if message}
-							<div
-								role="status"
-								aria-live="polite"
-								class="mb-4 flex items-center gap-2 rounded-md border px-3 py-2 text-[10px] font-semibold {messageLevel ===
-								'error'
-									? 'border-danger-border bg-danger-soft text-danger-foreground'
-									: messageLevel === 'success'
-										? 'border-success-border bg-success-soft text-success-foreground'
-										: 'text-muted-foreground bg-[var(--surface-sunken)]'}"
-							>
-								{#if action}
-									<Loader2 class="h-3.5 w-3.5 shrink-0 animate-spin" />
-								{:else if messageLevel === 'success'}
-									<Check class="h-3.5 w-3.5 shrink-0" />
-								{:else}
-									<AlertCircle class="h-3.5 w-3.5 shrink-0" />
-								{/if}
-								<span class="min-w-0 flex-1">{message}</span>
-								{#if action === 'connect'}
-									<span class="shrink-0 font-mono text-[8px] tabular-nums">
-										{connectionElapsedSeconds}s / {CONNECTION_TIMEOUT_SECONDS}s
-									</span>
-								{/if}
-							</div>
-						{/if}
+					{#if message}
+						<div
+							role="status"
+							aria-live="polite"
+							class="flex shrink-0 items-center gap-2 border-b px-5 py-2.5 text-[12px] font-medium {messageLevel ===
+							'error'
+								? 'border-danger-border bg-danger-soft text-danger-foreground'
+								: messageLevel === 'success'
+									? 'border-success-border bg-success-soft text-success-foreground'
+									: 'text-muted-foreground bg-[var(--surface-sunken)]'}"
+						>
+							{#if action}
+								<Loader2 class="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+							{:else if messageLevel === 'success'}
+								<Check class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+							{:else}
+								<AlertCircle class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+							{/if}
+							<span class="min-w-0 flex-1 break-words">{message}</span>
+							{#if action === 'connect'}
+								<span class="shrink-0 font-mono text-[11px] tabular-nums">
+									{connectionElapsedSeconds}s / {CONNECTION_TIMEOUT_SECONDS}s
+								</span>
+							{/if}
+						</div>
+					{/if}
 
+					<div class="min-h-0 flex-1 overflow-auto p-5">
 						{#if !selectedProvider}
 							<div class="mx-auto max-w-[520px] py-2">
 								<p class="text-muted-foreground text-[9px] font-bold tracking-[0.12em] uppercase">
@@ -2208,21 +2224,21 @@
 						{/if}
 					</div>
 
-					<footer class="flex h-[58px] shrink-0 items-center justify-between border-t px-5">
+					<footer class="flex h-14 shrink-0 items-center justify-between border-t px-5">
 						<div>
 							{#if editingId}
 								<button
 									type="button"
-									class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[10px] font-semibold {deleteConfirm
+									class="inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold {deleteConfirm
 										? 'bg-danger text-on-solid'
-										: 'text-muted-foreground hover:bg-danger-soft hover:text-danger'}"
+										: 'text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground'}"
 									onclick={deleteProfile}
 									disabled={action !== null}
 								>
 									{#if action === 'delete'}
-										<Loader2 class="h-3 w-3 animate-spin" />
+										<Loader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
 									{:else}
-										<Trash2 class="h-3 w-3" />
+										<Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
 									{/if}
 									{deleteConfirm ? 'Confirm delete' : 'Delete'}
 								</button>
@@ -2232,44 +2248,44 @@
 							{#if selectedProvider}
 								<button
 									type="button"
-									class="rt-toolbar-button border-border h-8 gap-1.5 px-3 text-[10px] font-bold"
+									class="rt-toolbar-button border-border h-9 gap-1.5 px-3.5 text-[12px] font-semibold"
 									onclick={saveProfile}
 									disabled={action !== null}
 								>
 									{#if action === 'save'}
-										<Loader2 class="h-3 w-3 animate-spin" />
+										<Loader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
 									{:else}
-										<Save class="h-3 w-3" />
+										<Save class="h-3.5 w-3.5" aria-hidden="true" />
 									{/if}
 									Save profile
 								</button>
 								{#if action === 'connect'}
 									<button
 										type="button"
-										class="border-danger-border bg-danger-soft text-danger-foreground hover:bg-danger-soft inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[10px] font-bold transition-colors disabled:opacity-50"
+										class="border-danger-border bg-danger-soft text-danger-foreground hover:bg-danger-soft inline-flex h-9 items-center gap-1.5 rounded-md border px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
 										onclick={cancelConnection}
 										disabled={cancellingConnection}
 									>
 										{#if cancellingConnection}
-											<Loader2 class="h-3 w-3 animate-spin" />
+											<Loader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
 											Cancelling
 										{:else}
-											<X class="h-3 w-3" />
+											<X class="h-3.5 w-3.5" aria-hidden="true" />
 											Cancel · {connectionElapsedSeconds}s
 										{/if}
 									</button>
 								{:else}
 									<button
 										type="submit"
-										class="rt-primary-button inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[10px] font-bold disabled:opacity-50"
+										class="rt-primary-button inline-flex h-9 items-center gap-1.5 rounded-md px-4 text-[12px] font-semibold disabled:opacity-50"
 										disabled={action !== null}
 									>
-										<Play class="h-3 w-3" fill="currentColor" />
-										Connect
+										<Play class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
+										Save & Connect
 									</button>
 								{/if}
 							{:else}
-								<span class="text-muted-foreground text-[9px] font-semibold">
+								<span class="text-muted-foreground text-[11px] font-medium">
 									Select a provider to continue
 								</span>
 							{/if}

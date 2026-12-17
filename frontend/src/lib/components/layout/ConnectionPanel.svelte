@@ -65,7 +65,7 @@
 </script>
 
 <aside
-	class="flex h-full w-[58px] shrink-0 flex-col items-center border-r bg-[var(--rail)] py-2.5"
+	class="flex h-full w-[54px] shrink-0 flex-col items-center border-r bg-[var(--rail)] py-2.5"
 	aria-label="Connections"
 >
 	<div
@@ -90,7 +90,8 @@
 				</div>
 				{#if conn.isActive}
 					<div
-						class="bg-foreground absolute top-1/2 -left-[7px] h-5 w-[2px] -translate-y-1/2 rounded-r-full"
+						class="bg-primary absolute top-1/2 -left-[6px] h-5 w-[3px] -translate-y-1/2 rounded-r"
+						aria-hidden="true"
 					></div>
 				{/if}
 				<div
