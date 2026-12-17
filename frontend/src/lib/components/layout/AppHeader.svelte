@@ -148,6 +148,9 @@
 
 	function connectionEndpoint(connection: NonNullable<typeof connectionStore.activeConnection>) {
 		if (connection.driver === 'sqlite') return connection.database;
+		if (connection.driver === 'redis') {
+			return `db ${connection.database || '0'} · ${connection.host}`;
+		}
 		return `${connection.database} · ${connection.host}`;
 	}
 

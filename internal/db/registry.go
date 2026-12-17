@@ -8,6 +8,7 @@ import (
 	"rollingthunder/pkg/database/mysql"
 	"rollingthunder/pkg/database/oracle"
 	"rollingthunder/pkg/database/postgres"
+	redisdriver "rollingthunder/pkg/database/redis"
 	sqlitedriver "rollingthunder/pkg/database/sqlite"
 	"rollingthunder/pkg/database/sqlserver"
 )
@@ -83,6 +84,19 @@ func NewDriver(ctx context.Context, driver string, cfg database.Config) (databas
 			AuthMode:      cfg.SQLServerAuthMode,
 			EntraClientID: cfg.SQLServerEntraClientID,
 			EntraTenantID: cfg.SQLServerEntraTenantID,
+		}), nil
+	case database.DriverRedis:
+		return redisdriver.NewRedis(ctx, redisdriver.Config{
+			Host:          cfg.Host,
+			Port:          cfg.Port,
+			User:          cfg.User,
+			Password:      cfg.Password,
+			Db:            cfg.Db,
+			SSLMode:       cfg.SSLMode,
+			SSLRootCert:   cfg.SSLRootCert,
+			SSLCert:       cfg.SSLCert,
+			SSLKey:        cfg.SSLKey,
+			TLSServerName: cfg.TLSServerName,
 		}), nil
 	default:
 		return nil, fmt.Errorf("unsupported database type: %s", driver)

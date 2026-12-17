@@ -14,12 +14,14 @@ const (
 	DriverSQLite    = "sqlite"
 	DriverOracle    = "oracle"
 	DriverSQLServer = "sqlserver"
+	DriverRedis     = "redis"
 
 	DefaultHost          = "127.0.0.1"
 	DefaultPostgresPort  = "5432"
 	DefaultMySQLPort     = "3306"
 	DefaultOraclePort    = "1521"
 	DefaultSQLServerPort = "1433"
+	DefaultRedisPort     = "6379"
 	DefaultSSHPort       = "22"
 	DefaultSSLMode       = "disable"
 
@@ -304,7 +306,8 @@ func (config Config) ValidateSafety() error {
 		DriverMariaDB,
 		DriverSQLite,
 		DriverOracle,
-		DriverSQLServer:
+		DriverSQLServer,
+		DriverRedis:
 	default:
 		return fmt.Errorf("database driver is not supported")
 	}

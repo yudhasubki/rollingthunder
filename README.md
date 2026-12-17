@@ -6,7 +6,7 @@
   <h1>Rolling Thunder</h1>
 
   <p>
-    <strong>Native desktop database studio for PostgreSQL, MySQL/MariaDB, SQLite, Oracle, and SQL Server.</strong><br />
+    <strong>Native desktop database studio for PostgreSQL, MySQL/MariaDB, SQLite, Oracle, SQL Server, and Redis.</strong><br />
     Built with Go, Wails 3, Svelte 5, and Monaco Editor. Free, open-source, no Electron overhead.
   </p>
 
@@ -100,6 +100,7 @@ To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.3.0` before running the sc
 | **SQLite** | Available | Attached DBs, tables, views, triggers | Schema/data sync, built-in online backup/restore | Pure-Go bundled driver |
 | **Oracle Database Free** | Stable | Schemas, tables, views, MVs, routines, triggers, dependencies | Schema/data sync, Data Pump (`.dmp`), users & grants, activity monitor | 23.x required PR gate + weekly extended |
 | **SQL Server** | Beta | Schemas, tables, views, routines, triggers, sequences, dependencies | Schema/data sync, native `.bak` backup/restore, security, activity monitor | 2022 TLS + 2025 TDS 8.0 Strict |
+| **Redis** | Beta | Logical DBs (`db0`..`db15`), key prefix browser, string/hash/list/set/zset/stream values & TTL | Direct CLI console (`PING`, `INFO`, `GET`, `HGETALL`, `SCAN`), CSV/JSON export, TLS & SSH tunnel | In-process RESP2 driver test suite |
 
 ## Full feature reference & known limitations
 

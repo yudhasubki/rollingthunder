@@ -769,6 +769,9 @@
 	function profileEndpoint(profile: db.SavedConnection): string {
 		const config = profile.config;
 		if ((config.driver || CONNECTION_DEFAULTS.provider) === 'sqlite') return config.db;
+		if ((config.driver || CONNECTION_DEFAULTS.provider) === 'redis') {
+			return `${config.host}:${config.port || '6379'} / db ${config.db || '0'}`;
+		}
 		if (
 			(config.driver || CONNECTION_DEFAULTS.provider) === 'oracle' &&
 			config.oracleConnectionMode === 'tns'

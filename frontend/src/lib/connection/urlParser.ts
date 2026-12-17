@@ -27,7 +27,9 @@ const SCHEME_TO_PROVIDER: Record<string, ProviderId> = {
 	oracle: 'oracle',
 	sqlite: 'sqlite',
 	sqlite3: 'sqlite',
-	file: 'sqlite'
+	file: 'sqlite',
+	redis: 'redis',
+	rediss: 'redis'
 };
 
 function defaultPortFor(provider: ProviderId): string {
@@ -123,7 +125,7 @@ export function parseConnectionURL(rawInput: string): ParsedConnectionURL {
 	const schemeMatch = cleaned.match(/^([A-Za-z][A-Za-z0-9+.-]*):(.*)$/);
 	if (!schemeMatch) {
 		throw new Error(
-			'Connection URL must start with a scheme like postgres://, mysql://, sqlserver://, oracle://, or sqlite://.'
+			'Connection URL must start with a scheme like postgres://, mysql://, sqlserver://, oracle://, redis://, or sqlite://.'
 		);
 	}
 
@@ -131,7 +133,7 @@ export function parseConnectionURL(rawInput: string): ParsedConnectionURL {
 	const provider = SCHEME_TO_PROVIDER[scheme];
 	if (!provider) {
 		throw new Error(
-			`Unsupported scheme "${scheme}". Supported: postgres, mysql, mariadb, sqlserver, oracle, sqlite.`
+			`Unsupported scheme "${scheme}". Supported: postgres, mysql, mariadb, sqlserver, oracle, redis, sqlite.`
 		);
 	}
 
@@ -196,10 +198,14 @@ export function parseConnectionURL(rawInput: string): ParsedConnectionURL {
 		parsed.searchParams.get('db') ||
 		parsed.searchParams.get('service_name') ||
 		'';
-	const database = pathDatabase || queryDatabase.trim();
-	const sslMode = inferTLSMode(provider, parsed.searchParams);
+	const database = pathDatabase || queryDatabase.trim() || (provider === 'redis' ? '0' : '');
+	const sslMode =
+		scheme === 'rediss'
+			? normalizeTLSModeForProvider('require', provider)
+			: inferTLSMode(provider, parsed.searchParams);
 
-	const suggestedName = database ? `${database} (${host})` : host;
+	const suggestedName =
+		provider === 'redis' ? `${host} (db ${database})` : database ? `${database} (${host})` : host;
 
 	return {
 		provider,

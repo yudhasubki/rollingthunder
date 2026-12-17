@@ -31,7 +31,7 @@ export const TIME = Object.freeze({
 	millisecondsPerSecond: 1_000
 });
 
-export type ProviderId = 'postgres' | 'mysql' | 'sqlite' | 'oracle' | 'sqlserver';
+export type ProviderId = 'postgres' | 'mysql' | 'sqlite' | 'oracle' | 'sqlserver' | 'redis';
 export type ConnectionEnvironment = 'unclassified' | 'development' | 'staging' | 'production';
 export type ConnectionAccessMode = 'read-write' | 'read-only';
 export type OracleConnectionMode = 'direct' | 'tns';
@@ -116,6 +116,18 @@ export const DATABASE_PROVIDERS: ReadonlyArray<{
 		supportsClientCertificates: false,
 		available: true,
 		mark: 'MS'
+	},
+	{
+		id: 'redis',
+		name: 'Redis',
+		description: 'Key-value browser, TTL inspection, and direct Redis commands.',
+		defaultPort: '6379',
+		defaultDatabase: '0',
+		defaultUser: '',
+		databaseLabel: 'Database index',
+		supportsClientCertificates: true,
+		available: true,
+		mark: 'RD'
 	}
 ];
 

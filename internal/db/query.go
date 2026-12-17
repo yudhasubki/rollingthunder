@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"rollingthunder/pkg/database"
+	redisdriver "rollingthunder/pkg/database/redis"
 	"rollingthunder/pkg/response"
 
 	"github.com/google/uuid"
@@ -98,6 +99,16 @@ func (s *Service) CancelQuery(
 	return response.BaseResponse[bool]{Data: true}
 }
 
+func (s *Service) connectionEngine(connectionID string) string {
+	s.mu.RLock()
+	conn := s.connections[strings.TrimSpace(connectionID)]
+	s.mu.RUnlock()
+	if conn == nil || conn.Driver == nil {
+		return ""
+	}
+	return conn.Driver.Capabilities().Engine
+}
+
 func (s *Service) ExecuteQuery(
 	request database.QueryRequest,
 ) response.BaseResponse[database.QueryResult] {
@@ -107,57 +118,73 @@ func (s *Service) ExecuteQuery(
 			http.StatusBadRequest,
 			errorCodeInvalidRequest,
 			"Query is empty",
-			"Enter a SQL statement before running it.",
+			"Enter a statement or command before running it.",
 			"Select a statement or place the cursor inside the statement to execute.",
 		)
 	}
 
-	if control := database.FindTransactionControl(request.Query); control != "" {
-		return serviceErrorWithCode[database.QueryResult](
-			http.StatusConflict,
-			errorCodeTransactionControl,
-			"Use explicit transaction controls",
-			fmt.Sprintf(
-				"%s cannot be run as a pooled auto-commit query.",
-				control,
-			),
-			"Use Begin, Commit, and Rollback in the SQL editor toolbar so every statement stays on the same database transaction.",
-		)
-	}
+	isRedis := s.connectionEngine(request.ConnectionID) == database.DriverRedis
+	var statements []string
+	if isRedis {
+		statements = redisdriver.SplitCommands(request.Query)
+		if len(statements) == 0 {
+			return serviceErrorWithCode[database.QueryResult](
+				http.StatusBadRequest,
+				errorCodeInvalidRequest,
+				"Command is empty",
+				"No executable Redis command was found.",
+				"Enter a Redis command such as PING, INFO, GET key, or SCAN 0.",
+			)
+		}
+	} else {
+		if control := database.FindTransactionControl(request.Query); control != "" {
+			return serviceErrorWithCode[database.QueryResult](
+				http.StatusConflict,
+				errorCodeTransactionControl,
+				"Use explicit transaction controls",
+				fmt.Sprintf(
+					"%s cannot be run as a pooled auto-commit query.",
+					control,
+				),
+				"Use Begin, Commit, and Rollback in the SQL editor toolbar so every statement stays on the same database transaction.",
+			)
+		}
 
-	statements, err := database.SplitSQLStatements(request.Query)
-	if err != nil {
-		return serviceErrorWithCode[database.QueryResult](
-			http.StatusBadRequest,
-			errorCodeInvalidRequest,
-			"Invalid query batch",
-			err.Error(),
-			"Run fewer statements at once or select one statement in the editor.",
-		)
-	}
-	if len(statements) == 0 {
-		return serviceErrorWithCode[database.QueryResult](
-			http.StatusBadRequest,
-			errorCodeInvalidRequest,
-			"Query is empty",
-			"The selected SQL contains no executable statement.",
-			"Select a statement or place the cursor inside one before running it.",
-		)
-	}
+		var err error
+		statements, err = database.SplitSQLStatements(request.Query)
+		if err != nil {
+			return serviceErrorWithCode[database.QueryResult](
+				http.StatusBadRequest,
+				errorCodeInvalidRequest,
+				"Invalid query batch",
+				err.Error(),
+				"Run fewer statements at once or select one statement in the editor.",
+			)
+		}
+		if len(statements) == 0 {
+			return serviceErrorWithCode[database.QueryResult](
+				http.StatusBadRequest,
+				errorCodeInvalidRequest,
+				"Query is empty",
+				"The selected SQL contains no executable statement.",
+				"Select a statement or place the cursor inside one before running it.",
+			)
+		}
 
-	safety := database.AnalyzeQuerySafety(request.Query)
-	if safety.RequiresConfirmation() && !request.AllowUnfilteredMutation {
-		mutations := strings.Join(safety.UnfilteredMutations, " and ")
-		return serviceErrorWithCode[database.QueryResult](
-			http.StatusConflict,
-			errorCodeUnsafeMutation,
-			"Unfiltered mutation requires confirmation",
-			fmt.Sprintf(
-				"%s without a top-level WHERE clause can affect every row.",
-				mutations,
-			),
-			"Review the statement, add a WHERE clause, or explicitly confirm that you want to run it.",
-		)
+		safety := database.AnalyzeQuerySafety(request.Query)
+		if safety.RequiresConfirmation() && !request.AllowUnfilteredMutation {
+			mutations := strings.Join(safety.UnfilteredMutations, " and ")
+			return serviceErrorWithCode[database.QueryResult](
+				http.StatusConflict,
+				errorCodeUnsafeMutation,
+				"Unfiltered mutation requires confirmation",
+				fmt.Sprintf(
+					"%s without a top-level WHERE clause can affect every row.",
+					mutations,
+				),
+				"Review the statement, add a WHERE clause, or explicitly confirm that you want to run it.",
+			)
+		}
 	}
 
 	ctx, attempt, err := s.startQueryAttempt(request.AttemptID)
@@ -231,7 +258,18 @@ func (s *Service) executeQueryBatch(
 		run              queryStatementRunner
 		release          func()
 	)
-	requiresWrite := database.FindWriteStatement(request.Query) != ""
+	isRedis := s.connectionEngine(request.ConnectionID) == database.DriverRedis
+	requiresWrite := false
+	if isRedis {
+		for _, stmt := range statements {
+			if redisdriver.IsWriteCommand(stmt) {
+				requiresWrite = true
+				break
+			}
+		}
+	} else {
+		requiresWrite = database.FindWriteStatement(request.Query) != ""
+	}
 
 	if strings.TrimSpace(request.TransactionID) != "" {
 		s.transactionMu.RLock()
@@ -296,17 +334,22 @@ func (s *Service) executeQueryBatch(
 	}
 
 	for index, statement := range statements {
-		boundQuery, args, err := database.BindQueryVariables(
-			statement,
-			capabilityDriver,
-			request.Variables,
-		)
-		if err != nil {
-			return database.QueryResult{}, fmt.Errorf(
-				"statement %d: %w",
-				index+1,
-				err,
+		boundQuery := statement
+		var args []interface{}
+		if !isRedis {
+			var bindErr error
+			boundQuery, args, bindErr = database.BindQueryVariables(
+				statement,
+				capabilityDriver,
+				request.Variables,
 			)
+			if bindErr != nil {
+				return database.QueryResult{}, fmt.Errorf(
+					"statement %d: %w",
+					index+1,
+					bindErr,
+				)
+			}
 		}
 		result, err := run(ctx, boundQuery, database.QueryOptions{
 			MaxRows: database.DefaultQueryResultLimit,

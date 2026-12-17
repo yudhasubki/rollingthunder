@@ -40,10 +40,24 @@ test('parses MySQL, MariaDB, SQL Server, Oracle, and SQLite URLs with defaults',
 	assert.equal(sqlite.provider, 'sqlite');
 	assert.equal(sqlite.database, '/var/data/local.db');
 	assert.equal(sqlite.suggestedName, 'local.db');
+
+	const redis = parseConnectionURL('redis://:topsecret@cache.internal:6379/2');
+	assert.equal(redis.provider, 'redis');
+	assert.equal(redis.port, '6379');
+	assert.equal(redis.username, '');
+	assert.equal(redis.password, 'topsecret');
+	assert.equal(redis.database, '2');
+	assert.equal(redis.sslMode, 'disable');
+
+	const rediss = parseConnectionURL('rediss://default:pass@upstash.example.com');
+	assert.equal(rediss.provider, 'redis');
+	assert.equal(rediss.port, '6379');
+	assert.equal(rediss.database, '0');
+	assert.equal(rediss.sslMode, 'require');
 });
 
 test('rejects unsupported or malformed connection URLs clearly', () => {
 	assert.throws(() => parseConnectionURL(''), /Paste a connection URL/);
-	assert.throws(() => parseConnectionURL('redis://localhost:6379'), /Unsupported scheme/);
+	assert.throws(() => parseConnectionURL('mongodb://localhost:27017'), /Unsupported scheme/);
 	assert.throws(() => parseConnectionURL('postgres:///missing-host'), /missing a hostname/);
 });

@@ -26,6 +26,7 @@
 		if (raw.includes('sqlserver') || raw.includes('mssql') || raw.includes('sql server')) {
 			return 'sqlserver';
 		}
+		if (raw.includes('redis') || raw.includes('valkey')) return 'redis';
 		return null;
 	});
 

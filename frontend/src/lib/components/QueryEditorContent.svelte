@@ -1379,14 +1379,21 @@
 		<div class="flex min-w-0 items-center gap-2">
 			<Play class="text-primary h-3.5 w-3.5 shrink-0" fill="currentColor" />
 			<div class="min-w-0">
-				<h3 class="text-[12px] font-semibold">SQL editor</h3>
+				<h3 class="text-[12px] font-semibold">
+					{connectionStore.activeConnection?.driver === 'redis' ? 'Redis console' : 'SQL editor'}
+				</h3>
 				<p
 					class="truncate text-[11px] {autocompleteMetadata.error
 						? 'text-danger-foreground'
 						: 'text-muted-foreground'}"
-					title={autocompleteMetadata.error || 'Schema-aware SQL autocomplete'}
+					title={autocompleteMetadata.error ||
+						(connectionStore.activeConnection?.driver === 'redis'
+							? 'Run Redis commands line by line'
+							: 'Schema-aware SQL autocomplete')}
 				>
-					{#if autocompleteRefreshing || autocompleteMetadata.isLoading}
+					{#if connectionStore.activeConnection?.driver === 'redis'}
+						Redis · Run commands line by line (PING, INFO, GET key, HGETALL, SCAN 0)
+					{:else if autocompleteRefreshing || autocompleteMetadata.isLoading}
 						Refreshing autocomplete metadata…
 					{:else if autocompleteMetadata.error}
 						Autocomplete unavailable · focus editor to retry
