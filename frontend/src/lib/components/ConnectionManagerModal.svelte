@@ -30,6 +30,7 @@
 	import DatabaseIcon from '$lib/components/ui/DatabaseIcon.svelte';
 	import { database, db } from '$lib/bindings/models';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
+	import { tabsStore } from '$lib/stores/tabs.svelte';
 	import { updateStatus } from '$lib/stores/status.svelte';
 	import { focusTrap } from '$lib/actions/focusTrap';
 	import {
@@ -77,6 +78,7 @@
 		Server,
 		ShieldCheck,
 		Trash2,
+		Unplug,
 		X
 	} from 'lucide-svelte';
 
@@ -500,8 +502,8 @@
 		}
 	}
 
-	function isConnected(profile: db.SavedConnection) {
-		return connectionStore.connections.some(
+	function findActiveConnection(profile: db.SavedConnection) {
+		return connectionStore.connections.find(
 			(connection) =>
 				connection.profileId === profile.id ||
 				(connection.name === profile.config.name &&
@@ -509,6 +511,18 @@
 					connection.host === profile.config.host &&
 					connection.database === profile.config.db)
 		);
+	}
+
+	async function disconnectProfile(profile: db.SavedConnection, event: MouseEvent) {
+		event.stopPropagation();
+		const active = findActiveConnection(profile);
+		if (!active) return;
+		const disconnected = await connectionStore.disconnectConnection(active.id);
+		if (disconnected) {
+			tabsStore.closeConnectionTabs(active.id);
+			window.dispatchEvent(new CustomEvent('connection-switched'));
+			updateStatus(`Disconnected from ${profile.config.name || profile.config.db}`, 'info');
+		}
 	}
 
 	function buildConfig() {
@@ -1261,13 +1275,12 @@
 												{@const profileEnvironment = connectionEnvironmentOption(
 													profile.config.environment
 												)}
-												<button
-													type="button"
-													class="group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors {editingId ===
+												{@const activeSession = findActiveConnection(profile)}
+												<div
+													class="group relative flex w-full items-center rounded-md border transition-colors {editingId ===
 													profile.id
-														? 'text-foreground border-border border bg-[var(--surface-raised)]'
-														: 'text-muted-foreground hover:text-foreground border border-transparent hover:bg-[var(--surface-hover)]'}"
-													onclick={() => selectProfile(profile)}
+														? 'text-foreground border-border bg-[var(--surface-raised)]'
+														: 'text-muted-foreground hover:text-foreground border-transparent hover:bg-[var(--surface-hover)]'}"
 												>
 													{#if editingId === profile.id}
 														<span
@@ -1275,31 +1288,50 @@
 															aria-hidden="true"
 														></span>
 													{/if}
-													<DatabaseIcon
-														driver={profileProvider.id}
-														framed
-														frameClass="h-7 w-7 rounded"
-														class="h-4 w-4"
-													/>
-													<span class="min-w-0 flex-1">
-														<span class="block truncate text-[12px] font-semibold">
-															{profile.config.name || 'Unnamed profile'}
+													<button
+														type="button"
+														class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left"
+														onclick={() => selectProfile(profile)}
+													>
+														<DatabaseIcon
+															driver={profileProvider.id}
+															framed
+															frameClass="h-7 w-7 rounded"
+															class="h-4 w-4"
+														/>
+														<span class="min-w-0 flex-1">
+															<span class="block truncate text-[12px] font-semibold">
+																{profile.config.name || 'Unnamed profile'}
+															</span>
+															<span class="mt-0.5 block truncate font-mono text-[10px]">
+																{profile.config.tags?.[0]
+																	? `${profile.config.tags[0]} · ${profileEndpoint(profile)}`
+																	: profileEndpoint(profile)}
+															</span>
 														</span>
-														<span class="mt-0.5 block truncate font-mono text-[10px]">
-															{profile.config.tags?.[0]
-																? `${profile.config.tags[0]} · ${profileEndpoint(profile)}`
-																: profileEndpoint(profile)}
-														</span>
-													</span>
-													<span
-														class="h-2 w-2 shrink-0 rounded-full {profileEnvironment.dotClass}"
-														title={profileEnvironment.label}
-													></span>
-													{#if isConnected(profile)}
-														<span class="bg-success h-2 w-2 shrink-0 rounded-full" title="Connected"
+														<span
+															class="h-2 w-2 shrink-0 rounded-full {profileEnvironment.dotClass}"
+															title={profileEnvironment.label}
 														></span>
+														{#if activeSession}
+															<span
+																class="bg-success h-2 w-2 shrink-0 rounded-full"
+																title="Connected"
+															></span>
+														{/if}
+													</button>
+													{#if activeSession}
+														<button
+															type="button"
+															class="text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground mr-1.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors"
+															onclick={(event) => void disconnectProfile(profile, event)}
+															title="Disconnect {profile.config.name || profile.config.db}"
+															aria-label="Disconnect {profile.config.name || profile.config.db}"
+														>
+															<Unplug class="h-3.5 w-3.5" />
+														</button>
 													{/if}
-												</button>
+												</div>
 											{/each}
 										</div>
 									</div>

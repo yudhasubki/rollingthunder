@@ -5,7 +5,6 @@
 		Monitor,
 		TerminalSquare,
 		ChevronDown,
-		Check,
 		Database,
 		Plug,
 		Plus,
@@ -378,9 +377,9 @@
 						<div class="mt-0.5 space-y-0.5">
 							{#each connectionStore.connections as conn (conn.id)}
 								<div
-									class="group flex items-center rounded-lg transition-colors {conn.isActive
-										? 'bg-[var(--surface-sunken)]'
-										: 'hover:bg-[var(--surface-hover)]'}"
+									class="group flex items-center rounded-lg border transition-colors {conn.isActive
+										? 'border-border bg-[var(--surface-sunken)]'
+										: 'border-transparent hover:bg-[var(--surface-hover)]'}"
 								>
 									<button
 										type="button"
@@ -417,14 +416,11 @@
 												>{providerOption(conn.driver).name} · {connectionEndpoint(conn)}</span
 											>
 										</span>
-										{#if conn.isActive}
-											<Check class="text-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-										{/if}
 										<span class="sr-only">{healthLabel(conn.health?.state)}</span>
 									</button>
 									<button
 										type="button"
-										class="text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground mr-1 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+										class="text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground mr-1.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors"
 										onclick={(e) => handleDisconnect(conn.id, e)}
 										title="Disconnect {conn.name || conn.database}"
 										aria-label="Disconnect {conn.name || conn.database}"
@@ -446,11 +442,7 @@
 									disabled={healthBusy || !connectionStore.activeConnection}
 									title={connectionStore.activeConnection?.health?.message || 'Run health check'}
 								>
-									{#if healthBusy}
-										<RefreshCw class="text-muted-foreground h-3.5 w-3.5 shrink-0 animate-spin" />
-									{:else}
-										<HeartPulse class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-									{/if}
+									<HeartPulse class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
 									<span class="min-w-0 flex-1 truncate">
 										{healthLabel(connectionStore.activeConnection?.health?.state)}
 									</span>
@@ -463,13 +455,13 @@
 								{#if connectionStore.activeConnection}
 									<button
 										type="button"
-										class="text-muted-foreground hover:text-foreground flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors hover:bg-[var(--surface-hover)] disabled:opacity-50"
+										class="text-muted-foreground hover:text-foreground flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-[var(--surface-hover)] disabled:opacity-50"
 										onclick={reconnectActiveConnection}
 										disabled={healthBusy}
-										title="Replace the active connection safely"
+										title="Reconnect active session"
+										aria-label="Reconnect active session"
 									>
-										<RefreshCw class="h-3 w-3 {healthBusy ? 'animate-spin' : ''}" />
-										Reconnect
+										<RefreshCw class="h-3.5 w-3.5 {healthBusy ? 'animate-spin' : ''}" />
 									</button>
 								{/if}
 							</div>
@@ -500,7 +492,7 @@
 								onclick={() => openConnectionManager(false)}
 							>
 								<Settings2 class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-								<span>Manage saved connections…</span>
+								<span>Manage connections…</span>
 							</button>
 						</div>
 					</div>

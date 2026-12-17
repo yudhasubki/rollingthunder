@@ -860,6 +860,15 @@ func TestConnectSavedConnectionResolvesCredentialBackendSide(t *testing.T) {
 	if len(active.Data) != 1 || active.Data[0].ProfileID != saved.Data.ID {
 		t.Fatalf("active connection = %+v", active.Data)
 	}
+	// Connecting the same saved profile again should replace the existing active session instead of duplicating it.
+	reconnected := service.ConnectSavedConnection(saved.Data.ID, "saved-attempt-2")
+	if len(reconnected.Errors) > 0 || !reconnected.Data.Connected {
+		t.Fatalf("second ConnectSavedConnection() = %+v", reconnected)
+	}
+	activeAfterReconnect := service.GetActiveConnections()
+	if len(activeAfterReconnect.Data) != 1 || activeAfterReconnect.Data[0].ProfileID != saved.Data.ID {
+		t.Fatalf("active connections after reconnect = %+v", activeAfterReconnect.Data)
+	}
 	if password, err := credentials.Get(saved.Data.ID); err != nil ||
 		password != "resolved-secret" {
 		t.Fatalf("stored credential = %q, %v", password, err)

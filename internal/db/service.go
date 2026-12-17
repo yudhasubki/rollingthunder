@@ -329,10 +329,30 @@ func (s *Service) Connect(req ConnectRequest) response.BaseResponse[ConnectRespo
 			LastHealthy:  healthTimestamp,
 		},
 	}
+	var replaced []*Connection
 	s.mu.Lock()
+	if req.ProfileID != "" {
+		for id, existing := range s.connections {
+			if existing.ProfileID == req.ProfileID {
+				replaced = append(replaced, existing)
+				delete(s.connections, id)
+			}
+		}
+	}
 	s.connections[connID] = conn
 	s.activeID = connID
 	s.mu.Unlock()
+
+	for _, old := range replaced {
+		old.mu.Lock()
+		old.closed = true
+		s.rollbackTransactionsForConnection(old.ID)
+		_ = old.Driver.Close()
+		if old.Tunnel != nil {
+			_ = old.Tunnel.Close()
+		}
+		old.mu.Unlock()
+	}
 
 	return response.BaseResponse[ConnectResponse]{
 		Data: ConnectResponse{
