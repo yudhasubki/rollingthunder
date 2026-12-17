@@ -135,19 +135,22 @@
 	});
 
 	// Merge staged values into the current page so the grid previews what will
-	// actually be reviewed and applied.
-	const displayData = $derived([
-		...stagedChanges.data.added.filter((row: any) => row._isNew),
-		...data.map((row) => {
-			const identity = getRowIdentity(row, primaryKeyColumns);
-			return (
-				stagedChanges.data.updated.find(
-					(candidate) =>
-						identity !== null && getRowIdentity(candidate, primaryKeyColumns) === identity
-				) ?? row
-			);
-		})
-	]);
+	// actually be reviewed and applied. Short-circuit in O(1) when nothing is staged.
+	const displayData = $derived.by(() => {
+		if (stagedChangeCount === 0) return data;
+		return [
+			...stagedChanges.data.added.filter((row: any) => row._isNew),
+			...data.map((row) => {
+				const identity = getRowIdentity(row, primaryKeyColumns);
+				return (
+					stagedChanges.data.updated.find(
+						(candidate) =>
+							identity !== null && getRowIdentity(candidate, primaryKeyColumns) === identity
+					) ?? row
+				);
+			})
+		];
+	});
 
 	// Editing state
 	let editingCell = $state<{ rowIndex: number; colName: string } | null>(null);
@@ -293,6 +296,7 @@
 	});
 
 	function getRowClass(row: Record<string, any>, rowIndex: number): string {
+		if (stagedChangeCount === 0) return '';
 		const identity = getRowIdentity(row, primaryKeyColumns);
 		if (row._isNew || stagedChanges.data.added.some((candidate: any) => candidate === row))
 			return 'row-added';

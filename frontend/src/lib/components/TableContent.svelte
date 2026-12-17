@@ -116,8 +116,11 @@
 
 	// Track last loaded state to prevent duplicate loads
 	let lastLoadKey = '';
+	let lastCountKey = '';
+	let lastIndicesKey = '';
 	let activeTableKey = '';
 	let dataRequestVersion = 0;
+	let countRequestVersion = 0;
 	let dataRefreshRevision = $state(0);
 
 	let tableLimit = $state(100);
@@ -257,16 +260,25 @@
 	$effect(() => {
 		if (tab.kind !== 'table' || !tab.schema || !tab.table) return;
 		const structureRevision = tab.revision ?? 0;
+		const subTab = $tabValue;
 		void structureRevision;
 
-		updateStatus('', 'info');
 		const nextTableKey = `${tab.connectionId}:${tab.schema}.${tab.table}`;
 		if (activeTableKey !== nextTableKey) {
 			activeTableKey = nextTableKey;
+			columns = [];
+			indices = [];
 			currentPage = 0;
 			sorting = [];
 			lastLoadKey = '';
+			lastCountKey = '';
+			lastIndicesKey = '';
 		}
+
+		// Load full structure + indexes eagerly only when viewing Structure (Data mode hydrates columns from GetCollectionData).
+		if (subTab !== 'structure') return;
+		const indicesKey = `${nextTableKey}:${structureRevision}`;
+		if (indicesKey === lastIndicesKey && columns.length > 0) return;
 
 		const loadStructure = async () => {
 			isLoadingStructure = true;
@@ -278,13 +290,15 @@
 				const [cols, idxs, capabilityResponse] = await Promise.all([
 					GetCollectionStructures(tab.connectionId, reqTable),
 					GetIndices(tab.connectionId, reqTable),
-					GetCapabilities(tab.connectionId)
+					capabilities
+						? Promise.resolve({ errors: [], data: capabilities })
+						: GetCapabilities(tab.connectionId)
 				]);
 
 				if (cols.errors?.length) throw new Error(cols.errors[0].detail);
 				if (idxs.errors?.length) throw new Error(idxs.errors[0].detail);
-				if (!capabilityResponse.errors?.length) {
-					capabilities = capabilityResponse.data || null;
+				if (!capabilityResponse.errors?.length && capabilityResponse.data) {
+					capabilities = capabilityResponse.data;
 				}
 
 				indices = idxs.data || [];
@@ -302,6 +316,7 @@
 								is_primary_label: 'PRI'
 							})
 				);
+				lastIndicesKey = indicesKey;
 			} catch (e: any) {
 				updateStatus(e?.message ?? 'Unknown Error', 'error');
 			} finally {
@@ -346,36 +361,66 @@
 			lastLoadKey = loadKey; // Set before async to prevent re-entry
 			isLoadingData = true;
 			const startedAt = performance.now();
-			const offset = page * tableLimit;
+			const offset = page * limit;
 			dataLoadingTitle = `Loading ${schemaName}.${tableName}`;
-			dataLoadingDescription = 'Counting rows that match the current filters…';
-			updateStatus(`Loading ${schemaName}.${tableName}: counting matching rows…`, 'info');
+			dataLoadingDescription = `Fetching page ${page + 1} (${limit} rows)…`;
+			updateStatus(`Loading ${schemaName}.${tableName}…`, 'info');
 			try {
 				let reqTable = new database.Table();
 				reqTable.Name = tableName;
 				reqTable.Schema = schemaName;
-				reqTable.Limit = tableLimit;
+				reqTable.Limit = limit;
 				reqTable.Offset = offset;
 				reqTable.Filters = buildDatabaseFilters(currentFilters).map(
 					(filter) => new database.Filter(filter)
 				);
 				reqTable.Sorts = buildDatabaseSorts(currentSorting);
 
-				const [totalRes, dataRes] = await Promise.all([
-					CountCollectionData(connectionId, reqTable),
-					GetCollectionData(connectionId, reqTable)
-				]);
+				const countKey = `${connectionId}:${schemaName}.${tableName}:${filterKey}:${revision}:${refreshRevision}`;
+				const needsCount = countKey !== lastCountKey;
+
+				// Start count in background without blocking row rendering.
+				let countPromise: Promise<void> | null = null;
+				if (needsCount) {
+					const myCountVersion = ++countRequestVersion;
+					lastCountKey = countKey;
+					countPromise = CountCollectionData(connectionId, reqTable)
+						.then((totalRes) => {
+							if (myCountVersion !== countRequestVersion) return;
+							if (!totalRes.errors?.length) {
+								tableTotalData = totalRes.data || 0;
+							}
+						})
+						.catch(() => {
+							if (myCountVersion === countRequestVersion) {
+								lastCountKey = '';
+							}
+						});
+				}
+
+				const dataRes = await GetCollectionData(connectionId, reqTable);
 				if (requestVersion !== dataRequestVersion) return;
-				if (totalRes.errors?.length) throw new Error(totalRes.errors[0].detail);
 				if (dataRes.errors?.length) throw new Error(dataRes.errors[0].detail);
 
-				tableTotalData = totalRes.data || 0;
-				tableData = dataRes.data?.data || [];
+				const fetchedRows = dataRes.data?.data || [];
+				const fetchedStructures = dataRes.data?.structures || [];
+				if (fetchedStructures.length > 0 && columns.length === 0) {
+					columns = fetchedStructures;
+				}
+				tableData = fetchedRows;
+				// If page 0 has fewer rows than limit, we already know exact row count immediately.
+				if (page === 0 && fetchedRows.length < limit) {
+					tableTotalData = fetchedRows.length;
+				} else if (tableTotalData < offset + fetchedRows.length) {
+					tableTotalData = offset + fetchedRows.length;
+				}
+
 				const duration = Math.round(performance.now() - startedAt);
 				updateStatus(
 					`Loaded ${tableData.length} ${tableData.length === 1 ? 'row' : 'rows'} from ${schemaName}.${tableName} in ${duration}ms`,
 					'success'
 				);
+				void countPromise;
 			} catch (e: any) {
 				if (requestVersion !== dataRequestVersion) return;
 				console.error('[TableContent] Error loading data:', e);
