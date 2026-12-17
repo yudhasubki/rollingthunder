@@ -7,8 +7,16 @@ import {
 	isBackendVersionMismatch
 } from '../src/lib/wails/backendCompatibility.ts';
 
-test('detects whether the native Wails backend exposes a required method', () => {
+test('detects whether the native Wails v3 or legacy backend is available', () => {
 	assert.equal(hasBackendMethod('GetDiagnosticsSettings'), false);
+
+	globalThis.window = {
+		_wails: {
+			invoke() {}
+		}
+	};
+	assert.equal(hasBackendMethod('GetDiagnosticsSettings'), true);
+	assert.equal(hasBackendMethod(''), false);
 
 	globalThis.window = {
 		go: {
@@ -38,5 +46,6 @@ test('recognizes stale backend errors and provides an actionable restart message
 		),
 		true
 	);
+	assert.equal(isBackendVersionMismatch(new Error('method not found: 12345')), true);
 	assert.equal(isBackendVersionMismatch(new Error('connection refused')), false);
 });

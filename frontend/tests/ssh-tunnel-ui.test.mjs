@@ -12,7 +12,7 @@ async function listSourceFiles(directory = new URL('../src/', import.meta.url)) 
 	for (const entry of entries) {
 		const child = new URL(`${entry.name}${entry.isDirectory() ? '/' : ''}`, directory);
 		if (entry.isDirectory()) {
-			if (child.pathname.includes('/lib/wailsjs/')) continue;
+			if (child.pathname.includes('/lib/bindings/')) continue;
 			files.push(...(await listSourceFiles(child)));
 		} else if (entry.name.endsWith('.svelte') || entry.name.endsWith('.ts')) {
 			files.push(child);

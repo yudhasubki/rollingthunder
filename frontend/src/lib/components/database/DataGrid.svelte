@@ -25,7 +25,7 @@
 		Columns3,
 		RefreshCw
 	} from 'lucide-svelte';
-	import { database } from '$lib/wailsjs/go/models';
+	import { database } from '$lib/bindings/models';
 	import DataCellValue from '$lib/components/database/DataCellValue.svelte';
 	import RowDetailDrawer from '$lib/components/database/RowDetailDrawer.svelte';
 	import { getContextMenuPosition } from '$lib/utils/contextMenu';

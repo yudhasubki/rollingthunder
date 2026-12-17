@@ -31,8 +31,8 @@
 		CheckConnection,
 		ReconnectConnection,
 		SetConnectionWriteAccess
-	} from '$lib/wailsjs/go/db/Service';
-	import { db } from '$lib/wailsjs/go/models';
+	} from '$lib/bindings/rollingthunder/internal/db/service';
+	import { db } from '$lib/bindings/models';
 	import { createServiceError } from '$lib/errors/service';
 	import { updateStatus } from '$lib/stores/status.svelte';
 	import {

@@ -2,8 +2,8 @@ package logger
 
 import (
 	"context"
-
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"fmt"
+	"log/slog"
 )
 
 type Logger struct {
@@ -19,9 +19,9 @@ func (logger *Logger) Start(ctx context.Context) {
 }
 
 func (logger *Logger) Info(message string) {
-	runtime.LogInfo(logger.ctx, message)
+	slog.Info(message)
 }
 
 func (logger *Logger) Infof(message string, args ...interface{}) {
-	runtime.LogInfof(logger.ctx, message, args...)
+	slog.Info(fmt.Sprintf(message, args...))
 }

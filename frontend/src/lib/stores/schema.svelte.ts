@@ -3,8 +3,8 @@ import {
 	GetCollectionStructures,
 	GetDatabaseInfo,
 	GetSchemas
-} from '$lib/wailsjs/go/db/Service';
-import { database } from '$lib/wailsjs/go/models';
+} from '$lib/bindings/rollingthunder/internal/db/service';
+import { database } from '$lib/bindings/models';
 import { getSqlDialectDefinition, normalizeSqlDialect, type SqlDialect } from '$lib/sql/dialects';
 
 export interface SqlTableMetadata {

@@ -1,6 +1,6 @@
 // src/lib/stores/status.store.svelte.ts
 
-import { database } from '$lib/wailsjs/go/models';
+import { database } from '$lib/bindings/models';
 import { UI_RUNTIME } from '$lib/config/application';
 
 interface LogEntry {

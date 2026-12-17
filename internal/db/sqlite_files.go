@@ -1,26 +1,15 @@
 package db
 
 import (
-	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
 
 	"rollingthunder/pkg/application"
 	"rollingthunder/pkg/response"
-
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-type openFileDialogFunc func(
-	context.Context,
-	wailsruntime.OpenDialogOptions,
-) (string, error)
-
-var defaultOpenFileDialog openFileDialogFunc = wailsruntime.OpenFileDialog
-var defaultOpenDirectoryDialog openFileDialogFunc = wailsruntime.OpenDirectoryDialog
-
-var sqliteFileFilters = []wailsruntime.FileFilter{
+var sqliteFileFilters = []FileFilter{
 	{
 		DisplayName: "SQLite databases (*.sqlite, *.sqlite3, *.db)",
 		Pattern:     "*.sqlite;*.sqlite3;*.db",
@@ -66,14 +55,14 @@ func (s *Service) ChooseSQLiteDatabaseFile(
 		err  error
 	)
 	if create {
-		path, err = s.sqliteSaveDialog(s.ctx, wailsruntime.SaveDialogOptions{
+		path, err = s.sqliteSaveDialog(s.ctx, SaveDialogOptions{
 			Title:                "Create SQLite database",
 			DefaultFilename:      application.Identifier + ".sqlite3",
 			Filters:              sqliteFileFilters,
 			CanCreateDirectories: true,
 		})
 	} else {
-		path, err = s.sqliteOpenDialog(s.ctx, wailsruntime.OpenDialogOptions{
+		path, err = s.sqliteOpenDialog(s.ctx, OpenDialogOptions{
 			Title:                "Open SQLite database",
 			Filters:              sqliteFileFilters,
 			CanCreateDirectories: false,

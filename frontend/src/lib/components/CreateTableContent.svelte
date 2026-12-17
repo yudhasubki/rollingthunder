@@ -3,8 +3,8 @@
 	import { setCreateTableSubmit } from '$lib/stores/staged.svelte';
 	import { addTableToSidebar } from '$lib/stores/sidebar.svelte';
 	import { Plus, Trash2, Table2 } from 'lucide-svelte';
-	import { CreateTable, GetDataTypes } from '$lib/wailsjs/go/db/Service';
-	import { database } from '$lib/wailsjs/go/models';
+	import { CreateTable, GetDataTypes } from '$lib/bindings/rollingthunder/internal/db/service';
+	import { database } from '$lib/bindings/models';
 	import { updateStatus } from '$lib/stores/status.svelte';
 	import { onMount } from 'svelte';
 	import DataTypeSelect from '$lib/components/ui/DataTypeSelect.svelte';

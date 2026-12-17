@@ -5,6 +5,8 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"io/fs"
+	"log"
 	"runtime/debug"
 	"strings"
 
@@ -12,9 +14,7 @@ import (
 	"rollingthunder/internal/diagnostics"
 	"rollingthunder/pkg/application"
 
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	wailsapp "github.com/wailsapp/wails/v3/pkg/application"
 )
 
 //go:embed all:frontend/build
@@ -41,14 +41,34 @@ func productVersionFromWailsConfig(contents []byte) (string, error) {
 	return version, nil
 }
 
+func frontendAssets() fs.FS {
+	sub, err := fs.Sub(assets, "frontend/build/app")
+	if err == nil {
+		if _, statErr := fs.Stat(sub, "index.html"); statErr == nil {
+			return sub
+		}
+	}
+	return assets
+}
+
+func toWailsFilters(filters []db.FileFilter) []wailsapp.FileFilter {
+	result := make([]wailsapp.FileFilter, 0, len(filters))
+	for _, filter := range filters {
+		result = append(result, wailsapp.FileFilter{
+			DisplayName: filter.DisplayName,
+			Pattern:     filter.Pattern,
+		})
+	}
+	return result
+}
+
 func main() {
-	// Create an instance of the app structure
 	diagnosticManager := diagnostics.NewManager()
 	appVersion, versionErr := productVersionFromWailsConfig(embeddedWailsConfig)
 	if versionErr != nil {
 		appVersion = "0.0.1"
 	}
-	db := db.NewServiceWithDiagnosticsAndVersion(
+	dbService := db.NewServiceWithDiagnosticsAndVersion(
 		diagnosticManager,
 		appVersion,
 	)
@@ -62,27 +82,75 @@ func main() {
 		}
 	}()
 
-	// Create application with options
-	err := wails.Run(&options.App{
-		Title:  "⚡ " + application.Name,
-		Width:  1024,
-		Height: 768,
-		AssetServer: &assetserver.Options{
-			Assets: assets,
+	appCtx, cancelApp := context.WithCancel(context.Background())
+	defer cancelApp()
+
+	wailsApplication := wailsapp.New(wailsapp.Options{
+		Name:        application.Name,
+		Description: "Desktop database workspace",
+		Services: []wailsapp.Service{
+			wailsapp.NewService(dbService),
 		},
-		BackgroundColour: &options.RGBA{R: 27, G: 38, B: 54, A: 1},
-		OnStartup: func(ctx context.Context) {
-			db.Start(ctx)
+		Assets: wailsapp.AssetOptions{
+			Handler: wailsapp.AssetFileServerFS(frontendAssets()),
 		},
-		OnShutdown: func(ctx context.Context) {
-			db.Shutdown(ctx)
-		},
-		Bind: []interface{}{
-			db,
+		Mac: wailsapp.MacOptions{
+			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 	})
 
-	if err != nil {
-		println("Error:", err.Error())
+	db.ConfigureDialogHandlers(
+		dbService,
+		func(_ context.Context, options db.OpenDialogOptions) (string, error) {
+			return wailsApplication.Dialog.OpenFileWithOptions(&wailsapp.OpenFileDialogOptions{
+				Title:                options.Title,
+				Directory:            options.DefaultDirectory,
+				Filters:              toWailsFilters(options.Filters),
+				CanChooseFiles:       true,
+				CanChooseDirectories: false,
+				CanCreateDirectories: options.CanCreateDirectories,
+				ShowHiddenFiles:      options.ShowHiddenFiles,
+				ResolvesAliases:      options.ResolvesAliases,
+			}).PromptForSingleSelection()
+		},
+		func(_ context.Context, options db.OpenDialogOptions) (string, error) {
+			return wailsApplication.Dialog.OpenFileWithOptions(&wailsapp.OpenFileDialogOptions{
+				Title:                options.Title,
+				Directory:            options.DefaultDirectory,
+				CanChooseFiles:       false,
+				CanChooseDirectories: true,
+				CanCreateDirectories: options.CanCreateDirectories,
+				ShowHiddenFiles:      options.ShowHiddenFiles,
+				ResolvesAliases:      options.ResolvesAliases,
+			}).PromptForSingleSelection()
+		},
+		func(_ context.Context, options db.SaveDialogOptions) (string, error) {
+			return wailsApplication.Dialog.SaveFileWithOptions(&wailsapp.SaveFileDialogOptions{
+				Title:                options.Title,
+				Directory:            options.DefaultDirectory,
+				Filename:             options.DefaultFilename,
+				Filters:              toWailsFilters(options.Filters),
+				CanCreateDirectories: options.CanCreateDirectories,
+			}).PromptForSingleSelection()
+		},
+	)
+
+	dbService.Start(appCtx)
+	wailsApplication.OnShutdown(func() {
+		cancelApp()
+		dbService.Shutdown(appCtx)
+	})
+
+	wailsApplication.Window.NewWithOptions(wailsapp.WebviewWindowOptions{
+		Name:             "main",
+		Title:            application.Name,
+		Width:            1280,
+		Height:           820,
+		BackgroundColour: wailsapp.NewRGB(27, 38, 54),
+		URL:              "/",
+	})
+
+	if err := wailsApplication.Run(); err != nil {
+		log.Fatal(err)
 	}
 }

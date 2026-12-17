@@ -18,7 +18,7 @@
 		type ExportSettings
 	} from '$lib/export/options';
 	import FilterCombobox from '$lib/components/ui/FilterCombobox.svelte';
-	import { database } from '$lib/wailsjs/go/models';
+	import { database } from '$lib/bindings/models';
 	import { focusTrap } from '$lib/actions/focusTrap';
 
 	interface Props {

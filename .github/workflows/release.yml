@@ -20,7 +20,7 @@ permissions:
 env:
   GO_VERSION_FILE: go.mod
   NODE_VERSION: "22"
-  WAILS_VERSION: v2.10.1
+  WAILS_VERSION: v3.1.0
   RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag || '' }}
   SOURCE_REF: ${{ github.event.release.tag_name || inputs.release_tag || github.ref }}
   PACKAGE_VERSION: ${{ github.event.release.tag_name || inputs.release_tag || format('0.0.{0}', github.run_number) }}
@@ -64,14 +64,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
 
+      - name: Install Linux desktop headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+
       - name: Test backend
-        run: go test ./...
+        run: go test -tags gtk3 ./...
 
       - name: Run race detector
         run: go test -race ./internal/db ./internal/diagnostics ./pkg/database/...
 
       - name: Vet backend
-        run: go vet ./...
+        run: go vet -tags gtk3 ./...
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -129,14 +134,21 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
       - name: Set package version
         run: node .github/scripts/set-release-version.mjs "$PACKAGE_VERSION"
 
-      - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@${WAILS_VERSION}
+      - name: Install Wails v3
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
 
       - name: Build application
-        run: wails build -clean -m -nocolour -trimpath -platform darwin/${{ matrix.arch }} -o rollingthunder
+        run: |
+          mkdir -p build/bin/RollingThunder.app/Contents/MacOS
+          GOARCH=${{ matrix.arch }} CGO_ENABLED=1 go build -tags production -trimpath -o build/bin/RollingThunder.app/Contents/MacOS/rollingthunder .
+          cp build/darwin/Info.plist build/bin/RollingThunder.app/Contents/Info.plist
 
       - name: Package unsigned application
         run: |
@@ -195,15 +207,24 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
       - name: Set package version
         shell: pwsh
         run: node .github/scripts/set-release-version.mjs "$env:PACKAGE_VERSION"
 
-      - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+      - name: Install Wails v3
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
 
       - name: Build NSIS installer
-        run: wails build -clean -m -nocolour -trimpath -platform windows/amd64 -nsis -o rollingthunder.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build/bin | Out-Null
+          $env:GOARCH = "amd64"
+          go build -tags production -trimpath -ldflags="-s -w -H windowsgui" -o build/bin/rollingthunder.exe .
+          makensis -DARG_WAILS_AMD64_BINARY=../../bin/rollingthunder.exe build/windows/installer/project.nsi
 
       - name: Sign and stage installer
         shell: pwsh
@@ -279,14 +300,20 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
       - name: Set package version
         run: node .github/scripts/set-release-version.mjs "$PACKAGE_VERSION"
 
-      - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@${WAILS_VERSION}
+      - name: Install Wails v3
+        run: go install -tags gtk3 github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
 
       - name: Build application
-        run: wails build -clean -m -nocolour -trimpath -tags webkit2_41 -platform linux/amd64 -o rollingthunder
+        run: |
+          mkdir -p build/bin
+          go build -tags gtk3,production -trimpath -o build/bin/rollingthunder .
 
       - name: Package application
         run: |

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { database } from '$lib/wailsjs/go/models';
+	import type { database } from '$lib/bindings/models';
 	import { getColumnTypeLabel } from '$lib/table/cells';
 	import { Check, Copy, Database, FileJson2, Rows3, Search, X } from 'lucide-svelte';
 	import { onDestroy } from 'svelte';

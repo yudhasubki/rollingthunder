@@ -23,12 +23,11 @@ import (
 	"rollingthunder/pkg/response"
 
 	"github.com/google/uuid"
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 const importBatchSize = 200
 
-var importFileFilters = []wailsruntime.FileFilter{
+var importFileFilters = []FileFilter{
 	{
 		DisplayName: "CSV and JSON data (*.csv, *.json, *.jsonl, *.ndjson)",
 		Pattern:     "*.csv;*.json;*.jsonl;*.ndjson",
@@ -72,7 +71,7 @@ func (s *Service) ChooseImportFile() response.BaseResponse[database.ImportFileSe
 			"Wait for Rolling Thunder to finish starting and try again.",
 		)
 	}
-	path, err := s.importOpenDialog(s.ctx, wailsruntime.OpenDialogOptions{
+	path, err := s.importOpenDialog(s.ctx, OpenDialogOptions{
 		Title:                "Import CSV or JSON",
 		Filters:              importFileFilters,
 		CanCreateDirectories: false,

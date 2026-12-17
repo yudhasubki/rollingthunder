@@ -15,8 +15,8 @@
 		ExportDiagnostics,
 		GetDiagnosticsSettings,
 		UpdateDiagnosticsSettings
-	} from '$lib/wailsjs/go/db/Service';
-	import { diagnostics } from '$lib/wailsjs/go/models';
+	} from '$lib/bindings/rollingthunder/internal/db/service';
+	import { diagnostics } from '$lib/bindings/models';
 	import { focusTrap } from '$lib/actions/focusTrap';
 	import { BACKEND_RESTART_MESSAGE, hasBackendMethod } from '$lib/wails/backendCompatibility';
 

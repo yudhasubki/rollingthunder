@@ -1,6 +1,6 @@
 import type { Tab } from '$lib/models/Tab';
 import { UI_RUNTIME } from '$lib/config/application';
-import type { database } from '$lib/wailsjs/go/models';
+import type { database } from '$lib/bindings/models';
 import { clearTabState } from '$lib/stores/staged.svelte';
 import {
 	findTableTabForConnection,

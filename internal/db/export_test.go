@@ -12,8 +12,6 @@ import (
 
 	"rollingthunder/pkg/database"
 	"rollingthunder/pkg/response"
-
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 func csvExportOptions() database.ExportOptions {
@@ -52,7 +50,7 @@ func TestExportQueryResultsWritesChosenCSVFile(t *testing.T) {
 	targetWithoutExtension := filepath.Join(t.TempDir(), "query-results")
 	service.saveDialog = func(
 		context.Context,
-		wailsruntime.SaveDialogOptions,
+		SaveDialogOptions,
 	) (string, error) {
 		return targetWithoutExtension, nil
 	}
@@ -96,7 +94,7 @@ func TestExportQueryResultsHandlesDialogCancellation(t *testing.T) {
 	service.Start(context.Background())
 	service.saveDialog = func(
 		context.Context,
-		wailsruntime.SaveDialogOptions,
+		SaveDialogOptions,
 	) (string, error) {
 		return "", nil
 	}
@@ -120,7 +118,7 @@ func TestExportCanBeCancelledWhileChoosingDestination(t *testing.T) {
 	dialogStarted := make(chan struct{})
 	service.saveDialog = func(
 		ctx context.Context,
-		_ wailsruntime.SaveDialogOptions,
+		_ SaveDialogOptions,
 	) (string, error) {
 		close(dialogStarted)
 		<-ctx.Done()
@@ -166,10 +164,10 @@ func TestExportQueryResultsWritesFormatAwareJSONFile(t *testing.T) {
 	service := NewService()
 	service.Start(context.Background())
 	targetWithoutExtension := filepath.Join(t.TempDir(), "query-results")
-	var dialogOptions wailsruntime.SaveDialogOptions
+	var dialogOptions SaveDialogOptions
 	service.saveDialog = func(
 		_ context.Context,
-		options wailsruntime.SaveDialogOptions,
+		options SaveDialogOptions,
 	) (string, error) {
 		dialogOptions = options
 		return targetWithoutExtension, nil
@@ -256,10 +254,10 @@ func TestExportTableDataWritesFormatAwareSQLFile(t *testing.T) {
 	)
 	service.Start(context.Background())
 	targetWithoutExtension := filepath.Join(t.TempDir(), "orders")
-	var dialogOptions wailsruntime.SaveDialogOptions
+	var dialogOptions SaveDialogOptions
 	service.saveDialog = func(
 		_ context.Context,
-		options wailsruntime.SaveDialogOptions,
+		options SaveDialogOptions,
 	) (string, error) {
 		dialogOptions = options
 		return targetWithoutExtension, nil
@@ -314,7 +312,7 @@ func TestExportQueryResultsRejectsSQLBeforeOpeningSaveDialog(t *testing.T) {
 	dialogOpened := false
 	service.saveDialog = func(
 		context.Context,
-		wailsruntime.SaveDialogOptions,
+		SaveDialogOptions,
 	) (string, error) {
 		dialogOpened = true
 		return filepath.Join(t.TempDir(), "query.sql"), nil
@@ -356,7 +354,7 @@ func TestExportTableDataUsesOwningConnection(t *testing.T) {
 	target := filepath.Join(t.TempDir(), "orders.csv")
 	service.saveDialog = func(
 		context.Context,
-		wailsruntime.SaveDialogOptions,
+		SaveDialogOptions,
 	) (string, error) {
 		return target, nil
 	}
@@ -407,7 +405,7 @@ func TestFailedExportPreservesExistingDestination(t *testing.T) {
 	}
 	service.saveDialog = func(
 		context.Context,
-		wailsruntime.SaveDialogOptions,
+		SaveDialogOptions,
 	) (string, error) {
 		return target, nil
 	}
@@ -451,7 +449,7 @@ func TestRunningExportReportsProgressAndCanBeCancelled(t *testing.T) {
 	}
 	service.saveDialog = func(
 		context.Context,
-		wailsruntime.SaveDialogOptions,
+		SaveDialogOptions,
 	) (string, error) {
 		return target, nil
 	}

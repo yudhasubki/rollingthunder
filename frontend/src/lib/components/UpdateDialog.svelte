@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { ArrowRight, Download, ExternalLink, Sparkles, X } from 'lucide-svelte';
-	import { CheckForUpdates } from '$lib/wailsjs/go/db/Service';
-	import { BrowserOpenURL } from '$lib/wailsjs/runtime/runtime';
+	import { CheckForUpdates } from '$lib/bindings/rollingthunder/internal/db/service';
+	import { Browser } from '@wailsio/runtime';
 	import { focusTrap } from '$lib/actions/focusTrap';
 	import { hasBackendMethod } from '$lib/wails/backendCompatibility';
 	import {
@@ -92,7 +92,7 @@
 	function openRelease(): void {
 		if (!update) return;
 		saveSnooze(update.latestVersion, UPDATE_DOWNLOAD_DELAY_MS);
-		BrowserOpenURL(update.releaseUrl);
+		void Browser.OpenURL(update.releaseUrl);
 		open = false;
 	}
 

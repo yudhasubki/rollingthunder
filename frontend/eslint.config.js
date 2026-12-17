@@ -12,7 +12,7 @@ const gitignorePath = fileURLToPath(new URL('./.gitignore', import.meta.url));
 export default [
 	includeIgnoreFile(gitignorePath),
 	{
-		ignores: ['src/lib/wailsjs/**']
+		ignores: ['src/lib/bindings/**']
 	},
 	js.configs.recommended,
 	...svelte.configs.recommended,

@@ -1,4 +1,4 @@
-import type { database } from '$lib/wailsjs/go/models';
+import type { database } from '$lib/bindings/models';
 
 export type StructuralChangeIntent =
 	| 'create-view'

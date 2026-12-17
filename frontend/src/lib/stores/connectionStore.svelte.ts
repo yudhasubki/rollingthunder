@@ -2,11 +2,11 @@ import {
 	SwitchConnection,
 	GetActiveConnections,
 	DisconnectConnection
-} from '$lib/wailsjs/go/db/Service';
+} from '$lib/bindings/rollingthunder/internal/db/service';
 import { tabsStore } from '$lib/stores/tabs.svelte';
 import { resetSchemaInfo } from '$lib/stores/schema.svelte';
 import { getConnectionWorkspaceKey } from '$lib/tabs/persistence';
-import type { database } from '$lib/wailsjs/go/models';
+import type { database } from '$lib/bindings/models';
 
 // Types
 export interface ConnectionInfo {

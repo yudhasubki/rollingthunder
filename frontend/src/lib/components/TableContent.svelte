@@ -21,7 +21,7 @@
 		createInitialExportProgress,
 		startExportProgressPolling
 	} from '$lib/export/progress';
-	import { database } from '$lib/wailsjs/go/models';
+	import { database } from '$lib/bindings/models';
 	import { getColumnTypeLabel } from '$lib/table/cells';
 	import { getForeignRelation } from '$lib/table/relations';
 	import {
@@ -42,7 +42,7 @@
 		ExportQueryResults,
 		ExportTableData,
 		GetCapabilities
-	} from '$lib/wailsjs/go/db/Service';
+	} from '$lib/bindings/rollingthunder/internal/db/service';
 	import {
 		LayoutGrid,
 		Table2,

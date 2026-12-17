@@ -7,11 +7,9 @@ import (
 
 	"rollingthunder/pkg/database"
 	"rollingthunder/pkg/response"
-
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-var sshFileFilters = []wailsruntime.FileFilter{
+var sshFileFilters = []FileFilter{
 	{
 		DisplayName: "All files",
 		Pattern:     "*",
@@ -74,7 +72,7 @@ func (s *Service) chooseSSHFile(
 			"Wait for Rolling Thunder to finish starting and try again.",
 		)
 	}
-	path, err := s.sshOpenDialog(s.ctx, wailsruntime.OpenDialogOptions{
+	path, err := s.sshOpenDialog(s.ctx, OpenDialogOptions{
 		Title:                title,
 		DefaultDirectory:     defaultSSHDirectory(),
 		Filters:              sshFileFilters,

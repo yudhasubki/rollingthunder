@@ -1,8 +1,8 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { GetDiagnosticsSettings, RecordFrontendError } from '$lib/wailsjs/go/db/Service';
-	import { diagnostics } from '$lib/wailsjs/go/models';
+	import { GetDiagnosticsSettings, RecordFrontendError } from '$lib/bindings/rollingthunder/internal/db/service';
+	import { diagnostics } from '$lib/bindings/models';
 	import { hasBackendMethod } from '$lib/wails/backendCompatibility';
 	import UpdateDialog from '$lib/components/UpdateDialog.svelte';
 

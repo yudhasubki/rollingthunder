@@ -18,9 +18,9 @@
 		Trash2
 	} from 'lucide-svelte';
 	import type { Tab } from '$lib/models/Tab';
-	import { database } from '$lib/wailsjs/go/models';
-	import { GetCapabilities, GetDatabaseObject } from '$lib/wailsjs/go/db/Service';
-	import { ClipboardSetText } from '$lib/wailsjs/runtime/runtime';
+	import { database } from '$lib/bindings/models';
+	import { GetCapabilities, GetDatabaseObject } from '$lib/bindings/rollingthunder/internal/db/service';
+	import { Clipboard } from '@wailsio/runtime';
 	import { databaseObjectKindLabel, databaseObjectQualifiedName } from '$lib/database/objects';
 	import { createServiceError } from '$lib/errors/service';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
@@ -135,7 +135,7 @@
 	async function copyText(value: string, key: string) {
 		if (!value) return;
 		try {
-			await ClipboardSetText(value);
+			await Clipboard.SetText(value);
 			copied = key;
 			updateStatus('Copied to clipboard', 'success');
 			window.setTimeout(() => {

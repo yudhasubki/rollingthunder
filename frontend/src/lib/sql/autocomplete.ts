@@ -17,7 +17,7 @@ import {
 	type ParsedTableReference
 } from '$lib/sql/context';
 import { formatSqlKeyword, getSqlDialectDefinition, quoteSqlIdentifier } from '$lib/sql/dialects';
-import type { database } from '$lib/wailsjs/go/models';
+import type { database } from '$lib/bindings/models';
 
 interface ResolvedTableReference {
 	reference: ParsedTableReference;

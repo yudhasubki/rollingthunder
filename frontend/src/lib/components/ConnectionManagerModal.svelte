@@ -16,7 +16,7 @@
 		ListSSHConfigHosts,
 		SaveConnection,
 		UpdateConnection
-	} from '$lib/wailsjs/go/db/Service';
+	} from '$lib/bindings/rollingthunder/internal/db/service';
 	import { hasBackendMethod } from '$lib/wails/backendCompatibility';
 	import {
 		CONNECTION_TIMEOUT_SECONDS,
@@ -26,7 +26,7 @@
 	} from '$lib/connection/attempt';
 	import { createServiceError } from '$lib/errors/service';
 	import FilterCombobox from '$lib/components/ui/FilterCombobox.svelte';
-	import { database, db } from '$lib/wailsjs/go/models';
+	import { database, db } from '$lib/bindings/models';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import { updateStatus } from '$lib/stores/status.svelte';
 	import { focusTrap } from '$lib/actions/focusTrap';

@@ -1,5 +1,5 @@
-import { CancelExport, GetExportProgress } from '$lib/wailsjs/go/db/Service';
-import { database } from '$lib/wailsjs/go/models';
+import { CancelExport, GetExportProgress } from '$lib/bindings/rollingthunder/internal/db/service';
+import { database } from '$lib/bindings/models';
 import { UI_RUNTIME } from '$lib/config/application';
 
 export function createInitialExportProgress(

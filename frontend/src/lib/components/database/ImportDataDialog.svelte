@@ -22,8 +22,8 @@
 		GetSchemas,
 		ImportData,
 		InspectImportFile
-	} from '$lib/wailsjs/go/db/Service';
-	import { database } from '$lib/wailsjs/go/models';
+	} from '$lib/bindings/rollingthunder/internal/db/service';
+	import { database } from '$lib/bindings/models';
 	import { focusTrap } from '$lib/actions/focusTrap';
 
 	interface Props {

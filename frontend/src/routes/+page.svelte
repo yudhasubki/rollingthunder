@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { ConnectSavedConnection, GetSavedConnections } from '$lib/wailsjs/go/db/Service';
-	import { db } from '$lib/wailsjs/go/models';
+	import { ConnectSavedConnection, GetSavedConnections } from '$lib/bindings/rollingthunder/internal/db/service';
+	import { db } from '$lib/bindings/models';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import ConnectionManagerModal from '$lib/components/ConnectionManagerModal.svelte';
 	import DiagnosticsDialog from '$lib/components/DiagnosticsDialog.svelte';

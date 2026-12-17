@@ -28,14 +28,19 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
 
+      - name: Install Linux desktop headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+
       - name: Test
-        run: go test ./...
+        run: go test -tags gtk3 ./...
 
       - name: Race detector
         run: go test -race ./internal/db ./internal/diagnostics ./pkg/database/...
 
       - name: Vet
-        run: go vet ./...
+        run: go vet -tags gtk3 ./...
 
   frontend:
     name: Frontend checks
@@ -101,8 +106,12 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.1
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Install Wails v3
+        run: go install -tags gtk3 github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 
       - name: Build desktop application
-        run: wails build -m -nocolour -tags webkit2_41
+        run: go build -tags gtk3,production -trimpath -o build/bin/rollingthunder .

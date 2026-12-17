@@ -7,8 +7,6 @@ import (
 	"rollingthunder/internal/diagnostics"
 	"rollingthunder/pkg/application"
 	"rollingthunder/pkg/response"
-
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 func (s *Service) GetDiagnosticsSettings() response.BaseResponse[diagnostics.Settings] {
@@ -56,11 +54,11 @@ func (s *Service) ExportDiagnostics() response.BaseResponse[diagnostics.ExportRe
 			"Wait for Rolling Thunder to finish starting and try again.",
 		)
 	}
-	path, err := s.saveDialog(s.ctx, wailsruntime.SaveDialogOptions{
+	path, err := s.saveDialog(s.ctx, SaveDialogOptions{
 		Title:                "Export " + application.Name + " diagnostics",
 		DefaultFilename:      application.Identifier + "-diagnostics.zip",
 		CanCreateDirectories: true,
-		Filters: []wailsruntime.FileFilter{
+		Filters: []FileFilter{
 			{
 				DisplayName: "ZIP archive (*.zip)",
 				Pattern:     "*.zip",

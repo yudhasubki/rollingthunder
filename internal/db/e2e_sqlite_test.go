@@ -8,8 +8,6 @@ import (
 	"testing"
 
 	"rollingthunder/pkg/database"
-
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 func TestSQLiteEndToEndConnectionEditExportAndDestructiveActions(t *testing.T) {
@@ -80,7 +78,7 @@ func TestSQLiteEndToEndConnectionEditExportAndDestructiveActions(t *testing.T) {
 	exportPath := filepath.Join(t.TempDir(), "accounts")
 	service.saveDialog = func(
 		context.Context,
-		wailsruntime.SaveDialogOptions,
+		SaveDialogOptions,
 	) (string, error) {
 		return exportPath, nil
 	}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Braces, ChevronDown, Database, Gauge, Rows3 } from 'lucide-svelte';
-	import { database } from '$lib/wailsjs/go/models';
+	import { database } from '$lib/bindings/models';
 
 	interface Props {
 		plan: database.ExplainPlan;

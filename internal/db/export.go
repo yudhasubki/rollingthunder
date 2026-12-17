@@ -16,15 +16,7 @@ import (
 	"rollingthunder/pkg/response"
 
 	"github.com/google/uuid"
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
-
-type saveFileDialogFunc func(
-	context.Context,
-	wailsruntime.SaveDialogOptions,
-) (string, error)
-
-var defaultSaveFileDialog saveFileDialogFunc = wailsruntime.SaveFileDialog
 
 type exportWriterFunc func(context.Context, io.Writer) (database.ExportStats, error)
 
@@ -83,7 +75,7 @@ type exportFileConfig struct {
 	title           string
 	defaultFilename string
 	extension       string
-	filter          wailsruntime.FileFilter
+	filter          FileFilter
 }
 
 func exportFileConfiguration(format database.ExportFormat) (exportFileConfig, error) {
@@ -93,7 +85,7 @@ func exportFileConfiguration(format database.ExportFormat) (exportFileConfig, er
 			title:           "Export CSV",
 			defaultFilename: application.Identifier + "-export.csv",
 			extension:       ".csv",
-			filter: wailsruntime.FileFilter{
+			filter: FileFilter{
 				DisplayName: "CSV files (*.csv)",
 				Pattern:     "*.csv",
 			},
@@ -103,7 +95,7 @@ func exportFileConfiguration(format database.ExportFormat) (exportFileConfig, er
 			title:           "Export JSON",
 			defaultFilename: application.Identifier + "-export.json",
 			extension:       ".json",
-			filter: wailsruntime.FileFilter{
+			filter: FileFilter{
 				DisplayName: "JSON files (*.json)",
 				Pattern:     "*.json",
 			},
@@ -113,7 +105,7 @@ func exportFileConfiguration(format database.ExportFormat) (exportFileConfig, er
 			title:           "Export SQL",
 			defaultFilename: application.Identifier + "-export.sql",
 			extension:       ".sql",
-			filter: wailsruntime.FileFilter{
+			filter: FileFilter{
 				DisplayName: "SQL files (*.sql)",
 				Pattern:     "*.sql",
 			},
@@ -302,10 +294,10 @@ func (s *Service) writeExport(
 		sanitizeSuggestedFilename(suggestedName, fileConfig.defaultFilename),
 		options.Format,
 	)
-	path, err := s.saveDialog(ctx, wailsruntime.SaveDialogOptions{
+	path, err := s.saveDialog(ctx, SaveDialogOptions{
 		Title:                fileConfig.title,
 		DefaultFilename:      defaultName,
-		Filters:              []wailsruntime.FileFilter{fileConfig.filter},
+		Filters:              []FileFilter{fileConfig.filter},
 		CanCreateDirectories: true,
 	})
 	if err != nil {

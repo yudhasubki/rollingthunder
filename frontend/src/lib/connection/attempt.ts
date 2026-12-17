@@ -1,4 +1,4 @@
-import { CancelConnectionAttempt } from '$lib/wailsjs/go/db/Service';
+import { CancelConnectionAttempt } from '$lib/bindings/rollingthunder/internal/db/service';
 import { TIME, UI_RUNTIME } from '$lib/config/application';
 
 export const CONNECTION_TIMEOUT_SECONDS = UI_RUNTIME.connectionTimeoutSeconds;

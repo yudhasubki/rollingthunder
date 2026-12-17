@@ -20,8 +20,8 @@
 		ApplySecurityChange,
 		GetSecurityOverview,
 		PreviewSecurityChange
-	} from '$lib/wailsjs/go/db/Service';
-	import { database } from '$lib/wailsjs/go/models';
+	} from '$lib/bindings/rollingthunder/internal/db/service';
+	import { database } from '$lib/bindings/models';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import { createServiceError } from '$lib/errors/service';
 	import { BACKEND_RESTART_MESSAGE, hasBackendMethod } from '$lib/wails/backendCompatibility';

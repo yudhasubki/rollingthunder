@@ -7,8 +7,6 @@ import (
 	"testing"
 
 	"rollingthunder/pkg/database"
-
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 func TestListSSHConfigHostsReturnsParsedAliases(t *testing.T) {
@@ -43,7 +41,7 @@ func TestChooseSSHPrivateKeyAndKnownHostsFiles(t *testing.T) {
 
 	service := NewService()
 	service.ctx = context.Background()
-	service.sshOpenDialog = func(_ context.Context, opts wailsruntime.OpenDialogOptions) (string, error) {
+	service.sshOpenDialog = func(_ context.Context, opts OpenDialogOptions) (string, error) {
 		if !opts.ShowHiddenFiles {
 			t.Fatal("expected SSH file picker to show hidden files")
 		}
@@ -61,7 +59,7 @@ func TestChooseSSHPrivateKeyAndKnownHostsFiles(t *testing.T) {
 	}
 
 	// Reject directories rather than regular files.
-	service.sshOpenDialog = func(context.Context, wailsruntime.OpenDialogOptions) (string, error) {
+	service.sshOpenDialog = func(context.Context, OpenDialogOptions) (string, error) {
 		return dir, nil
 	}
 	rejected := service.ChooseSSHPrivateKeyFile()
@@ -70,7 +68,7 @@ func TestChooseSSHPrivateKeyAndKnownHostsFiles(t *testing.T) {
 	}
 
 	// Cancelled dialog returns empty string without error.
-	service.sshOpenDialog = func(context.Context, wailsruntime.OpenDialogOptions) (string, error) {
+	service.sshOpenDialog = func(context.Context, OpenDialogOptions) (string, error) {
 		return "", nil
 	}
 	cancelled := service.ChooseSSHPrivateKeyFile()

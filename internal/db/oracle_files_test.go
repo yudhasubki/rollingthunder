@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 func TestChooseOracleTNSFileReturnsReviewedAliases(t *testing.T) {
@@ -25,7 +23,7 @@ func TestChooseOracleTNSFileReturnsReviewedAliases(t *testing.T) {
 	service.ctx = context.Background()
 	service.oracleTNSOpenDialog = func(
 		context.Context,
-		wailsruntime.OpenDialogOptions,
+		OpenDialogOptions,
 	) (string, error) {
 		return path, nil
 	}
@@ -49,7 +47,7 @@ func TestChooseOracleTNSFileRejectsInvalidConfiguration(t *testing.T) {
 	service.ctx = context.Background()
 	service.oracleTNSOpenDialog = func(
 		context.Context,
-		wailsruntime.OpenDialogOptions,
+		OpenDialogOptions,
 	) (string, error) {
 		return path, nil
 	}
@@ -91,7 +89,7 @@ func TestChooseOracleWalletDirectoryReportsPasswordRequirements(t *testing.T) {
 			service.ctx = context.Background()
 			service.oracleWalletDialog = func(
 				context.Context,
-				wailsruntime.OpenDialogOptions,
+				OpenDialogOptions,
 			) (string, error) {
 				return path, nil
 			}

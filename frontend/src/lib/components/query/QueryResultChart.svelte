@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { BarChart3, LineChart, ScatterChart, TriangleAlert } from 'lucide-svelte';
-	import { database } from '$lib/wailsjs/go/models';
+	import { database } from '$lib/bindings/models';
 	import FilterCombobox from '$lib/components/ui/FilterCombobox.svelte';
 
 	interface Props {

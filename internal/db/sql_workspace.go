@@ -11,7 +11,6 @@ import (
 	"rollingthunder/pkg/response"
 
 	"github.com/google/uuid"
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 const (
@@ -19,7 +18,7 @@ const (
 	defaultSQLName  = "query.sql"
 )
 
-var sqlFileFilters = []wailsruntime.FileFilter{
+var sqlFileFilters = []FileFilter{
 	{
 		DisplayName: "SQL files (*.sql)",
 		Pattern:     "*.sql",
@@ -110,7 +109,7 @@ func (s *Service) OpenSQLFile() response.BaseResponse[SQLWorkspaceFile] {
 			"Wait for Rolling Thunder to finish starting and try again.",
 		)
 	}
-	path, err := s.sqlOpenDialog(s.ctx, wailsruntime.OpenDialogOptions{
+	path, err := s.sqlOpenDialog(s.ctx, OpenDialogOptions{
 		Title:                "Open SQL file",
 		Filters:              sqlFileFilters,
 		CanCreateDirectories: false,
@@ -234,7 +233,7 @@ func (s *Service) SaveSQLFile(
 	token := strings.TrimSpace(request.Token)
 	path, granted := s.sqlFilePath(token)
 	if request.SaveAs || !granted {
-		selected, err := s.saveDialog(s.ctx, wailsruntime.SaveDialogOptions{
+		selected, err := s.saveDialog(s.ctx, SaveDialogOptions{
 			Title:                "Save SQL file",
 			DefaultFilename:      suggestedSQLFilename(request.SuggestedName),
 			Filters:              sqlFileFilters,

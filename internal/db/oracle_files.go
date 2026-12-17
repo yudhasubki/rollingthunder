@@ -7,11 +7,9 @@ import (
 	"rollingthunder/pkg/database"
 	"rollingthunder/pkg/database/oracle"
 	"rollingthunder/pkg/response"
-
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-var oracleTNSFileFilters = []wailsruntime.FileFilter{
+var oracleTNSFileFilters = []FileFilter{
 	{
 		DisplayName: "Oracle Net service names (*.ora)",
 		Pattern:     "*.ora",
@@ -32,7 +30,7 @@ func (s *Service) ChooseOracleTNSFile() response.BaseResponse[database.OracleTNS
 			"Wait for Rolling Thunder to finish starting and try again.",
 		)
 	}
-	path, err := s.oracleTNSOpenDialog(s.ctx, wailsruntime.OpenDialogOptions{
+	path, err := s.oracleTNSOpenDialog(s.ctx, OpenDialogOptions{
 		Title:                "Choose tnsnames.ora",
 		Filters:              oracleTNSFileFilters,
 		CanCreateDirectories: false,
@@ -92,7 +90,7 @@ func (s *Service) ChooseOracleWalletDirectory() response.BaseResponse[database.O
 			"Wait for Rolling Thunder to finish starting and try again.",
 		)
 	}
-	path, err := s.oracleWalletDialog(s.ctx, wailsruntime.OpenDialogOptions{
+	path, err := s.oracleWalletDialog(s.ctx, OpenDialogOptions{
 		Title:                "Choose Oracle Wallet directory",
 		CanCreateDirectories: false,
 		ResolvesAliases:      true,

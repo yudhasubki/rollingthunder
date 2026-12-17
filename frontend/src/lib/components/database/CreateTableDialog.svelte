@@ -3,8 +3,8 @@
 	import { writable } from 'svelte/store';
 	import { X, Plus, Trash2, GripVertical } from 'lucide-svelte';
 	import { fly, fade } from 'svelte/transition';
-	import { CreateTable, GetDataTypes } from '$lib/wailsjs/go/db/Service';
-	import { database } from '$lib/wailsjs/go/models';
+	import { CreateTable, GetDataTypes } from '$lib/bindings/rollingthunder/internal/db/service';
+	import { database } from '$lib/bindings/models';
 	import { updateStatus } from '$lib/stores/status.svelte';
 	import FilterCombobox from '$lib/components/ui/FilterCombobox.svelte';
 	import { onMount } from 'svelte';

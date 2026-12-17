@@ -1,4 +1,4 @@
-import type { database } from '$lib/wailsjs/go/models';
+import type { database } from '$lib/bindings/models';
 
 export interface DatabaseObjectGroup {
 	id: string;

@@ -10,8 +10,6 @@ import (
 
 	"rollingthunder/pkg/database"
 	oracledriver "rollingthunder/pkg/database/oracle"
-
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 type importCaptureTransaction struct {
@@ -66,7 +64,7 @@ func selectImportTestFile(
 	t.Helper()
 	service.importOpenDialog = func(
 		context.Context,
-		wailsruntime.OpenDialogOptions,
+		OpenDialogOptions,
 	) (string, error) {
 		return path, nil
 	}

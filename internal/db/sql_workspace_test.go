@@ -5,8 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 func TestOpenAndSaveSQLFileUsesBackendGrant(t *testing.T) {
@@ -20,7 +18,7 @@ func TestOpenAndSaveSQLFileUsesBackendGrant(t *testing.T) {
 	service.Start(context.Background())
 	service.sqlOpenDialog = func(
 		context.Context,
-		wailsruntime.OpenDialogOptions,
+		OpenDialogOptions,
 	) (string, error) {
 		return path, nil
 	}
@@ -56,7 +54,7 @@ func TestSaveSQLFileWithUnknownTokenRequiresPicker(t *testing.T) {
 	service.Start(context.Background())
 	service.saveDialog = func(
 		context.Context,
-		wailsruntime.SaveDialogOptions,
+		SaveDialogOptions,
 	) (string, error) {
 		return path, nil
 	}

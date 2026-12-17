@@ -10,11 +10,11 @@
 		Trash2,
 		X
 	} from 'lucide-svelte';
-	import { database } from '$lib/wailsjs/go/models';
+	import { database } from '$lib/bindings/models';
 	import {
 		ApplyDatabaseObjectChange,
 		PreviewDatabaseObjectChange
-	} from '$lib/wailsjs/go/db/Service';
+	} from '$lib/bindings/rollingthunder/internal/db/service';
 	import {
 		createObjectDefinitionTemplate,
 		defaultObjectName,

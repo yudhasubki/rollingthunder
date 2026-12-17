@@ -35,7 +35,7 @@
 		RollbackTransaction,
 		SaveSQLFile,
 		SetConnectionWriteAccess
-	} from '$lib/wailsjs/go/db/Service';
+	} from '$lib/bindings/rollingthunder/internal/db/service';
 	import { createServiceError } from '$lib/errors/service';
 	import { updateStatus, addConsoleLog } from '$lib/stores/status.svelte';
 	import {
@@ -62,7 +62,7 @@
 		createInitialExportProgress,
 		startExportProgressPolling
 	} from '$lib/export/progress';
-	import { database, db } from '$lib/wailsjs/go/models';
+	import { database, db } from '$lib/bindings/models';
 	import type * as Monaco from 'monaco-editor';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
 	import type { Tab } from '$lib/models/Tab';

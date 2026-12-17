@@ -22,7 +22,6 @@ import (
 	"rollingthunder/pkg/response"
 
 	"github.com/google/uuid"
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 type executableLookup func(string) (string, error)
@@ -336,7 +335,7 @@ func (s *Service) GetBackupCapabilities(
 func backupDialogConfiguration(
 	capabilities database.BackupCapabilities,
 	databaseName string,
-) (wailsruntime.SaveDialogOptions, error) {
+) (SaveDialogOptions, error) {
 	name := sanitizeSuggestedFilename(databaseName, "database")
 	name = strings.TrimSuffix(name, filepath.Ext(name)) + capabilities.Extension
 	var displayName string
@@ -350,19 +349,19 @@ func backupDialogConfiguration(
 	case database.BackupFormatOracleDataPump:
 		displayName = "Oracle Data Pump backups (*.dmp)"
 	case database.BackupFormatSQLServerNative:
-		return wailsruntime.SaveDialogOptions{}, fmt.Errorf(
+		return SaveDialogOptions{}, fmt.Errorf(
 			"SQL Server native backups use a path on the database server",
 		)
 	default:
-		return wailsruntime.SaveDialogOptions{}, fmt.Errorf(
+		return SaveDialogOptions{}, fmt.Errorf(
 			"unsupported backup format %q",
 			capabilities.Format,
 		)
 	}
-	return wailsruntime.SaveDialogOptions{
+	return SaveDialogOptions{
 		Title:           "Back up database",
 		DefaultFilename: name,
-		Filters: []wailsruntime.FileFilter{{
+		Filters: []FileFilter{{
 			DisplayName: displayName,
 			Pattern:     "*" + capabilities.Extension,
 		}},
@@ -884,25 +883,25 @@ func (s *Service) BackupDatabase(
 	}
 }
 
-func restoreFileFilters(engine string) []wailsruntime.FileFilter {
+func restoreFileFilters(engine string) []FileFilter {
 	switch engine {
 	case "sqlite":
-		return []wailsruntime.FileFilter{{
+		return []FileFilter{{
 			DisplayName: "SQLite backups (*.sqlite, *.sqlite3, *.db)",
 			Pattern:     "*.sqlite;*.sqlite3;*.db",
 		}}
 	case "postgres":
-		return []wailsruntime.FileFilter{{
+		return []FileFilter{{
 			DisplayName: "PostgreSQL custom backups (*.dump, *.backup)",
 			Pattern:     "*.dump;*.backup",
 		}}
 	case "mysql":
-		return []wailsruntime.FileFilter{{
+		return []FileFilter{{
 			DisplayName: "MySQL / MariaDB SQL backups (*.sql)",
 			Pattern:     "*.sql",
 		}}
 	case "oracle":
-		return []wailsruntime.FileFilter{{
+		return []FileFilter{{
 			DisplayName: "Oracle Data Pump backups (*.dmp)",
 			Pattern:     "*.dmp",
 		}}
@@ -958,7 +957,7 @@ func (s *Service) ChooseRestoreFile(
 	if parent == nil {
 		parent = context.Background()
 	}
-	path, err := s.restoreOpenDialog(parent, wailsruntime.OpenDialogOptions{
+	path, err := s.restoreOpenDialog(parent, OpenDialogOptions{
 		Title:                "Choose database backup",
 		Filters:              restoreFileFilters(engine),
 		CanCreateDirectories: false,

@@ -8,8 +8,8 @@
 		GetDatabaseObjects,
 		DropTable,
 		TruncateTable
-	} from '$lib/wailsjs/go/db/Service';
-	import { database } from '$lib/wailsjs/go/models';
+	} from '$lib/bindings/rollingthunder/internal/db/service';
+	import { database } from '$lib/bindings/models';
 	import {
 		ChevronDown,
 		ChevronRight,
@@ -55,7 +55,7 @@
 	} from '$lib/stores/sidebar.svelte';
 	import { getContextMenuPosition } from '$lib/utils/contextMenu';
 	import { fly } from 'svelte/transition';
-	import { ClipboardSetText } from '$lib/wailsjs/runtime/runtime';
+	import { Clipboard } from '@wailsio/runtime';
 	import {
 		countGroupedObjects,
 		databaseObjectKey,
@@ -496,7 +496,7 @@
 		const value = qualified
 			? databaseObjectQualifiedName(contextMenuObject.reference)
 			: contextMenuObject.reference.name;
-		await ClipboardSetText(value);
+		await Clipboard.SetText(value);
 		updateStatus(`Copied ${qualified ? 'qualified ' : ''}object name`, 'success');
 		closeContextMenu();
 	}
