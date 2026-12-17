@@ -24,6 +24,7 @@
 		createConnectionAttemptID,
 		startConnectionElapsedTimer
 	} from '$lib/connection/attempt';
+	import { parseConnectionURL } from '$lib/connection/urlParser';
 	import { createServiceError } from '$lib/errors/service';
 	import FilterCombobox from '$lib/components/ui/FilterCombobox.svelte';
 	import { database, db } from '$lib/bindings/models';
@@ -64,6 +65,7 @@
 		EyeOff,
 		FilePlus2,
 		FolderOpen,
+		Link2,
 		Loader2,
 		Lock,
 		Network,
@@ -177,6 +179,8 @@
 	let sslCert = $state('');
 	let sslKey = $state('');
 	let provider = $state<ProviderId | ''>('');
+	let importUrlText = $state('');
+	let showUrlImport = $state(false);
 
 	const filteredProfiles = $derived(
 		searchQuery.trim()
@@ -464,7 +468,35 @@
 		provider = '';
 		deleteConfirm = false;
 		showPassword = false;
+		importUrlText = '';
+		showUrlImport = false;
 		message = '';
+	}
+
+	function applyConnectionURL() {
+		try {
+			const parsed = parseConnectionURL(importUrlText);
+			provider = parsed.provider;
+			host = parsed.host;
+			port = parsed.port;
+			username = parsed.username;
+			password = parsed.password;
+			databaseName = parsed.database;
+			sslMode = parsed.sslMode;
+			if (parsed.provider === 'oracle') {
+				oracleConnectionMode = 'direct';
+			}
+			if (!connectionName.trim()) {
+				connectionName = parsed.suggestedName;
+			}
+			importUrlText = '';
+			showUrlImport = false;
+			const providerLabel =
+				providers.find((item) => item.id === parsed.provider)?.name || parsed.provider;
+			showMessage(`Imported ${providerLabel} connection details from URL.`, 'success');
+		} catch (error: any) {
+			showMessage(error?.message || 'Could not parse connection URL', 'error');
+		}
 	}
 
 	function isConnected(profile: db.SavedConnection) {
@@ -1315,9 +1347,20 @@
 							</div>
 						</div>
 						{#if selectedProvider}
-							<div class="text-right">
-								<p class="text-muted-foreground font-mono text-[11px]">{endpoint}</p>
-								<p class="text-[11px] font-semibold">{selectedProvider.name}</p>
+							<div class="flex items-center gap-3">
+								<button
+									type="button"
+									class="rt-toolbar-button border-border h-8 shrink-0 gap-1.5 px-2.5 text-[11px] font-semibold"
+									onclick={() => (showUrlImport = !showUrlImport)}
+									disabled={action !== null}
+								>
+									<Link2 class="h-3.5 w-3.5" aria-hidden="true" />
+									Paste URL
+								</button>
+								<div class="text-right">
+									<p class="text-muted-foreground font-mono text-[11px]">{endpoint}</p>
+									<p class="text-[11px] font-semibold">{selectedProvider.name}</p>
+								</div>
 							</div>
 						{/if}
 					</div>
@@ -1352,6 +1395,48 @@
 					<div class="min-h-0 flex-1 overflow-auto p-5">
 						{#if !selectedProvider}
 							<div class="mx-auto max-w-[520px] py-2">
+								<div class="mb-5 rounded-md border bg-[var(--surface-sunken)] p-3.5">
+									<label
+										for="modal-import-url-step1"
+										class="flex items-center gap-1.5 text-[11px] font-semibold"
+									>
+										<Link2 class="text-primary h-3.5 w-3.5" aria-hidden="true" />
+										Quick import from connection URL
+									</label>
+									<p class="text-muted-foreground mt-0.5 text-[11px]">
+										Paste a <span class="font-mono">postgres://</span>,
+										<span class="font-mono">mysql://</span>,
+										<span class="font-mono">sqlserver://</span>,
+										<span class="font-mono">oracle://</span>, or
+										<span class="font-mono">sqlite://</span> URL (or full
+										<span class="font-mono">.env</span> line).
+									</p>
+									<div class="mt-2.5 flex gap-2">
+										<input
+											id="modal-import-url-step1"
+											type="text"
+											class="rt-input h-8 min-w-0 flex-1 font-mono text-[12px]"
+											placeholder="postgres://user:pass@host:5432/dbname?sslmode=require"
+											bind:value={importUrlText}
+											disabled={action !== null}
+											onkeydown={(event) => {
+												if (event.key === 'Enter') {
+													event.preventDefault();
+													applyConnectionURL();
+												}
+											}}
+										/>
+										<button
+											type="button"
+											class="rt-primary-button h-8 shrink-0 cursor-pointer rounded-md px-3 text-[12px] font-semibold"
+											onclick={applyConnectionURL}
+											disabled={action !== null || !importUrlText.trim()}
+										>
+											Import
+										</button>
+									</div>
+								</div>
+
 								<p class="text-muted-foreground text-[11px] font-semibold">Database engine</p>
 								<h4 class="mt-1.5 text-[16px] font-bold tracking-[-0.02em]">
 									Choose your provider
@@ -1396,6 +1481,51 @@
 								</div>
 							</div>
 						{:else}
+							{#if showUrlImport}
+								<div class="mb-4 rounded-md border bg-[var(--surface-sunken)] p-3.5">
+									<div class="flex items-center justify-between gap-2">
+										<label
+											for="modal-import-url-step2"
+											class="flex items-center gap-1.5 text-[11px] font-semibold"
+										>
+											<Link2 class="text-primary h-3.5 w-3.5" aria-hidden="true" />
+											Paste connection URL to autofill fields
+										</label>
+										<button
+											type="button"
+											class="rt-toolbar-button h-6 w-6"
+											onclick={() => (showUrlImport = false)}
+											aria-label="Close URL import"
+										>
+											<X class="h-3.5 w-3.5" />
+										</button>
+									</div>
+									<div class="mt-2 flex gap-2">
+										<input
+											id="modal-import-url-step2"
+											type="text"
+											class="rt-input h-8 min-w-0 flex-1 font-mono text-[12px]"
+											placeholder="postgres://user:pass@host:5432/dbname?sslmode=require"
+											bind:value={importUrlText}
+											disabled={action !== null}
+											onkeydown={(event) => {
+												if (event.key === 'Enter') {
+													event.preventDefault();
+													applyConnectionURL();
+												}
+											}}
+										/>
+										<button
+											type="button"
+											class="rt-primary-button h-8 shrink-0 cursor-pointer rounded-md px-3 text-[12px] font-semibold"
+											onclick={applyConnectionURL}
+											disabled={action !== null || !importUrlText.trim()}
+										>
+											Apply URL
+										</button>
+									</div>
+								</div>
+							{/if}
 							<div class="grid grid-cols-2 gap-x-4 gap-y-4">
 								<div class="col-span-2 grid grid-cols-[minmax(0,1fr)_220px] gap-4">
 									<div>

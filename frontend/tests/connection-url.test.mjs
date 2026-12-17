@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { parseConnectionURL } from '../src/lib/connection/urlParser.ts';
+
+test('parses PostgreSQL connection URLs including .env prefix and encoded secrets', () => {
+	const parsed = parseConnectionURL(
+		'DATABASE_URL="postgresql://admin:p%40ss%3Aword@db.example.com:5433/analytics?sslmode=verify-full"'
+	);
+	assert.equal(parsed.provider, 'postgres');
+	assert.equal(parsed.host, 'db.example.com');
+	assert.equal(parsed.port, '5433');
+	assert.equal(parsed.username, 'admin');
+	assert.equal(parsed.password, 'p@ss:word');
+	assert.equal(parsed.database, 'analytics');
+	assert.equal(parsed.sslMode, 'verify-full');
+	assert.equal(parsed.suggestedName, 'analytics (db.example.com)');
+});
+
+test('parses MySQL, MariaDB, SQL Server, Oracle, and SQLite URLs with defaults', () => {
+	const mysql = parseConnectionURL('mariadb://root:secret@127.0.0.1/shop?tls=true');
+	assert.equal(mysql.provider, 'mysql');
+	assert.equal(mysql.port, '3306');
+	assert.equal(mysql.database, 'shop');
+	assert.equal(mysql.sslMode, 'require');
+
+	const sqlserver = parseConnectionURL(
+		'sqlserver://sa:Pass123@sql.internal:1433?database=billing&encrypt=strict'
+	);
+	assert.equal(sqlserver.provider, 'sqlserver');
+	assert.equal(sqlserver.database, 'billing');
+	assert.equal(sqlserver.sslMode, 'strict');
+
+	const oracle = parseConnectionURL('oracle://app_user:secret@ora.internal/FREEPDB1');
+	assert.equal(oracle.provider, 'oracle');
+	assert.equal(oracle.port, '1521');
+	assert.equal(oracle.database, 'FREEPDB1');
+
+	const sqlite = parseConnectionURL('sqlite:///var/data/local.db');
+	assert.equal(sqlite.provider, 'sqlite');
+	assert.equal(sqlite.database, '/var/data/local.db');
+	assert.equal(sqlite.suggestedName, 'local.db');
+});
+
+test('rejects unsupported or malformed connection URLs clearly', () => {
+	assert.throws(() => parseConnectionURL(''), /Paste a connection URL/);
+	assert.throws(() => parseConnectionURL('redis://localhost:6379'), /Unsupported scheme/);
+	assert.throws(() => parseConnectionURL('postgres:///missing-host'), /missing a hostname/);
+});
