@@ -99,11 +99,6 @@ EOF
 		printf '  export PATH="%s:$PATH"\n' "$INSTALL_DIR"
 	fi
 
-	if grep -qi microsoft /proc/version 2>/dev/null; then
-		log "WSL2 detected. If GUI rendering feels slow, launch with:"
-		printf '  WEBKIT_DISABLE_COMPOSITING_MODE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 rollingthunder\n'
-	fi
-
 	log "Done! Launch with: rollingthunder"
 }
 
