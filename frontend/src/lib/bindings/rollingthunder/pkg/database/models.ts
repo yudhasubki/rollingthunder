@@ -2994,6 +2994,622 @@ export class QueryVariable {
     }
 }
 
+/**
+ * RedisClientEntry represents a single connected client parsed from CLIENT LIST.
+ */
+export class RedisClientEntry {
+    "id": string;
+    "addr": string;
+    "name": string;
+    "db": string;
+    "ageSeconds": number;
+    "idleSeconds": number;
+    "flags": string;
+    "cmd": string;
+
+    /** Creates a new RedisClientEntry instance. */
+    constructor($$source: Partial<RedisClientEntry> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("addr" in $$source)) {
+            this["addr"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("db" in $$source)) {
+            this["db"] = "";
+        }
+        if (!("ageSeconds" in $$source)) {
+            this["ageSeconds"] = 0;
+        }
+        if (!("idleSeconds" in $$source)) {
+            this["idleSeconds"] = 0;
+        }
+        if (!("flags" in $$source)) {
+            this["flags"] = "";
+        }
+        if (!("cmd" in $$source)) {
+            this["cmd"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisClientEntry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisClientEntry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RedisClientEntry($$parsedSource as Partial<RedisClientEntry>);
+    }
+}
+
+/**
+ * RedisCreateKeyRequest creates a new Redis key of any supported type.
+ */
+export class RedisCreateKeyRequest {
+    "key": string;
+    "type": string;
+    "ttlSeconds": number;
+    "stringValue": string;
+    "hashEntries": RedisHashEntry[];
+    "listValues": string[];
+    "setMembers": string[];
+    "zsetEntries": RedisZSetEntry[];
+    "streamFields": RedisHashEntry[];
+
+    /** Creates a new RedisCreateKeyRequest instance. */
+    constructor($$source: Partial<RedisCreateKeyRequest> = {}) {
+        if (!("key" in $$source)) {
+            this["key"] = "";
+        }
+        if (!("type" in $$source)) {
+            this["type"] = "";
+        }
+        if (!("ttlSeconds" in $$source)) {
+            this["ttlSeconds"] = 0;
+        }
+        if (!("stringValue" in $$source)) {
+            this["stringValue"] = "";
+        }
+        if (!("hashEntries" in $$source)) {
+            this["hashEntries"] = [];
+        }
+        if (!("listValues" in $$source)) {
+            this["listValues"] = [];
+        }
+        if (!("setMembers" in $$source)) {
+            this["setMembers"] = [];
+        }
+        if (!("zsetEntries" in $$source)) {
+            this["zsetEntries"] = [];
+        }
+        if (!("streamFields" in $$source)) {
+            this["streamFields"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisCreateKeyRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisCreateKeyRequest {
+        const $$createField4_0 = $$createType54;
+        const $$createField5_0 = $$createType3;
+        const $$createField6_0 = $$createType3;
+        const $$createField7_0 = $$createType56;
+        const $$createField8_0 = $$createType54;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("hashEntries" in $$parsedSource) {
+            $$parsedSource["hashEntries"] = $$createField4_0($$parsedSource["hashEntries"]);
+        }
+        if ("listValues" in $$parsedSource) {
+            $$parsedSource["listValues"] = $$createField5_0($$parsedSource["listValues"]);
+        }
+        if ("setMembers" in $$parsedSource) {
+            $$parsedSource["setMembers"] = $$createField6_0($$parsedSource["setMembers"]);
+        }
+        if ("zsetEntries" in $$parsedSource) {
+            $$parsedSource["zsetEntries"] = $$createField7_0($$parsedSource["zsetEntries"]);
+        }
+        if ("streamFields" in $$parsedSource) {
+            $$parsedSource["streamFields"] = $$createField8_0($$parsedSource["streamFields"]);
+        }
+        return new RedisCreateKeyRequest($$parsedSource as Partial<RedisCreateKeyRequest>);
+    }
+}
+
+/**
+ * RedisHashEntry represents a single field/value pair in a Redis hash or stream entry.
+ */
+export class RedisHashEntry {
+    "field": string;
+    "value": string;
+
+    /** Creates a new RedisHashEntry instance. */
+    constructor($$source: Partial<RedisHashEntry> = {}) {
+        if (!("field" in $$source)) {
+            this["field"] = "";
+        }
+        if (!("value" in $$source)) {
+            this["value"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisHashEntry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisHashEntry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RedisHashEntry($$parsedSource as Partial<RedisHashEntry>);
+    }
+}
+
+/**
+ * RedisKeyDetail contains complete type-aware inspection metadata and payload for a Redis key.
+ */
+export class RedisKeyDetail {
+    "key": string;
+    "type": string;
+    "ttlSeconds": number;
+    "memoryBytes": number;
+    "encoding": string;
+    "length": number;
+    "stringValue": string;
+    "hashEntries": RedisHashEntry[];
+    "listEntries": RedisListEntry[];
+    "setMembers": string[];
+    "zsetEntries": RedisZSetEntry[];
+    "streamEntries": RedisStreamEntry[];
+    "streamGroups": RedisStreamGroup[];
+    "truncated": boolean;
+
+    /** Creates a new RedisKeyDetail instance. */
+    constructor($$source: Partial<RedisKeyDetail> = {}) {
+        if (!("key" in $$source)) {
+            this["key"] = "";
+        }
+        if (!("type" in $$source)) {
+            this["type"] = "";
+        }
+        if (!("ttlSeconds" in $$source)) {
+            this["ttlSeconds"] = 0;
+        }
+        if (!("memoryBytes" in $$source)) {
+            this["memoryBytes"] = 0;
+        }
+        if (!("encoding" in $$source)) {
+            this["encoding"] = "";
+        }
+        if (!("length" in $$source)) {
+            this["length"] = 0;
+        }
+        if (!("stringValue" in $$source)) {
+            this["stringValue"] = "";
+        }
+        if (!("hashEntries" in $$source)) {
+            this["hashEntries"] = [];
+        }
+        if (!("listEntries" in $$source)) {
+            this["listEntries"] = [];
+        }
+        if (!("setMembers" in $$source)) {
+            this["setMembers"] = [];
+        }
+        if (!("zsetEntries" in $$source)) {
+            this["zsetEntries"] = [];
+        }
+        if (!("streamEntries" in $$source)) {
+            this["streamEntries"] = [];
+        }
+        if (!("streamGroups" in $$source)) {
+            this["streamGroups"] = [];
+        }
+        if (!("truncated" in $$source)) {
+            this["truncated"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisKeyDetail instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisKeyDetail {
+        const $$createField7_0 = $$createType54;
+        const $$createField8_0 = $$createType58;
+        const $$createField9_0 = $$createType3;
+        const $$createField10_0 = $$createType56;
+        const $$createField11_0 = $$createType60;
+        const $$createField12_0 = $$createType62;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("hashEntries" in $$parsedSource) {
+            $$parsedSource["hashEntries"] = $$createField7_0($$parsedSource["hashEntries"]);
+        }
+        if ("listEntries" in $$parsedSource) {
+            $$parsedSource["listEntries"] = $$createField8_0($$parsedSource["listEntries"]);
+        }
+        if ("setMembers" in $$parsedSource) {
+            $$parsedSource["setMembers"] = $$createField9_0($$parsedSource["setMembers"]);
+        }
+        if ("zsetEntries" in $$parsedSource) {
+            $$parsedSource["zsetEntries"] = $$createField10_0($$parsedSource["zsetEntries"]);
+        }
+        if ("streamEntries" in $$parsedSource) {
+            $$parsedSource["streamEntries"] = $$createField11_0($$parsedSource["streamEntries"]);
+        }
+        if ("streamGroups" in $$parsedSource) {
+            $$parsedSource["streamGroups"] = $$createField12_0($$parsedSource["streamGroups"]);
+        }
+        return new RedisKeyDetail($$parsedSource as Partial<RedisKeyDetail>);
+    }
+}
+
+/**
+ * RedisKeyspaceStat summarizes keys and expirations for a single logical Redis database.
+ */
+export class RedisKeyspaceStat {
+    "db": string;
+    "keys": number;
+    "expires": number;
+    "avgTtl": number;
+
+    /** Creates a new RedisKeyspaceStat instance. */
+    constructor($$source: Partial<RedisKeyspaceStat> = {}) {
+        if (!("db" in $$source)) {
+            this["db"] = "";
+        }
+        if (!("keys" in $$source)) {
+            this["keys"] = 0;
+        }
+        if (!("expires" in $$source)) {
+            this["expires"] = 0;
+        }
+        if (!("avgTtl" in $$source)) {
+            this["avgTtl"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisKeyspaceStat instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisKeyspaceStat {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RedisKeyspaceStat($$parsedSource as Partial<RedisKeyspaceStat>);
+    }
+}
+
+/**
+ * RedisListEntry represents an indexed item in a Redis list.
+ */
+export class RedisListEntry {
+    "index": number;
+    "value": string;
+
+    /** Creates a new RedisListEntry instance. */
+    constructor($$source: Partial<RedisListEntry> = {}) {
+        if (!("index" in $$source)) {
+            this["index"] = 0;
+        }
+        if (!("value" in $$source)) {
+            this["value"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisListEntry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisListEntry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RedisListEntry($$parsedSource as Partial<RedisListEntry>);
+    }
+}
+
+/**
+ * RedisMutateKeyRequest performs a structured, type-safe mutation on an existing Redis key.
+ */
+export class RedisMutateKeyRequest {
+    "key": string;
+    "action": string;
+    "newKey": string;
+    "ttlSeconds": number;
+    "value": string;
+    "field": string;
+    "index": number;
+    "score": number;
+    "streamId": string;
+    "streamFields": RedisHashEntry[];
+
+    /** Creates a new RedisMutateKeyRequest instance. */
+    constructor($$source: Partial<RedisMutateKeyRequest> = {}) {
+        if (!("key" in $$source)) {
+            this["key"] = "";
+        }
+        if (!("action" in $$source)) {
+            this["action"] = "";
+        }
+        if (!("newKey" in $$source)) {
+            this["newKey"] = "";
+        }
+        if (!("ttlSeconds" in $$source)) {
+            this["ttlSeconds"] = 0;
+        }
+        if (!("value" in $$source)) {
+            this["value"] = "";
+        }
+        if (!("field" in $$source)) {
+            this["field"] = "";
+        }
+        if (!("index" in $$source)) {
+            this["index"] = 0;
+        }
+        if (!("score" in $$source)) {
+            this["score"] = 0;
+        }
+        if (!("streamId" in $$source)) {
+            this["streamId"] = "";
+        }
+        if (!("streamFields" in $$source)) {
+            this["streamFields"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisMutateKeyRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisMutateKeyRequest {
+        const $$createField9_0 = $$createType54;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("streamFields" in $$parsedSource) {
+            $$parsedSource["streamFields"] = $$createField9_0($$parsedSource["streamFields"]);
+        }
+        return new RedisMutateKeyRequest($$parsedSource as Partial<RedisMutateKeyRequest>);
+    }
+}
+
+/**
+ * RedisPubSubMessage is a single received Pub/Sub event.
+ */
+export class RedisPubSubMessage {
+    "id": number;
+    "channel": string;
+    "pattern": string;
+    "payload": string;
+    "timestamp": string;
+
+    /** Creates a new RedisPubSubMessage instance. */
+    constructor($$source: Partial<RedisPubSubMessage> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = 0;
+        }
+        if (!("channel" in $$source)) {
+            this["channel"] = "";
+        }
+        if (!("pattern" in $$source)) {
+            this["pattern"] = "";
+        }
+        if (!("payload" in $$source)) {
+            this["payload"] = "";
+        }
+        if (!("timestamp" in $$source)) {
+            this["timestamp"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisPubSubMessage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisPubSubMessage {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RedisPubSubMessage($$parsedSource as Partial<RedisPubSubMessage>);
+    }
+}
+
+/**
+ * RedisPubSubPollResult returns newly received messages since afterID for a Pub/Sub session.
+ */
+export class RedisPubSubPollResult {
+    "sessionId": string;
+    "active": boolean;
+    "channel": string;
+    "pattern": boolean;
+    "messages": RedisPubSubMessage[];
+    "lastId": number;
+    "error": string;
+
+    /** Creates a new RedisPubSubPollResult instance. */
+    constructor($$source: Partial<RedisPubSubPollResult> = {}) {
+        if (!("sessionId" in $$source)) {
+            this["sessionId"] = "";
+        }
+        if (!("active" in $$source)) {
+            this["active"] = false;
+        }
+        if (!("channel" in $$source)) {
+            this["channel"] = "";
+        }
+        if (!("pattern" in $$source)) {
+            this["pattern"] = false;
+        }
+        if (!("messages" in $$source)) {
+            this["messages"] = [];
+        }
+        if (!("lastId" in $$source)) {
+            this["lastId"] = 0;
+        }
+        if (!("error" in $$source)) {
+            this["error"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisPubSubPollResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisPubSubPollResult {
+        const $$createField4_0 = $$createType64;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("messages" in $$parsedSource) {
+            $$parsedSource["messages"] = $$createField4_0($$parsedSource["messages"]);
+        }
+        return new RedisPubSubPollResult($$parsedSource as Partial<RedisPubSubPollResult>);
+    }
+}
+
+/**
+ * RedisSlowlogEntry represents a single entry returned by SLOWLOG GET.
+ */
+export class RedisSlowlogEntry {
+    "id": number;
+    "timestamp": string;
+    "durationMicros": number;
+    "command": string;
+    "clientAddr": string;
+    "clientName": string;
+
+    /** Creates a new RedisSlowlogEntry instance. */
+    constructor($$source: Partial<RedisSlowlogEntry> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = 0;
+        }
+        if (!("timestamp" in $$source)) {
+            this["timestamp"] = "";
+        }
+        if (!("durationMicros" in $$source)) {
+            this["durationMicros"] = 0;
+        }
+        if (!("command" in $$source)) {
+            this["command"] = "";
+        }
+        if (!("clientAddr" in $$source)) {
+            this["clientAddr"] = "";
+        }
+        if (!("clientName" in $$source)) {
+            this["clientName"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisSlowlogEntry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisSlowlogEntry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RedisSlowlogEntry($$parsedSource as Partial<RedisSlowlogEntry>);
+    }
+}
+
+/**
+ * RedisStreamEntry represents a single entry in a Redis stream.
+ */
+export class RedisStreamEntry {
+    "id": string;
+    "fields": RedisHashEntry[];
+
+    /** Creates a new RedisStreamEntry instance. */
+    constructor($$source: Partial<RedisStreamEntry> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("fields" in $$source)) {
+            this["fields"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisStreamEntry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisStreamEntry {
+        const $$createField1_0 = $$createType54;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("fields" in $$parsedSource) {
+            $$parsedSource["fields"] = $$createField1_0($$parsedSource["fields"]);
+        }
+        return new RedisStreamEntry($$parsedSource as Partial<RedisStreamEntry>);
+    }
+}
+
+/**
+ * RedisStreamGroup represents a consumer group attached to a Redis stream.
+ */
+export class RedisStreamGroup {
+    "name": string;
+    "consumers": number;
+    "pending": number;
+    "lastDeliveredId": string;
+
+    /** Creates a new RedisStreamGroup instance. */
+    constructor($$source: Partial<RedisStreamGroup> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("consumers" in $$source)) {
+            this["consumers"] = 0;
+        }
+        if (!("pending" in $$source)) {
+            this["pending"] = 0;
+        }
+        if (!("lastDeliveredId" in $$source)) {
+            this["lastDeliveredId"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisStreamGroup instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisStreamGroup {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RedisStreamGroup($$parsedSource as Partial<RedisStreamGroup>);
+    }
+}
+
+/**
+ * RedisZSetEntry represents a scored member in a Redis sorted set.
+ */
+export class RedisZSetEntry {
+    "member": string;
+    "score": number;
+
+    /** Creates a new RedisZSetEntry instance. */
+    constructor($$source: Partial<RedisZSetEntry> = {}) {
+        if (!("member" in $$source)) {
+            this["member"] = "";
+        }
+        if (!("score" in $$source)) {
+            this["score"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RedisZSetEntry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RedisZSetEntry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RedisZSetEntry($$parsedSource as Partial<RedisZSetEntry>);
+    }
+}
+
 export class RestoreFileSelection {
     "token": string;
     "name": string;
@@ -3226,7 +3842,7 @@ export class RowsExportRequest {
     static createFrom($$source: any = {}): RowsExportRequest {
         const $$createField0_0 = $$createType3;
         const $$createField1_0 = $$createType29;
-        const $$createField5_0 = $$createType53;
+        const $$createField5_0 = $$createType65;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("columns" in $$parsedSource) {
             $$parsedSource["columns"] = $$createField0_0($$parsedSource["columns"]);
@@ -3440,7 +4056,7 @@ export class SchemaMigrationPreview {
      * Creates a new SchemaMigrationPreview instance from a string or object.
      */
     static createFrom($$source: any = {}): SchemaMigrationPreview {
-        const $$createField4_0 = $$createType55;
+        const $$createField4_0 = $$createType67;
         const $$createField11_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("changes" in $$parsedSource) {
@@ -3607,8 +4223,8 @@ export class SecurityChangeRequest {
      * Creates a new SecurityChangeRequest instance from a string or object.
      */
     static createFrom($$source: any = {}): SecurityChangeRequest {
-        const $$createField1_0 = $$createType56;
-        const $$createField2_0 = $$createType57;
+        const $$createField1_0 = $$createType68;
+        const $$createField2_0 = $$createType69;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("principal" in $$parsedSource) {
             $$parsedSource["principal"] = $$createField1_0($$parsedSource["principal"]);
@@ -3682,8 +4298,8 @@ export class SecurityOverview {
      * Creates a new SecurityOverview instance from a string or object.
      */
     static createFrom($$source: any = {}): SecurityOverview {
-        const $$createField3_0 = $$createType59;
-        const $$createField4_0 = $$createType61;
+        const $$createField3_0 = $$createType71;
+        const $$createField4_0 = $$createType73;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("principals" in $$parsedSource) {
             $$parsedSource["principals"] = $$createField3_0($$parsedSource["principals"]);
@@ -3692,6 +4308,166 @@ export class SecurityOverview {
             $$parsedSource["grants"] = $$createField4_0($$parsedSource["grants"]);
         }
         return new SecurityOverview($$parsedSource as Partial<SecurityOverview>);
+    }
+}
+
+/**
+ * ServerTelemetry holds a single live point-in-time server monitoring sample.
+ */
+export class ServerTelemetry {
+    "capturedAt": string;
+    "engine": string;
+    "displayName": string;
+    "version": string;
+    "role": string;
+    "uptimeSeconds": number;
+    "latencyMs": number;
+    "opsPerSec": number;
+    "usedMemoryBytes": number;
+    "peakMemoryBytes": number;
+    "maxMemoryBytes": number;
+    "memoryFragRatio": number;
+    "connectedClients": number;
+    "blockedClients": number;
+    "activeSessions": number;
+    "waitingSessions": number;
+    "idleSessions": number;
+    "totalSessions": number;
+    "hitRatePercent": number;
+    "hasHitRate": boolean;
+    "keyspaceHits": number;
+    "keyspaceMisses": number;
+    "evictedKeys": number;
+    "expiredKeys": number;
+    "totalKeys": number;
+    "keyspaces": RedisKeyspaceStat[];
+    "slowlog": RedisSlowlogEntry[];
+    "clients": RedisClientEntry[];
+    "infoSections": { [_ in string]?: { [_ in string]?: string } };
+    "metrics": TelemetryMetric[];
+
+    /** Creates a new ServerTelemetry instance. */
+    constructor($$source: Partial<ServerTelemetry> = {}) {
+        if (!("capturedAt" in $$source)) {
+            this["capturedAt"] = "";
+        }
+        if (!("engine" in $$source)) {
+            this["engine"] = "";
+        }
+        if (!("displayName" in $$source)) {
+            this["displayName"] = "";
+        }
+        if (!("version" in $$source)) {
+            this["version"] = "";
+        }
+        if (!("role" in $$source)) {
+            this["role"] = "";
+        }
+        if (!("uptimeSeconds" in $$source)) {
+            this["uptimeSeconds"] = 0;
+        }
+        if (!("latencyMs" in $$source)) {
+            this["latencyMs"] = 0;
+        }
+        if (!("opsPerSec" in $$source)) {
+            this["opsPerSec"] = 0;
+        }
+        if (!("usedMemoryBytes" in $$source)) {
+            this["usedMemoryBytes"] = 0;
+        }
+        if (!("peakMemoryBytes" in $$source)) {
+            this["peakMemoryBytes"] = 0;
+        }
+        if (!("maxMemoryBytes" in $$source)) {
+            this["maxMemoryBytes"] = 0;
+        }
+        if (!("memoryFragRatio" in $$source)) {
+            this["memoryFragRatio"] = 0;
+        }
+        if (!("connectedClients" in $$source)) {
+            this["connectedClients"] = 0;
+        }
+        if (!("blockedClients" in $$source)) {
+            this["blockedClients"] = 0;
+        }
+        if (!("activeSessions" in $$source)) {
+            this["activeSessions"] = 0;
+        }
+        if (!("waitingSessions" in $$source)) {
+            this["waitingSessions"] = 0;
+        }
+        if (!("idleSessions" in $$source)) {
+            this["idleSessions"] = 0;
+        }
+        if (!("totalSessions" in $$source)) {
+            this["totalSessions"] = 0;
+        }
+        if (!("hitRatePercent" in $$source)) {
+            this["hitRatePercent"] = 0;
+        }
+        if (!("hasHitRate" in $$source)) {
+            this["hasHitRate"] = false;
+        }
+        if (!("keyspaceHits" in $$source)) {
+            this["keyspaceHits"] = 0;
+        }
+        if (!("keyspaceMisses" in $$source)) {
+            this["keyspaceMisses"] = 0;
+        }
+        if (!("evictedKeys" in $$source)) {
+            this["evictedKeys"] = 0;
+        }
+        if (!("expiredKeys" in $$source)) {
+            this["expiredKeys"] = 0;
+        }
+        if (!("totalKeys" in $$source)) {
+            this["totalKeys"] = 0;
+        }
+        if (!("keyspaces" in $$source)) {
+            this["keyspaces"] = [];
+        }
+        if (!("slowlog" in $$source)) {
+            this["slowlog"] = [];
+        }
+        if (!("clients" in $$source)) {
+            this["clients"] = [];
+        }
+        if (!("infoSections" in $$source)) {
+            this["infoSections"] = {};
+        }
+        if (!("metrics" in $$source)) {
+            this["metrics"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ServerTelemetry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ServerTelemetry {
+        const $$createField25_0 = $$createType75;
+        const $$createField26_0 = $$createType77;
+        const $$createField27_0 = $$createType79;
+        const $$createField28_0 = $$createType80;
+        const $$createField29_0 = $$createType82;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("keyspaces" in $$parsedSource) {
+            $$parsedSource["keyspaces"] = $$createField25_0($$parsedSource["keyspaces"]);
+        }
+        if ("slowlog" in $$parsedSource) {
+            $$parsedSource["slowlog"] = $$createField26_0($$parsedSource["slowlog"]);
+        }
+        if ("clients" in $$parsedSource) {
+            $$parsedSource["clients"] = $$createField27_0($$parsedSource["clients"]);
+        }
+        if ("infoSections" in $$parsedSource) {
+            $$parsedSource["infoSections"] = $$createField28_0($$parsedSource["infoSections"]);
+        }
+        if ("metrics" in $$parsedSource) {
+            $$parsedSource["metrics"] = $$createField29_0($$parsedSource["metrics"]);
+        }
+        return new ServerTelemetry($$parsedSource as Partial<ServerTelemetry>);
     }
 }
 
@@ -3820,8 +4596,8 @@ export class Table {
      * Creates a new Table instance from a string or object.
      */
     static createFrom($$source: any = {}): Table {
-        const $$createField4_0 = $$createType63;
-        const $$createField5_0 = $$createType65;
+        const $$createField4_0 = $$createType84;
+        const $$createField5_0 = $$createType86;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Filters" in $$parsedSource) {
             $$parsedSource["Filters"] = $$createField4_0($$parsedSource["Filters"]);
@@ -3892,7 +4668,7 @@ export class TableChangeSet {
     static createFrom($$source: any = {}): TableChangeSet {
         const $$createField0_0 = $$createType0;
         const $$createField1_0 = $$createType29;
-        const $$createField2_0 = $$createType67;
+        const $$createField2_0 = $$createType88;
         const $$createField3_0 = $$createType29;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("table" in $$parsedSource) {
@@ -3985,8 +4761,8 @@ export class TableExportRequest {
      */
     static createFrom($$source: any = {}): TableExportRequest {
         const $$createField0_0 = $$createType0;
-        const $$createField2_0 = $$createType68;
-        const $$createField6_0 = $$createType53;
+        const $$createField2_0 = $$createType89;
+        const $$createField6_0 = $$createType65;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("table" in $$parsedSource) {
             $$parsedSource["table"] = $$createField0_0($$parsedSource["table"]);
@@ -3998,6 +4774,38 @@ export class TableExportRequest {
             $$parsedSource["options"] = $$createField6_0($$parsedSource["options"]);
         }
         return new TableExportRequest($$parsedSource as Partial<TableExportRequest>);
+    }
+}
+
+/**
+ * TelemetryMetric represents a labelled server KPI card for generic engines.
+ */
+export class TelemetryMetric {
+    "label": string;
+    "value": string;
+    "hint": string;
+
+    /** Creates a new TelemetryMetric instance. */
+    constructor($$source: Partial<TelemetryMetric> = {}) {
+        if (!("label" in $$source)) {
+            this["label"] = "";
+        }
+        if (!("value" in $$source)) {
+            this["value"] = "";
+        }
+        if (!("hint" in $$source)) {
+            this["hint"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TelemetryMetric instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TelemetryMetric {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TelemetryMetric($$parsedSource as Partial<TelemetryMetric>);
     }
 }
 
@@ -4060,19 +4868,40 @@ const $$createType49 = QueryVariable.createFrom;
 const $$createType50 = $Create.Array($$createType49);
 const $$createType51 = QueryResultSet.createFrom;
 const $$createType52 = $Create.Array($$createType51);
-const $$createType53 = ExportOptions.createFrom;
-const $$createType54 = SchemaMigrationChange.createFrom;
-const $$createType55 = $Create.Array($$createType54);
-const $$createType56 = PrincipalOptions.createFrom;
-const $$createType57 = GrantOptions.createFrom;
-const $$createType58 = DatabasePrincipal.createFrom;
-const $$createType59 = $Create.Array($$createType58);
-const $$createType60 = DatabaseGrant.createFrom;
-const $$createType61 = $Create.Array($$createType60);
-const $$createType62 = Filter.createFrom;
-const $$createType63 = $Create.Array($$createType62);
-const $$createType64 = Sort.createFrom;
-const $$createType65 = $Create.Array($$createType64);
-const $$createType66 = RowUpdate.createFrom;
+const $$createType53 = RedisHashEntry.createFrom;
+const $$createType54 = $Create.Array($$createType53);
+const $$createType55 = RedisZSetEntry.createFrom;
+const $$createType56 = $Create.Array($$createType55);
+const $$createType57 = RedisListEntry.createFrom;
+const $$createType58 = $Create.Array($$createType57);
+const $$createType59 = RedisStreamEntry.createFrom;
+const $$createType60 = $Create.Array($$createType59);
+const $$createType61 = RedisStreamGroup.createFrom;
+const $$createType62 = $Create.Array($$createType61);
+const $$createType63 = RedisPubSubMessage.createFrom;
+const $$createType64 = $Create.Array($$createType63);
+const $$createType65 = ExportOptions.createFrom;
+const $$createType66 = SchemaMigrationChange.createFrom;
 const $$createType67 = $Create.Array($$createType66);
-const $$createType68 = $Create.Array($Create.Any);
+const $$createType68 = PrincipalOptions.createFrom;
+const $$createType69 = GrantOptions.createFrom;
+const $$createType70 = DatabasePrincipal.createFrom;
+const $$createType71 = $Create.Array($$createType70);
+const $$createType72 = DatabaseGrant.createFrom;
+const $$createType73 = $Create.Array($$createType72);
+const $$createType74 = RedisKeyspaceStat.createFrom;
+const $$createType75 = $Create.Array($$createType74);
+const $$createType76 = RedisSlowlogEntry.createFrom;
+const $$createType77 = $Create.Array($$createType76);
+const $$createType78 = RedisClientEntry.createFrom;
+const $$createType79 = $Create.Array($$createType78);
+const $$createType80 = $Create.Map($Create.Any, $$createType22);
+const $$createType81 = TelemetryMetric.createFrom;
+const $$createType82 = $Create.Array($$createType81);
+const $$createType83 = Filter.createFrom;
+const $$createType84 = $Create.Array($$createType83);
+const $$createType85 = Sort.createFrom;
+const $$createType86 = $Create.Array($$createType85);
+const $$createType87 = RowUpdate.createFrom;
+const $$createType88 = $Create.Array($$createType87);
+const $$createType89 = $Create.Array($Create.Any);

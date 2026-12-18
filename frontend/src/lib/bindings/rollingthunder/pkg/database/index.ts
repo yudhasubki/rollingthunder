@@ -78,6 +78,19 @@ export {
     QueryResult,
     QueryResultSet,
     QueryVariable,
+    RedisClientEntry,
+    RedisCreateKeyRequest,
+    RedisHashEntry,
+    RedisKeyDetail,
+    RedisKeyspaceStat,
+    RedisListEntry,
+    RedisMutateKeyRequest,
+    RedisPubSubMessage,
+    RedisPubSubPollResult,
+    RedisSlowlogEntry,
+    RedisStreamEntry,
+    RedisStreamGroup,
+    RedisZSetEntry,
     RestoreFileSelection,
     RestorePreview,
     RestorePreviewRequest,
@@ -95,6 +108,7 @@ export {
     SecurityChangeRequest,
     SecurityChangeResult,
     SecurityOverview,
+    ServerTelemetry,
     Sort,
     SortDirection,
     Structure,
@@ -102,7 +116,8 @@ export {
     TableChangeResult,
     TableChangeSet,
     TableData,
-    TableExportRequest
+    TableExportRequest,
+    TelemetryMetric
 } from "./models.js";
 
 export type {

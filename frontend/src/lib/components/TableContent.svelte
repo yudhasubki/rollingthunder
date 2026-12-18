@@ -8,6 +8,8 @@
 	import DataGrid from '$lib/components/database/DataGrid.svelte';
 	import ExportDialog from '$lib/components/database/ExportDialog.svelte';
 	import ObjectChangeDialog from '$lib/components/database/ObjectChangeDialog.svelte';
+	import RedisKeyInspector from '$lib/components/redis/RedisKeyInspector.svelte';
+	import RedisNewKeyDialog from '$lib/components/redis/RedisNewKeyDialog.svelte';
 	import FilterCombobox from '$lib/components/ui/FilterCombobox.svelte';
 	import {
 		buildExportOptions,
@@ -84,6 +86,8 @@
 	let exportInitialScope = $state<ExportScope>('page');
 	let selectedRows = $state<Record<string, any>[]>([]);
 	let selectedRowIndexes = $state<number[]>([]);
+	let inspectedRedisKey = $state<string | null>(null);
+	let newRedisKeyOpen = $state(false);
 	let dataLoadingTitle = $state('Preparing table data');
 	let dataLoadingDescription = $state('Waiting for the database');
 	let isLoadingStructure = $state(false);
@@ -505,6 +509,12 @@
 	function handleExportSelection(rows: Record<string, any>[], indexes: number[]) {
 		selectedRows = rows;
 		selectedRowIndexes = indexes;
+		if (engineProfile.kind === 'redis' && rows.length > 0) {
+			const candidate = rows[0]?.key;
+			if (typeof candidate === 'string' && candidate.trim()) {
+				inspectedRedisKey = candidate;
+			}
+		}
 	}
 
 	function beginExportProgress(jobID: string, expectedRows: number) {
@@ -1488,33 +1498,99 @@
 				</section>
 			{/if}
 
-			<!-- Data Grid -->
-			<div class="min-h-0 flex-1 overflow-hidden">
-				<DataGrid
-					tabId={tab.id}
-					{columns}
-					data={tableData}
-					totalRows={tableTotalData}
-					{currentPage}
-					pageSize={tableLimit}
-					{sorting}
-					onPageChange={handlePageChange}
-					onPageSizeChange={handlePageSizeChange}
-					defaultSchema={tab.schema || ''}
-					onOpenReference={(column) => openForeignReference(column)}
-					onSortingChange={handleSortingChange}
-					onRefresh={refreshData}
-					onAddFilter={addFilter}
-					onExport={openExportDialog}
-					onSelectionChange={handleExportSelection}
-					{exporting}
-					readonly={writeBlocked}
-					detailTitle={tab.schema && tab.table ? `${tab.schema}.${tab.table}` : 'Table row'}
-					loading={isLoadingData}
-					loadingTitle={dataLoadingTitle}
-					loadingDescription={dataLoadingDescription}
-					hideFooter={true}
-				/>
+			{#if engineProfile.kind === 'redis'}
+				<div
+					class="flex h-10 shrink-0 items-center justify-between gap-2 border-b bg-[var(--surface-raised)] px-3.5"
+				>
+					<div class="flex min-w-0 items-center gap-2">
+						<KeyRound class="text-primary h-3.5 w-3.5 shrink-0" />
+						<span class="text-[12px] font-semibold">Redis key workbench</span>
+						<span class="text-muted-foreground hidden text-[11px] sm:inline">
+							Select any row to inspect & edit String, Hash, List, Set, ZSet, or Stream values.
+						</span>
+					</div>
+					<div class="flex shrink-0 items-center gap-1.5">
+						{#if inspectedRedisKey}
+							<button
+								type="button"
+								class="rt-toolbar-button border-border h-7 cursor-pointer border px-2 text-[11.5px] font-medium"
+								onclick={() => (inspectedRedisKey = null)}
+							>
+								Hide inspector
+							</button>
+						{:else if tableData.length > 0}
+							<button
+								type="button"
+								class="rt-toolbar-button border-border h-7 cursor-pointer border px-2 text-[11.5px] font-medium"
+								onclick={() => {
+									const firstKey = selectedRows[0]?.key || tableData[0]?.key;
+									if (typeof firstKey === 'string' && firstKey) inspectedRedisKey = firstKey;
+								}}
+							>
+								Inspect key
+							</button>
+						{/if}
+						{#if !writeBlocked}
+							<button
+								type="button"
+								class="rt-primary-button inline-flex h-7 cursor-pointer items-center gap-1 rounded px-2.5 text-[11.5px] font-semibold"
+								onclick={() => (newRedisKeyOpen = true)}
+							>
+								<Plus class="h-3.5 w-3.5" />
+								New key
+							</button>
+						{/if}
+					</div>
+				</div>
+			{/if}
+
+			<!-- Data Grid (+ Redis Type-Aware Split Inspector) -->
+			<div class="flex min-h-0 flex-1 overflow-hidden">
+				<div class="min-h-0 min-w-0 flex-1 overflow-hidden">
+					<DataGrid
+						tabId={tab.id}
+						{columns}
+						data={tableData}
+						totalRows={tableTotalData}
+						{currentPage}
+						pageSize={tableLimit}
+						{sorting}
+						onPageChange={handlePageChange}
+						onPageSizeChange={handlePageSizeChange}
+						defaultSchema={tab.schema || ''}
+						onOpenReference={(column) => openForeignReference(column)}
+						onSortingChange={handleSortingChange}
+						onRefresh={refreshData}
+						onAddFilter={addFilter}
+						onExport={openExportDialog}
+						onSelectionChange={handleExportSelection}
+						{exporting}
+						readonly={writeBlocked}
+						detailTitle={tab.schema && tab.table ? `${tab.schema}.${tab.table}` : 'Table row'}
+						loading={isLoadingData}
+						loadingTitle={dataLoadingTitle}
+						loadingDescription={dataLoadingDescription}
+						hideFooter={true}
+					/>
+				</div>
+
+				{#if engineProfile.kind === 'redis' && inspectedRedisKey}
+					<RedisKeyInspector
+						connectionId={tab.connectionId}
+						schema={tab.schema || 'db0'}
+						keyName={inspectedRedisKey}
+						{writeBlocked}
+						onClose={() => (inspectedRedisKey = null)}
+						onKeyChanged={(ev) => {
+							if (ev.action === 'renamed') {
+								inspectedRedisKey = ev.key;
+							} else if (ev.action === 'deleted') {
+								inspectedRedisKey = null;
+							}
+							refreshData();
+						}}
+					/>
+				{/if}
 			</div>
 		</div>
 
@@ -1694,3 +1770,16 @@
 	}}
 	onApplied={handleStructureChangeApplied}
 />
+
+{#if engineProfile.kind === 'redis'}
+	<RedisNewKeyDialog
+		open={newRedisKeyOpen}
+		connectionId={tab.connectionId}
+		schema={tab.schema || 'db0'}
+		onClose={() => (newRedisKeyOpen = false)}
+		onCreated={(createdKey) => {
+			inspectedRedisKey = createdKey;
+			refreshData();
+		}}
+	/>
+{/if}

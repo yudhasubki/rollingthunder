@@ -5,6 +5,7 @@
 	import CreateTableContent from '$lib/components/CreateTableContent.svelte';
 	import SchemaDiagramContent from '$lib/components/SchemaDiagramContent.svelte';
 	import DatabaseObjectContent from '$lib/components/DatabaseObjectContent.svelte';
+	import ServerMonitorContent from '$lib/components/monitor/ServerMonitorContent.svelte';
 	import ConnectionManagerModal from '$lib/components/ConnectionManagerModal.svelte';
 	import CommandPalette from '$lib/components/CommandPalette.svelte';
 	import DiagnosticsDialog from '$lib/components/DiagnosticsDialog.svelte';
@@ -48,6 +49,7 @@
 	import { onMount, tick } from 'svelte';
 	import { writable } from 'svelte/store';
 	import {
+		Activity,
 		Save,
 		RotateCcw,
 		X,
@@ -702,6 +704,10 @@
 												<Boxes
 													class="group-data-[state=active]:text-primary h-3.5 w-3.5 shrink-0"
 												/>
+											{:else if tab.kind === 'serverMonitor'}
+												<Activity
+													class="group-data-[state=active]:text-primary h-3.5 w-3.5 shrink-0"
+												/>
 											{:else}
 												<Code class="group-data-[state=active]:text-primary h-3.5 w-3.5 shrink-0" />
 											{/if}
@@ -792,6 +798,8 @@
 								/>
 							{:else if tab.kind === 'databaseObject'}
 								<DatabaseObjectContent {tab} />
+							{:else if tab.kind === 'serverMonitor'}
+								<ServerMonitorContent {tab} onOpenDatabaseTools={() => (toolsOpen = true)} />
 							{:else}
 								<div class="text-muted-foreground flex flex-1 items-center justify-center">
 									Select a table or create a new query

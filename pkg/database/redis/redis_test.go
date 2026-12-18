@@ -152,12 +152,25 @@ func (s *miniRESPServer) execute(args []string) string {
 	switch cmd {
 	case "HELLO":
 		return "-ERR unknown command 'HELLO'\r\n"
-	case "CLIENT", "SELECT":
+	case "CLIENT":
+		if len(args) >= 2 && strings.ToUpper(args[1]) == "LIST" {
+			return respBulk("id=10 addr=127.0.0.1:51000 name=app db=0 age=120 idle=2 flags=N cmd=get\nid=11 addr=127.0.0.1:51001 name=worker db=0 age=450 idle=12 flags=b cmd=blpop\n")
+		}
+		return "+OK\r\n"
+	case "SELECT":
 		return "+OK\r\n"
 	case "PING":
 		return "+PONG\r\n"
 	case "INFO":
-		return respBulk("# Server\r\nredis_version:7.2.5\r\n# Clients\r\nconnected_clients:2\r\n")
+		return respBulk("# Server\r\nredis_version:7.2.5\r\nuptime_in_seconds:86400\r\n# Clients\r\nconnected_clients:2\r\nblocked_clients:1\r\n# Memory\r\nused_memory:10485760\r\nused_memory_peak:15728640\r\nmaxmemory:1073741824\r\nmem_fragmentation_ratio:1.12\r\n# Stats\r\ninstantaneous_ops_per_sec:342\r\nkeyspace_hits:900\r\nkeyspace_misses:100\r\nevicted_keys:0\r\nexpired_keys:45\r\n# Replication\r\nrole:master\r\n# Keyspace\r\ndb0:keys=4,expires=3,avg_ttl=160000\r\n")
+	case "MEMORY":
+		return ":128\r\n"
+	case "OBJECT":
+		return respBulk("embstr")
+	case "SLOWLOG":
+		return "*0\r\n"
+	case "PUBLISH":
+		return ":1\r\n"
 	case "CONFIG":
 		if len(args) >= 3 && strings.ToUpper(args[1]) == "GET" && args[2] == "databases" {
 			return respArray([]string{"databases", "16"})
@@ -216,6 +229,50 @@ func (s *miniRESPServer) execute(args []string) string {
 		return respArray(items)
 	case "HLEN":
 		return fmt.Sprintf(":%d\r\n", len(s.hashes[args[1]]))
+	case "HSET":
+		key := args[1]
+		if s.hashes[key] == nil {
+			s.hashes[key] = make(map[string]string)
+			s.ttls[key] = -1
+		}
+		added := 0
+		for i := 2; i+1 < len(args); i += 2 {
+			if _, exists := s.hashes[key][args[i]]; !exists {
+				added++
+			}
+			s.hashes[key][args[i]] = args[i+1]
+		}
+		return fmt.Sprintf(":%d\r\n", added)
+	case "HDEL":
+		key := args[1]
+		removed := 0
+		if m, ok := s.hashes[key]; ok {
+			for _, f := range args[2:] {
+				if _, exists := m[f]; exists {
+					delete(m, f)
+					removed++
+				}
+			}
+			if len(m) == 0 {
+				delete(s.hashes, key)
+			}
+		}
+		return fmt.Sprintf(":%d\r\n", removed)
+	case "RENAME":
+		oldKey, newKey := args[1], args[2]
+		if val, ok := s.strings[oldKey]; ok {
+			s.strings[newKey] = val
+			delete(s.strings, oldKey)
+		}
+		if m, ok := s.hashes[oldKey]; ok {
+			s.hashes[newKey] = m
+			delete(s.hashes, oldKey)
+		}
+		if ttl, ok := s.ttls[oldKey]; ok {
+			s.ttls[newKey] = ttl
+			delete(s.ttls, oldKey)
+		}
+		return "+OK\r\n"
 	case "SET":
 		key, val := args[1], args[2]
 		delete(s.hashes, key)

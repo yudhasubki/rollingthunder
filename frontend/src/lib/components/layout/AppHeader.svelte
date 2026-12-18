@@ -1,5 +1,6 @@
 <script lang="ts">
 	import {
+		Activity,
 		Moon,
 		Sun,
 		Monitor,
@@ -146,6 +147,11 @@
 	function openQueryTab() {
 		const connectionId = connectionStore.activeConnection?.id;
 		if (connectionId) tabsStore.newQueryTab(connectionId);
+	}
+
+	function openServerMonitorTab() {
+		const connectionId = connectionStore.activeConnection?.id;
+		if (connectionId) tabsStore.newServerMonitorTab(connectionId);
 	}
 
 	function openCommandPalette() {
@@ -562,6 +568,16 @@
 	</div>
 
 	<div class="flex shrink-0 items-center gap-1.5">
+		<button
+			type="button"
+			class="rt-toolbar-button hidden h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium lg:inline-flex"
+			onclick={openServerMonitorTab}
+			disabled={!connectionStore.activeConnection}
+			title="Live server monitor charts, keyspace, Pub/Sub, and telemetry"
+		>
+			<Activity class="h-3.5 w-3.5" aria-hidden="true" />
+			<span>Monitor</span>
+		</button>
 		<button
 			type="button"
 			class="rt-toolbar-button hidden h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium lg:inline-flex"

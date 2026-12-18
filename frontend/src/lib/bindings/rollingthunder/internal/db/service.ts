@@ -250,6 +250,15 @@ export function CountCollectionData(connectionID: string, table: database$0.Tabl
 }
 
 /**
+ * CreateRedisKey creates a new Redis key of any supported data type.
+ */
+export function CreateRedisKey(connectionID: string, schema: string, req: database$0.RedisCreateKeyRequest): $CancellablePromise<response$0.BaseResponse<database$0.RedisKeyDetail>> {
+    return $Call.ByID(4257745730, connectionID, schema, req).then(($result: any) => {
+        return $$createType36($result);
+    });
+}
+
+/**
  * CreateTable creates a new table in the database
  */
 export function CreateTable(connectionID: string, table: database$0.Table, columns: database$0.ColumnDefinition[]): $CancellablePromise<response$0.BaseResponse<boolean>> {
@@ -299,31 +308,31 @@ export function DropTable(connectionID: string, table: database$0.Table): $Cance
 
 export function ExecuteQuery(request: database$0.QueryRequest): $CancellablePromise<response$0.BaseResponse<database$0.QueryResult>> {
     return $Call.ByID(1427878705, request).then(($result: any) => {
-        return $$createType36($result);
+        return $$createType38($result);
     });
 }
 
 export function ExplainQuery(request: database$0.QueryRequest): $CancellablePromise<response$0.BaseResponse<database$0.ExplainPlan>> {
     return $Call.ByID(2459132201, request).then(($result: any) => {
-        return $$createType38($result);
+        return $$createType40($result);
     });
 }
 
 export function ExportDiagnostics(): $CancellablePromise<response$0.BaseResponse<diagnostics$0.ExportResult>> {
     return $Call.ByID(2634338714).then(($result: any) => {
-        return $$createType40($result);
+        return $$createType42($result);
     });
 }
 
 export function ExportQueryResults(request: database$0.RowsExportRequest): $CancellablePromise<response$0.BaseResponse<database$0.ExportResult>> {
     return $Call.ByID(1508819692, request).then(($result: any) => {
-        return $$createType42($result);
+        return $$createType44($result);
     });
 }
 
 export function ExportTableData(connectionID: string, request: database$0.TableExportRequest): $CancellablePromise<response$0.BaseResponse<database$0.ExportResult>> {
     return $Call.ByID(2997688902, connectionID, request).then(($result: any) => {
-        return $$createType42($result);
+        return $$createType44($result);
     });
 }
 
@@ -332,7 +341,7 @@ export function ExportTableData(connectionID: string, request: database$0.TableE
  */
 export function GetActiveConnections(): $CancellablePromise<response$0.BaseResponse<$models.ConnectionInfo[]>> {
     return $Call.ByID(455418599).then(($result: any) => {
-        return $$createType45($result);
+        return $$createType47($result);
     });
 }
 
@@ -344,31 +353,31 @@ export function GetAppVersion(): $CancellablePromise<response$0.BaseResponse<str
 
 export function GetBackupCapabilities(connectionID: string): $CancellablePromise<response$0.BaseResponse<database$0.BackupCapabilities>> {
     return $Call.ByID(501426208, connectionID).then(($result: any) => {
-        return $$createType47($result);
+        return $$createType49($result);
     });
 }
 
 export function GetCapabilities(connectionID: string): $CancellablePromise<response$0.BaseResponse<database$0.Capabilities>> {
     return $Call.ByID(2215273414, connectionID).then(($result: any) => {
-        return $$createType49($result);
+        return $$createType51($result);
     });
 }
 
 export function GetCollectionData(connectionID: string, table: database$0.Table): $CancellablePromise<response$0.BaseResponse<database$0.TableData>> {
     return $Call.ByID(1179049316, connectionID, table).then(($result: any) => {
-        return $$createType51($result);
+        return $$createType53($result);
     });
 }
 
 export function GetCollectionStructures(connectionID: string, table: database$0.Table): $CancellablePromise<response$0.BaseResponse<database$0.Structures>> {
     return $Call.ByID(2603108454, connectionID, table).then(($result: any) => {
-        return $$createType55($result);
+        return $$createType57($result);
     });
 }
 
 export function GetCollections(connectionID: string, schema: string[]): $CancellablePromise<response$0.BaseResponse<string[]>> {
     return $Call.ByID(1831586557, connectionID, schema).then(($result: any) => {
-        return $$createType57($result);
+        return $$createType59($result);
     });
 }
 
@@ -380,13 +389,13 @@ export function GetConnectionHealth(connectionID: string): $CancellablePromise<r
 
 export function GetConnectionHealths(): $CancellablePromise<response$0.BaseResponse<database$0.ConnectionHealth[]>> {
     return $Call.ByID(554669927).then(($result: any) => {
-        return $$createType59($result);
+        return $$createType61($result);
     });
 }
 
 export function GetConnectionWriteAccess(connectionID: string): $CancellablePromise<response$0.BaseResponse<$models.ConnectionWriteAccess>> {
     return $Call.ByID(3215538453, connectionID).then(($result: any) => {
-        return $$createType61($result);
+        return $$createType63($result);
     });
 }
 
@@ -395,79 +404,88 @@ export function GetConnectionWriteAccess(connectionID: string): $CancellableProm
  */
 export function GetDataTypes(connectionID: string): $CancellablePromise<response$0.BaseResponse<database$0.DataType[]>> {
     return $Call.ByID(171427273, connectionID).then(($result: any) => {
-        return $$createType64($result);
+        return $$createType66($result);
     });
 }
 
 export function GetDatabaseActivity(connectionID: string): $CancellablePromise<response$0.BaseResponse<database$0.DatabaseActivity>> {
     return $Call.ByID(1286184484, connectionID).then(($result: any) => {
-        return $$createType66($result);
+        return $$createType68($result);
     });
 }
 
 export function GetDatabaseInfo(connectionID: string): $CancellablePromise<response$0.BaseResponse<database$0.Info>> {
     return $Call.ByID(2638000925, connectionID).then(($result: any) => {
-        return $$createType68($result);
+        return $$createType70($result);
     });
 }
 
 export function GetDatabaseObject(connectionID: string, reference: database$0.ObjectReference): $CancellablePromise<response$0.BaseResponse<database$0.ObjectDetail>> {
     return $Call.ByID(4264420738, connectionID, reference).then(($result: any) => {
-        return $$createType70($result);
+        return $$createType72($result);
     });
 }
 
 export function GetDatabaseObjects(connectionID: string, filter: database$0.ObjectFilter): $CancellablePromise<response$0.BaseResponse<database$0.DatabaseObject[]>> {
     return $Call.ByID(323025507, connectionID, filter).then(($result: any) => {
-        return $$createType73($result);
+        return $$createType75($result);
     });
 }
 
 export function GetDiagnosticsSettings(): $CancellablePromise<response$0.BaseResponse<diagnostics$0.Settings>> {
     return $Call.ByID(1327138937).then(($result: any) => {
-        return $$createType75($result);
+        return $$createType77($result);
     });
 }
 
 export function GetExportProgress(jobID: string): $CancellablePromise<response$0.BaseResponse<database$0.ExportProgress>> {
     return $Call.ByID(1180823657, jobID).then(($result: any) => {
-        return $$createType77($result);
+        return $$createType79($result);
     });
 }
 
 export function GetIndices(connectionID: string, table: database$0.Table): $CancellablePromise<response$0.BaseResponse<database$0.Indices>> {
     return $Call.ByID(929358221, connectionID, table).then(($result: any) => {
-        return $$createType81($result);
+        return $$createType83($result);
     });
 }
 
 export function GetMCPGovernanceState(): $CancellablePromise<response$0.BaseResponse<$models.MCPGovernanceState>> {
     return $Call.ByID(3523993821).then(($result: any) => {
-        return $$createType83($result);
+        return $$createType85($result);
     });
 }
 
 export function GetMaintenanceProgress(jobID: string): $CancellablePromise<response$0.BaseResponse<database$0.MaintenanceProgress>> {
     return $Call.ByID(1348829016, jobID).then(($result: any) => {
-        return $$createType85($result);
+        return $$createType87($result);
     });
 }
 
 export function GetSavedConnections(): $CancellablePromise<response$0.BaseResponse<$models.SavedConnection[]>> {
     return $Call.ByID(2761710504).then(($result: any) => {
-        return $$createType88($result);
+        return $$createType90($result);
     });
 }
 
 export function GetSchemas(connectionID: string): $CancellablePromise<response$0.BaseResponse<string[]>> {
     return $Call.ByID(3327561752, connectionID).then(($result: any) => {
-        return $$createType57($result);
+        return $$createType59($result);
     });
 }
 
 export function GetSecurityOverview(connectionID: string, principal: string, host: string): $CancellablePromise<response$0.BaseResponse<database$0.SecurityOverview>> {
     return $Call.ByID(722107573, connectionID, principal, host).then(($result: any) => {
-        return $$createType90($result);
+        return $$createType92($result);
+    });
+}
+
+/**
+ * GetServerTelemetry returns a live server telemetry snapshot for any active database connection.
+ */
+export function GetServerTelemetry(connectionID: string): $CancellablePromise<response$0.BaseResponse<database$0.ServerTelemetry>> {
+    return $Call.ByID(2203020302, connectionID).then(($result: any) => {
+        return $$createType94($result);
     });
 }
 
@@ -482,13 +500,13 @@ export function GetTableDDL(connectionID: string, table: database$0.Table): $Can
 
 export function GetUpdateProgress(): $CancellablePromise<response$0.BaseResponse<updater$0.UpdateProgress>> {
     return $Call.ByID(508918826).then(($result: any) => {
-        return $$createType92($result);
+        return $$createType96($result);
     });
 }
 
 export function ImportData(request: database$0.ImportRequest): $CancellablePromise<response$0.BaseResponse<database$0.ImportResult>> {
     return $Call.ByID(2324490617, request).then(($result: any) => {
-        return $$createType94($result);
+        return $$createType98($result);
     });
 }
 
@@ -503,13 +521,22 @@ export function InsertRow(connectionID: string, table: database$0.Table, data: {
 
 export function InspectImportFile(request: database$0.ImportPreviewRequest): $CancellablePromise<response$0.BaseResponse<database$0.ImportPreview>> {
     return $Call.ByID(1478735283, request).then(($result: any) => {
-        return $$createType96($result);
+        return $$createType100($result);
+    });
+}
+
+/**
+ * InspectRedisKey returns a complete type-aware view of a single Redis key.
+ */
+export function InspectRedisKey(connectionID: string, schema: string, key: string): $CancellablePromise<response$0.BaseResponse<database$0.RedisKeyDetail>> {
+    return $Call.ByID(2958778602, connectionID, schema, key).then(($result: any) => {
+        return $$createType36($result);
     });
 }
 
 export function InstallUpdate(): $CancellablePromise<response$0.BaseResponse<updater$0.InstallResult>> {
     return $Call.ByID(652077902).then(($result: any) => {
-        return $$createType98($result);
+        return $$createType102($result);
     });
 }
 
@@ -518,43 +545,70 @@ export function InstallUpdate(): $CancellablePromise<response$0.BaseResponse<upd
  */
 export function ListSSHConfigHosts(): $CancellablePromise<response$0.BaseResponse<database$0.SSHConfigHost[]>> {
     return $Call.ByID(4057109219).then(($result: any) => {
-        return $$createType101($result);
+        return $$createType105($result);
+    });
+}
+
+/**
+ * MutateRedisKey applies a structured write operation (HSET, HDEL, LPUSH, XADD, EXPIRE, RENAME, etc.).
+ */
+export function MutateRedisKey(connectionID: string, schema: string, req: database$0.RedisMutateKeyRequest): $CancellablePromise<response$0.BaseResponse<database$0.RedisKeyDetail>> {
+    return $Call.ByID(4132678428, connectionID, schema, req).then(($result: any) => {
+        return $$createType36($result);
     });
 }
 
 export function OpenSQLFile(): $CancellablePromise<response$0.BaseResponse<$models.SQLWorkspaceFile>> {
     return $Call.ByID(2920817718).then(($result: any) => {
-        return $$createType103($result);
+        return $$createType107($result);
+    });
+}
+
+/**
+ * PollRedisPubSub fetches newly received messages since afterID for an active subscription.
+ */
+export function PollRedisPubSub(sessionID: string, afterID: number): $CancellablePromise<response$0.BaseResponse<database$0.RedisPubSubPollResult>> {
+    return $Call.ByID(4127506075, sessionID, afterID).then(($result: any) => {
+        return $$createType109($result);
     });
 }
 
 export function PreviewDataSync(request: database$0.DataSyncRequest): $CancellablePromise<response$0.BaseResponse<database$0.DataSyncPreview>> {
     return $Call.ByID(2508660451, request).then(($result: any) => {
-        return $$createType105($result);
+        return $$createType111($result);
     });
 }
 
 export function PreviewDatabaseObjectChange(connectionID: string, request: database$0.ObjectChangeRequest): $CancellablePromise<response$0.BaseResponse<database$0.ObjectChangePreview>> {
     return $Call.ByID(3943298934, connectionID, request).then(($result: any) => {
-        return $$createType107($result);
+        return $$createType113($result);
     });
 }
 
 export function PreviewDatabaseRestore(request: database$0.RestorePreviewRequest): $CancellablePromise<response$0.BaseResponse<database$0.RestorePreview>> {
     return $Call.ByID(36641369, request).then(($result: any) => {
-        return $$createType109($result);
+        return $$createType115($result);
     });
 }
 
 export function PreviewSchemaMigration(request: database$0.SchemaMigrationRequest): $CancellablePromise<response$0.BaseResponse<database$0.SchemaMigrationPreview>> {
     return $Call.ByID(3627139869, request).then(($result: any) => {
-        return $$createType111($result);
+        return $$createType117($result);
     });
 }
 
 export function PreviewSecurityChange(connectionID: string, request: database$0.SecurityChangeRequest): $CancellablePromise<response$0.BaseResponse<database$0.SecurityChangePreview>> {
     return $Call.ByID(1144337122, connectionID, request).then(($result: any) => {
-        return $$createType113($result);
+        return $$createType119($result);
+    });
+}
+
+/**
+ * PublishRedisMessage publishes a message to a Redis Pub/Sub channel.
+ */
+export function PublishRedisMessage(connectionID: string, channel: string, message: string): $CancellablePromise<response$0.BaseResponse<number>> {
+    return $Call.ByID(3705251945, connectionID, channel, message).then(($result: any) => {
+        return $$createType120($result);
     });
 }
 
@@ -572,7 +626,7 @@ export function RecordFrontendError(report: diagnostics$0.FrontendReport): $Canc
 
 export function ResolveMCPApproval(id: string, approve: boolean, note: string): $CancellablePromise<response$0.BaseResponse<mcpstore$0.ApprovalRequest>> {
     return $Call.ByID(3682465871, id, approve, note).then(($result: any) => {
-        return $$createType115($result);
+        return $$createType122($result);
     });
 }
 
@@ -584,31 +638,31 @@ export function RollbackTransaction(transactionID: string): $CancellablePromise<
 
 export function SaveConnection(config: database$0.Config): $CancellablePromise<response$0.BaseResponse<$models.SavedConnection>> {
     return $Call.ByID(1710707581, config).then(($result: any) => {
-        return $$createType116($result);
+        return $$createType123($result);
     });
 }
 
 export function SaveMCPClient(client: mcpstore$0.Client): $CancellablePromise<response$0.BaseResponse<mcpstore$0.Client>> {
     return $Call.ByID(1191325376, client).then(($result: any) => {
-        return $$createType118($result);
+        return $$createType125($result);
     });
 }
 
 export function SaveSQLFile(request: $models.SaveSQLFileRequest): $CancellablePromise<response$0.BaseResponse<$models.SQLWorkspaceFile>> {
     return $Call.ByID(2508707365, request).then(($result: any) => {
-        return $$createType103($result);
+        return $$createType107($result);
     });
 }
 
 export function SetConnectionWriteAccess(request: $models.SetConnectionWriteAccessRequest): $CancellablePromise<response$0.BaseResponse<$models.ConnectionWriteAccess>> {
     return $Call.ByID(3051290049, request).then(($result: any) => {
-        return $$createType61($result);
+        return $$createType63($result);
     });
 }
 
 export function SetMCPConnectionPolicy(profileID: string, policy: string, maxRows: number): $CancellablePromise<response$0.BaseResponse<mcpstore$0.ConnectionPolicy>> {
     return $Call.ByID(450309794, profileID, policy, maxRows).then(($result: any) => {
-        return $$createType120($result);
+        return $$createType127($result);
     });
 }
 
@@ -618,6 +672,24 @@ export function Shutdown(): $CancellablePromise<void> {
 
 export function Start(): $CancellablePromise<void> {
     return $Call.ByID(2304593384);
+}
+
+/**
+ * StartRedisPubSub opens a live subscription session and returns its session ID.
+ */
+export function StartRedisPubSub(connectionID: string, channel: string, pattern: boolean): $CancellablePromise<response$0.BaseResponse<string>> {
+    return $Call.ByID(945171984, connectionID, channel, pattern).then(($result: any) => {
+        return $$createType31($result);
+    });
+}
+
+/**
+ * StopRedisPubSub terminates an active Pub/Sub session and releases its socket.
+ */
+export function StopRedisPubSub(sessionID: string): $CancellablePromise<response$0.BaseResponse<boolean>> {
+    return $Call.ByID(605960780, sessionID).then(($result: any) => {
+        return $$createType16($result);
+    });
 }
 
 /**
@@ -640,13 +712,13 @@ export function TruncateTable(connectionID: string, table: database$0.Table): $C
 
 export function UpdateConnection(id: string, config: database$0.Config): $CancellablePromise<response$0.BaseResponse<$models.SavedConnection>> {
     return $Call.ByID(813558105, id, config).then(($result: any) => {
-        return $$createType116($result);
+        return $$createType123($result);
     });
 }
 
 export function UpdateDiagnosticsSettings(settings: diagnostics$0.Settings): $CancellablePromise<response$0.BaseResponse<diagnostics$0.Settings>> {
     return $Call.ByID(305539370, settings).then(($result: any) => {
-        return $$createType75($result);
+        return $$createType77($result);
     });
 }
 
@@ -695,99 +767,106 @@ const $$createType31 = response$0.BaseResponse.createFrom($Create.Any);
 const $$createType32 = $models.ConnectResponse.createFrom;
 const $$createType33 = response$0.BaseResponse.createFrom($$createType32);
 const $$createType34 = response$0.BaseResponse.createFrom($Create.Any);
-const $$createType35 = database$0.QueryResult.createFrom;
+const $$createType35 = database$0.RedisKeyDetail.createFrom;
 const $$createType36 = response$0.BaseResponse.createFrom($$createType35);
-const $$createType37 = database$0.ExplainPlan.createFrom;
+const $$createType37 = database$0.QueryResult.createFrom;
 const $$createType38 = response$0.BaseResponse.createFrom($$createType37);
-const $$createType39 = diagnostics$0.ExportResult.createFrom;
+const $$createType39 = database$0.ExplainPlan.createFrom;
 const $$createType40 = response$0.BaseResponse.createFrom($$createType39);
-const $$createType41 = database$0.ExportResult.createFrom;
+const $$createType41 = diagnostics$0.ExportResult.createFrom;
 const $$createType42 = response$0.BaseResponse.createFrom($$createType41);
-const $$createType43 = $models.ConnectionInfo.createFrom;
-const $$createType44 = $Create.Array($$createType43);
-const $$createType45 = response$0.BaseResponse.createFrom($$createType44);
-const $$createType46 = database$0.BackupCapabilities.createFrom;
+const $$createType43 = database$0.ExportResult.createFrom;
+const $$createType44 = response$0.BaseResponse.createFrom($$createType43);
+const $$createType45 = $models.ConnectionInfo.createFrom;
+const $$createType46 = $Create.Array($$createType45);
 const $$createType47 = response$0.BaseResponse.createFrom($$createType46);
-const $$createType48 = database$0.Capabilities.createFrom;
+const $$createType48 = database$0.BackupCapabilities.createFrom;
 const $$createType49 = response$0.BaseResponse.createFrom($$createType48);
-const $$createType50 = database$0.TableData.createFrom;
+const $$createType50 = database$0.Capabilities.createFrom;
 const $$createType51 = response$0.BaseResponse.createFrom($$createType50);
-var $$createType52 = (function $$initCreateType52(...args: any[]): any {
-    if ($$createType52 === $$initCreateType52) {
-        $$createType52 = $$createType54;
+const $$createType52 = database$0.TableData.createFrom;
+const $$createType53 = response$0.BaseResponse.createFrom($$createType52);
+var $$createType54 = (function $$initCreateType54(...args: any[]): any {
+    if ($$createType54 === $$initCreateType54) {
+        $$createType54 = $$createType56;
     }
-    return $$createType52(...args);
+    return $$createType54(...args);
 });
-const $$createType53 = database$0.Structure.createFrom;
-const $$createType54 = $Create.Array($$createType53);
-const $$createType55 = response$0.BaseResponse.createFrom($$createType52);
-const $$createType56 = $Create.Array($Create.Any);
-const $$createType57 = response$0.BaseResponse.createFrom($$createType56);
-const $$createType58 = $Create.Array($$createType19);
+const $$createType55 = database$0.Structure.createFrom;
+const $$createType56 = $Create.Array($$createType55);
+const $$createType57 = response$0.BaseResponse.createFrom($$createType54);
+const $$createType58 = $Create.Array($Create.Any);
 const $$createType59 = response$0.BaseResponse.createFrom($$createType58);
-const $$createType60 = $models.ConnectionWriteAccess.createFrom;
+const $$createType60 = $Create.Array($$createType19);
 const $$createType61 = response$0.BaseResponse.createFrom($$createType60);
-const $$createType62 = database$0.DataType.createFrom;
-const $$createType63 = $Create.Array($$createType62);
-const $$createType64 = response$0.BaseResponse.createFrom($$createType63);
-const $$createType65 = database$0.DatabaseActivity.createFrom;
+const $$createType62 = $models.ConnectionWriteAccess.createFrom;
+const $$createType63 = response$0.BaseResponse.createFrom($$createType62);
+const $$createType64 = database$0.DataType.createFrom;
+const $$createType65 = $Create.Array($$createType64);
 const $$createType66 = response$0.BaseResponse.createFrom($$createType65);
-const $$createType67 = database$0.Info.createFrom;
+const $$createType67 = database$0.DatabaseActivity.createFrom;
 const $$createType68 = response$0.BaseResponse.createFrom($$createType67);
-const $$createType69 = database$0.ObjectDetail.createFrom;
+const $$createType69 = database$0.Info.createFrom;
 const $$createType70 = response$0.BaseResponse.createFrom($$createType69);
-const $$createType71 = database$0.DatabaseObject.createFrom;
-const $$createType72 = $Create.Array($$createType71);
-const $$createType73 = response$0.BaseResponse.createFrom($$createType72);
-const $$createType74 = diagnostics$0.Settings.createFrom;
+const $$createType71 = database$0.ObjectDetail.createFrom;
+const $$createType72 = response$0.BaseResponse.createFrom($$createType71);
+const $$createType73 = database$0.DatabaseObject.createFrom;
+const $$createType74 = $Create.Array($$createType73);
 const $$createType75 = response$0.BaseResponse.createFrom($$createType74);
-const $$createType76 = database$0.ExportProgress.createFrom;
+const $$createType76 = diagnostics$0.Settings.createFrom;
 const $$createType77 = response$0.BaseResponse.createFrom($$createType76);
-var $$createType78 = (function $$initCreateType78(...args: any[]): any {
-    if ($$createType78 === $$initCreateType78) {
-        $$createType78 = $$createType80;
+const $$createType78 = database$0.ExportProgress.createFrom;
+const $$createType79 = response$0.BaseResponse.createFrom($$createType78);
+var $$createType80 = (function $$initCreateType80(...args: any[]): any {
+    if ($$createType80 === $$initCreateType80) {
+        $$createType80 = $$createType82;
     }
-    return $$createType78(...args);
+    return $$createType80(...args);
 });
-const $$createType79 = database$0.Index.createFrom;
-const $$createType80 = $Create.Array($$createType79);
-const $$createType81 = response$0.BaseResponse.createFrom($$createType78);
-const $$createType82 = $models.MCPGovernanceState.createFrom;
-const $$createType83 = response$0.BaseResponse.createFrom($$createType82);
-const $$createType84 = database$0.MaintenanceProgress.createFrom;
+const $$createType81 = database$0.Index.createFrom;
+const $$createType82 = $Create.Array($$createType81);
+const $$createType83 = response$0.BaseResponse.createFrom($$createType80);
+const $$createType84 = $models.MCPGovernanceState.createFrom;
 const $$createType85 = response$0.BaseResponse.createFrom($$createType84);
-const $$createType86 = $models.SavedConnection.createFrom;
-const $$createType87 = $Create.Array($$createType86);
-const $$createType88 = response$0.BaseResponse.createFrom($$createType87);
-const $$createType89 = database$0.SecurityOverview.createFrom;
+const $$createType86 = database$0.MaintenanceProgress.createFrom;
+const $$createType87 = response$0.BaseResponse.createFrom($$createType86);
+const $$createType88 = $models.SavedConnection.createFrom;
+const $$createType89 = $Create.Array($$createType88);
 const $$createType90 = response$0.BaseResponse.createFrom($$createType89);
-const $$createType91 = updater$0.UpdateProgress.createFrom;
+const $$createType91 = database$0.SecurityOverview.createFrom;
 const $$createType92 = response$0.BaseResponse.createFrom($$createType91);
-const $$createType93 = database$0.ImportResult.createFrom;
+const $$createType93 = database$0.ServerTelemetry.createFrom;
 const $$createType94 = response$0.BaseResponse.createFrom($$createType93);
-const $$createType95 = database$0.ImportPreview.createFrom;
+const $$createType95 = updater$0.UpdateProgress.createFrom;
 const $$createType96 = response$0.BaseResponse.createFrom($$createType95);
-const $$createType97 = updater$0.InstallResult.createFrom;
+const $$createType97 = database$0.ImportResult.createFrom;
 const $$createType98 = response$0.BaseResponse.createFrom($$createType97);
-const $$createType99 = database$0.SSHConfigHost.createFrom;
-const $$createType100 = $Create.Array($$createType99);
-const $$createType101 = response$0.BaseResponse.createFrom($$createType100);
-const $$createType102 = $models.SQLWorkspaceFile.createFrom;
-const $$createType103 = response$0.BaseResponse.createFrom($$createType102);
-const $$createType104 = database$0.DataSyncPreview.createFrom;
+const $$createType99 = database$0.ImportPreview.createFrom;
+const $$createType100 = response$0.BaseResponse.createFrom($$createType99);
+const $$createType101 = updater$0.InstallResult.createFrom;
+const $$createType102 = response$0.BaseResponse.createFrom($$createType101);
+const $$createType103 = database$0.SSHConfigHost.createFrom;
+const $$createType104 = $Create.Array($$createType103);
 const $$createType105 = response$0.BaseResponse.createFrom($$createType104);
-const $$createType106 = database$0.ObjectChangePreview.createFrom;
+const $$createType106 = $models.SQLWorkspaceFile.createFrom;
 const $$createType107 = response$0.BaseResponse.createFrom($$createType106);
-const $$createType108 = database$0.RestorePreview.createFrom;
+const $$createType108 = database$0.RedisPubSubPollResult.createFrom;
 const $$createType109 = response$0.BaseResponse.createFrom($$createType108);
-const $$createType110 = database$0.SchemaMigrationPreview.createFrom;
+const $$createType110 = database$0.DataSyncPreview.createFrom;
 const $$createType111 = response$0.BaseResponse.createFrom($$createType110);
-const $$createType112 = database$0.SecurityChangePreview.createFrom;
+const $$createType112 = database$0.ObjectChangePreview.createFrom;
 const $$createType113 = response$0.BaseResponse.createFrom($$createType112);
-const $$createType114 = mcpstore$0.ApprovalRequest.createFrom;
+const $$createType114 = database$0.RestorePreview.createFrom;
 const $$createType115 = response$0.BaseResponse.createFrom($$createType114);
-const $$createType116 = response$0.BaseResponse.createFrom($$createType86);
-const $$createType117 = mcpstore$0.Client.createFrom;
-const $$createType118 = response$0.BaseResponse.createFrom($$createType117);
-const $$createType119 = mcpstore$0.ConnectionPolicy.createFrom;
-const $$createType120 = response$0.BaseResponse.createFrom($$createType119);
+const $$createType116 = database$0.SchemaMigrationPreview.createFrom;
+const $$createType117 = response$0.BaseResponse.createFrom($$createType116);
+const $$createType118 = database$0.SecurityChangePreview.createFrom;
+const $$createType119 = response$0.BaseResponse.createFrom($$createType118);
+const $$createType120 = response$0.BaseResponse.createFrom($Create.Any);
+const $$createType121 = mcpstore$0.ApprovalRequest.createFrom;
+const $$createType122 = response$0.BaseResponse.createFrom($$createType121);
+const $$createType123 = response$0.BaseResponse.createFrom($$createType88);
+const $$createType124 = mcpstore$0.Client.createFrom;
+const $$createType125 = response$0.BaseResponse.createFrom($$createType124);
+const $$createType126 = mcpstore$0.ConnectionPolicy.createFrom;
+const $$createType127 = response$0.BaseResponse.createFrom($$createType126);

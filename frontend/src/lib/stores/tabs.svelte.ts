@@ -247,6 +247,26 @@ export const tabsStore = {
 		});
 	},
 
+	newServerMonitorTab(connectionId: string) {
+		const workspace = getWorkspace(connectionId);
+		if (!workspace) throw new Error('Connection workspace is unavailable');
+
+		const existing = workspace.tabs.find((tab) => tab.kind === 'serverMonitor');
+		if (existing) {
+			workspace.activeTabId = existing.id;
+			return existing.id;
+		}
+
+		const id = crypto.randomUUID();
+		return appendTab(connectionId, {
+			id,
+			connectionId,
+			title: 'Server Monitor',
+			kind: 'serverMonitor',
+			level: 'info'
+		});
+	},
+
 	newDatabaseObjectTab(connectionId: string, reference: database.ObjectReference) {
 		const workspace = getWorkspace(connectionId);
 		if (!workspace) throw new Error('Connection workspace is unavailable');

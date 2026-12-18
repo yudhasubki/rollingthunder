@@ -1,4 +1,10 @@
-export type TabKind = 'query' | 'table' | 'createTable' | 'schemaDiagram' | 'databaseObject';
+export type TabKind =
+	| 'query'
+	| 'table'
+	| 'createTable'
+	| 'schemaDiagram'
+	| 'databaseObject'
+	| 'serverMonitor';
 
 export interface Tab {
 	id: string;

@@ -118,6 +118,8 @@ type Service struct {
 	updateCancel        context.CancelFunc
 	updateProgress      updater.UpdateProgress
 	quitApp             func()
+	pubsubSessions      map[string]database.PubSubSession
+	pubsubMu            sync.Mutex
 }
 
 func NewService() *Service {
@@ -176,6 +178,7 @@ func NewServiceWithDiagnosticsAndVersion(
 		updateChecker:      updateChecker,
 		updateInstaller:    updater.NewInstaller(updateChecker),
 		updateProgress:     updater.UpdateProgress{Stage: "idle"},
+		pubsubSessions:     make(map[string]database.PubSubSession),
 	}
 }
 

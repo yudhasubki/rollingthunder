@@ -28,6 +28,7 @@
 	import { BACKEND_RESTART_MESSAGE, hasBackendMethod } from '$lib/wails/backendCompatibility';
 	import { addConsoleLog, updateStatus } from '$lib/stores/status.svelte';
 	import FilterCombobox from '$lib/components/ui/FilterCombobox.svelte';
+	import LiveMetricChart, { type MetricPoint } from '$lib/components/ui/LiveMetricChart.svelte';
 	import { APPLICATION, providerOption } from '$lib/config/application';
 
 	let connectionId = $state('');
@@ -44,6 +45,8 @@
 	let terminateConfirmation = $state('');
 	let actionRunning = $state(false);
 	let initialized = false;
+	let activeTrend = $state<MetricPoint[]>([]);
+	let totalTrend = $state<MetricPoint[]>([]);
 
 	const connections = $derived(connectionStore.connections);
 	const connectionOptions = $derived(
@@ -139,6 +142,22 @@
 				throw createServiceError(response.errors[0], 'Could not load database activity');
 			}
 			activity = response.data ?? null;
+			if (activity?.supported) {
+				const tick = new Date().toLocaleTimeString([], {
+					hour12: false,
+					hour: '2-digit',
+					minute: '2-digit',
+					second: '2-digit'
+				});
+				const activeNow = (activity.sessions ?? []).filter(
+					(session) =>
+						!session.waiting &&
+						!['idle', 'sleep'].includes(session.state.toLowerCase()) &&
+						session.command?.toLowerCase() !== 'sleep'
+				).length;
+				activeTrend = [...activeTrend, { label: tick, value: activeNow }].slice(-40);
+				totalTrend = [...totalTrend, { label: tick, value: activity.sessions.length }].slice(-40);
+			}
 			if (
 				selectedSessionId &&
 				!activity?.sessions.some((session) => session.id === selectedSessionId)
@@ -247,6 +266,8 @@
 				value={connectionId}
 				onChange={(value) => {
 					connectionId = value;
+					activeTrend = [];
+					totalTrend = [];
 					closeDetails();
 					void refreshActivity();
 				}}
@@ -301,6 +322,28 @@
 		</div>
 	{:else if activity}
 		<div class="min-h-0 flex-1 overflow-y-auto p-4">
+			{#if totalTrend.length > 0}
+				<div class="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+					<LiveMetricChart
+						title="Active sessions trend"
+						valueLabel={String(activeCount)}
+						subtitle={`${waitingCount} waiting`}
+						points={activeTrend}
+						unit="active"
+						tone="primary"
+						compact
+					/>
+					<LiveMetricChart
+						title="Total connections trend"
+						valueLabel={String(activity.sessions.length)}
+						subtitle={`${idleCount} idle`}
+						points={totalTrend}
+						unit="total"
+						tone="info"
+						compact
+					/>
+				</div>
+			{/if}
 			<div class="mb-4 grid grid-cols-4 gap-3">
 				<button
 					type="button"
