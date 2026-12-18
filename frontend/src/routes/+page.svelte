@@ -9,6 +9,7 @@
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import ConnectionManagerModal from '$lib/components/ConnectionManagerModal.svelte';
 	import DiagnosticsDialog from '$lib/components/DiagnosticsDialog.svelte';
+	import MCPGovernanceDialog from '$lib/components/MCPGovernanceDialog.svelte';
 	import DatabaseIcon from '$lib/components/ui/DatabaseIcon.svelte';
 	import {
 		CONNECTION_TIMEOUT_SECONDS,
@@ -34,6 +35,7 @@
 	import {
 		AlertCircle,
 		ArrowRight,
+		Bot,
 		Check,
 		FolderOpen,
 		Loader2,
@@ -60,6 +62,7 @@
 	let managerInitialId = $state<string | null>(null);
 	let managerStartNew = $state(false);
 	let diagnosticsOpen = $state(false);
+	let mcpGovernanceOpen = $state(false);
 	let theme = $state<'light' | 'dark' | 'system'>('system');
 	let connectionAttemptID = $state<string | null>(null);
 	let connectionElapsedSeconds = $state(0);
@@ -324,6 +327,15 @@
 		</div>
 
 		<div class="flex shrink-0 items-center gap-1.5">
+			<button
+				type="button"
+				class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
+				onclick={() => (mcpGovernanceOpen = true)}
+				title="AI MCP Server, policies, approvals, and audit trail"
+			>
+				<Bot class="h-3.5 w-3.5" aria-hidden="true" />
+				<span>AI MCP</span>
+			</button>
 			<button
 				type="button"
 				class="rt-toolbar-button h-8 w-8 cursor-pointer"
@@ -661,4 +673,5 @@
 		startNew={managerStartNew}
 	/>
 	<DiagnosticsDialog open={diagnosticsOpen} onClose={() => (diagnosticsOpen = false)} />
+	<MCPGovernanceDialog open={mcpGovernanceOpen} onClose={() => (mcpGovernanceOpen = false)} />
 </div>

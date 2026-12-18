@@ -8,6 +8,7 @@
 	import ConnectionManagerModal from '$lib/components/ConnectionManagerModal.svelte';
 	import CommandPalette from '$lib/components/CommandPalette.svelte';
 	import DiagnosticsDialog from '$lib/components/DiagnosticsDialog.svelte';
+	import MCPGovernanceDialog from '$lib/components/MCPGovernanceDialog.svelte';
 	import DatabaseToolsDialog from '$lib/components/DatabaseToolsDialog.svelte';
 	import ImportDataDialog from '$lib/components/database/ImportDataDialog.svelte';
 	import { createTabs, melt } from '@melt-ui/svelte';
@@ -129,6 +130,7 @@
 
 	let commandPaletteOpen = $state(false);
 	let diagnosticsOpen = $state(false);
+	let mcpGovernanceOpen = $state(false);
 	let databaseToolsOpen = $state(false);
 	let importDialogOpen = $state(false);
 	let tabStripElement = $state<HTMLDivElement | null>(null);
@@ -266,6 +268,9 @@
 		const handleOpenDiagnostics = () => {
 			diagnosticsOpen = true;
 		};
+		const handleOpenMCPGovernance = () => {
+			mcpGovernanceOpen = true;
+		};
 		const handleOpenDatabaseTools = () => {
 			databaseToolsOpen = true;
 		};
@@ -325,6 +330,7 @@
 		window.addEventListener('open-connection-manager', handleOpenConnectionManager);
 		window.addEventListener('open-import-data', handleOpenImportData);
 		window.addEventListener('open-diagnostics', handleOpenDiagnostics);
+		window.addEventListener('open-mcp-governance', handleOpenMCPGovernance);
 		window.addEventListener('open-database-tools', handleOpenDatabaseTools);
 
 		return () => {
@@ -332,6 +338,7 @@
 			window.removeEventListener('open-connection-manager', handleOpenConnectionManager);
 			window.removeEventListener('open-import-data', handleOpenImportData);
 			window.removeEventListener('open-diagnostics', handleOpenDiagnostics);
+			window.removeEventListener('open-mcp-governance', handleOpenMCPGovernance);
 			window.removeEventListener('open-database-tools', handleOpenDatabaseTools);
 		};
 	});
@@ -639,6 +646,7 @@
 		onSelectTable={handleTableClick}
 	/>
 	<DiagnosticsDialog open={diagnosticsOpen} onClose={() => (diagnosticsOpen = false)} />
+	<MCPGovernanceDialog open={mcpGovernanceOpen} onClose={() => (mcpGovernanceOpen = false)} />
 	<DatabaseToolsDialog open={databaseToolsOpen} onClose={() => (databaseToolsOpen = false)} />
 	{#if activeConnectionId}
 		<ImportDataDialog

@@ -16,6 +16,7 @@
 		ShieldCheck,
 		ArchiveRestore,
 		AlertTriangle,
+		Bot,
 		Lock,
 		Network,
 		Unlock,
@@ -30,6 +31,7 @@
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import {
 		CheckConnection,
+		GetMCPGovernanceState,
 		ReconnectConnection,
 		SetConnectionWriteAccess
 	} from '$lib/bindings/rollingthunder/internal/db/service';
@@ -50,6 +52,7 @@
 	let writeGuardBusy = $state(false);
 	let writeGuardConfirmation = $state('');
 	let writeGuardError = $state('');
+	let mcpPendingApprovals = $state(0);
 	const isMac =
 		typeof navigator !== 'undefined' &&
 		/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
@@ -85,10 +88,17 @@
 		}
 		// Refresh connections on mount
 		void connectionStore.refreshConnections();
+		void pollMCPPendingCount();
 		const healthRefreshTimer = globalThis.setInterval(() => {
 			void connectionStore.refreshConnections();
 		}, UI_RUNTIME.connectionHealthRefreshMs);
-		return () => globalThis.clearInterval(healthRefreshTimer);
+		const mcpPollTimer = globalThis.setInterval(() => {
+			void pollMCPPendingCount();
+		}, 6000);
+		return () => {
+			globalThis.clearInterval(healthRefreshTimer);
+			globalThis.clearInterval(mcpPollTimer);
+		};
 	});
 
 	function setTheme(newTheme: 'light' | 'dark' | 'system') {
@@ -144,6 +154,21 @@
 
 	function openDiagnostics() {
 		window.dispatchEvent(new CustomEvent('open-diagnostics'));
+	}
+
+	function openMCPGovernance() {
+		window.dispatchEvent(new CustomEvent('open-mcp-governance'));
+	}
+
+	async function pollMCPPendingCount() {
+		try {
+			const res = await GetMCPGovernanceState();
+			if (!res.errors?.length && res.data) {
+				mcpPendingApprovals = res.data.pendingCount || 0;
+			}
+		} catch {
+			// Ignore polling errors when backend is unavailable
+		}
 	}
 
 	function openDatabaseTools() {
@@ -537,6 +562,22 @@
 	</div>
 
 	<div class="flex shrink-0 items-center gap-1.5">
+		<button
+			type="button"
+			class="rt-toolbar-button hidden h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium lg:inline-flex"
+			onclick={openMCPGovernance}
+			title="AI MCP Server, policies, approvals, and audit trail"
+		>
+			<Bot class="h-3.5 w-3.5" aria-hidden="true" />
+			<span>AI MCP</span>
+			{#if mcpPendingApprovals > 0}
+				<span
+					class="bg-warning text-on-solid inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] font-semibold"
+				>
+					{mcpPendingApprovals}
+				</span>
+			{/if}
+		</button>
 		<button
 			type="button"
 			class="rt-toolbar-button hidden h-8 gap-1.5 px-2.5 text-[12px] font-medium lg:inline-flex"

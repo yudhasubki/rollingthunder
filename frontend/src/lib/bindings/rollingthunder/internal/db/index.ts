@@ -11,6 +11,7 @@ export {
     ConnectResponse,
     ConnectionInfo,
     ConnectionWriteAccess,
+    MCPGovernanceState,
     SQLWorkspaceFile,
     SaveSQLFileRequest,
     SavedConnection,

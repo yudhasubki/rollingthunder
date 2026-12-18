@@ -79,6 +79,7 @@ To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.4.1` before running the sc
 | **Production guardrails** | Environment tags (Development, Staging, Production), Production defaults to read-only, reviewed SQL previews for DDL, and explicit confirmation on `UPDATE`/`DELETE` without `WHERE`. |
 | **Monaco SQL editor** | Schema-aware autocomplete, dialect catalogs, typed query variables, SQL formatting & linting, `EXPLAIN` plans, multi-result batches, explicit transactions, and inline bar/line/scatter charts. |
 | **Table & object explorer** | Paginated data grid with typed filters, Shift-click multi-column sorting, staged row edits, SQL `INSERT`/`IN (...)`/Markdown/TSV clipboard copy, Pretty JSON row inspector, dependency graph, and interactive ER schema diagrams. |
+| **AI MCP & governance** | Built-in headless `rollingthunder mcp` stdio server for Claude Code, Cursor, Antigravity, and Windsurf with trusted-client management, per-connection policies (`denied`, `read-only`, `approval-for-writes`, `read-write`), human-in-the-loop write approvals in the GUI, and a local SQLite audit trail. |
 | **Admin & portability** | Cross-connection schema diff/sync, row-level data sync, engine-native backup/restore, user/role/grant inspection, live session/activity monitor, and streaming CSV/JSON/`INSERT` export. |
 
 <p align="center">

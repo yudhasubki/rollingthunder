@@ -8,6 +8,9 @@ import { Create as $Create } from "@wailsio/runtime";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as database$0 from "../../pkg/database/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as mcpstore$0 from "../../pkg/mcpstore/models.js";
 
 export class ConnectRequest {
     "driver": string;
@@ -169,6 +172,67 @@ export class ConnectionWriteAccess {
     static createFrom($$source: any = {}): ConnectionWriteAccess {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new ConnectionWriteAccess($$parsedSource as Partial<ConnectionWriteAccess>);
+    }
+}
+
+export class MCPGovernanceState {
+    "binaryPath": string;
+    "storePath": string;
+    "clients": mcpstore$0.Client[];
+    "policies": mcpstore$0.ConnectionPolicy[];
+    "approvals": mcpstore$0.ApprovalRequest[];
+    "pendingCount": number;
+    "auditLogs": mcpstore$0.AuditEntry[];
+
+    /** Creates a new MCPGovernanceState instance. */
+    constructor($$source: Partial<MCPGovernanceState> = {}) {
+        if (!("binaryPath" in $$source)) {
+            this["binaryPath"] = "";
+        }
+        if (!("storePath" in $$source)) {
+            this["storePath"] = "";
+        }
+        if (!("clients" in $$source)) {
+            this["clients"] = [];
+        }
+        if (!("policies" in $$source)) {
+            this["policies"] = [];
+        }
+        if (!("approvals" in $$source)) {
+            this["approvals"] = [];
+        }
+        if (!("pendingCount" in $$source)) {
+            this["pendingCount"] = 0;
+        }
+        if (!("auditLogs" in $$source)) {
+            this["auditLogs"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MCPGovernanceState instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MCPGovernanceState {
+        const $$createField2_0 = $$createType3;
+        const $$createField3_0 = $$createType5;
+        const $$createField4_0 = $$createType7;
+        const $$createField6_0 = $$createType9;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("clients" in $$parsedSource) {
+            $$parsedSource["clients"] = $$createField2_0($$parsedSource["clients"]);
+        }
+        if ("policies" in $$parsedSource) {
+            $$parsedSource["policies"] = $$createField3_0($$parsedSource["policies"]);
+        }
+        if ("approvals" in $$parsedSource) {
+            $$parsedSource["approvals"] = $$createField4_0($$parsedSource["approvals"]);
+        }
+        if ("auditLogs" in $$parsedSource) {
+            $$parsedSource["auditLogs"] = $$createField6_0($$parsedSource["auditLogs"]);
+        }
+        return new MCPGovernanceState($$parsedSource as Partial<MCPGovernanceState>);
     }
 }
 
@@ -350,3 +414,11 @@ export class TransactionInfo {
 // Private type creation functions
 const $$createType0 = database$0.Config.createFrom;
 const $$createType1 = database$0.ConnectionHealth.createFrom;
+const $$createType2 = mcpstore$0.Client.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = mcpstore$0.ConnectionPolicy.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = mcpstore$0.ApprovalRequest.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = mcpstore$0.AuditEntry.createFrom;
+const $$createType9 = $Create.Array($$createType8);
