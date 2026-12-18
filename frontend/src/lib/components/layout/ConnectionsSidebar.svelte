@@ -119,7 +119,7 @@
 
 	async function handleDisconnect(connectionId: string, event: MouseEvent) {
 		event.stopPropagation();
-		const disconnected = await connectionStore.disconnectConnection(connectionId);
+		const disconnected = await connectionStore.removeConnection(connectionId);
 		if (disconnected) {
 			tabsStore.closeConnectionTabs(connectionId);
 			window.dispatchEvent(new CustomEvent('connection-switched'));

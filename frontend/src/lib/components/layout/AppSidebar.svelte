@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { writable } from 'svelte/store';
 	import {
 		GetCapabilities,
 		GetSchemas,
@@ -51,7 +50,7 @@
 		Zap,
 		Import
 	} from 'lucide-svelte';
-	import { createDropdownMenu, createDialog, melt } from '@melt-ui/svelte';
+	import { focusTrap } from '$lib/actions/focusTrap';
 	import { updateStatus } from '$lib/stores/status.svelte';
 	import {
 		getQueryHistory,
@@ -66,7 +65,6 @@
 		setSidebarRemoveTable
 	} from '$lib/stores/sidebar.svelte';
 	import { getContextMenuPosition } from '$lib/utils/contextMenu';
-	import { fly } from 'svelte/transition';
 	import { Clipboard } from '@wailsio/runtime';
 	import {
 		countGroupedObjects,
@@ -121,23 +119,9 @@
 		indexes: false
 	});
 
-	// Schema selector dropdown
-	const schemaOpenStore = writable(false);
-	const {
-		elements: { trigger: schemaTrigger, menu: schemaMenu, item: schemaItem },
-		states: { open: schemaOpen }
-	} = createDropdownMenu({
-		open: schemaOpenStore,
-		positioning: { placement: 'bottom', sameWidth: true }
-	});
-
-	// New actions dropdown menu
-	const {
-		elements: { trigger: ddTrigger, menu: ddMenu, item: ddItem },
-		states: { open: ddOpen }
-	} = createDropdownMenu({
-		positioning: { placement: 'bottom-end' }
-	});
+	// Schema selector & create menu dropdown state
+	let schemaOpen = $state(false);
+	let ddOpen = $state(false);
 
 	const engineProfile = $derived(getEngineUIProfile(capabilities?.engine));
 	const objectGroups = $derived(groupDatabaseObjects(objects, searchQuery));
@@ -154,28 +138,31 @@
 	// Confirmation dialog state
 	let confirmAction = $state<'drop' | 'truncate' | null>(null);
 	let confirmTableName = $state<string | null>(null);
-
-	const confirmOpenStore = writable(false);
-	const {
-		elements: { trigger: dialogTrigger, overlay, content, title, description, close, portalled },
-		states: { open: dialogOpen }
-	} = createDialog({
-		open: confirmOpenStore,
-		forceVisible: true
-	});
+	let dialogOpen = $state(false);
 
 	function openConfirmDialog(action: 'drop' | 'truncate', tableName: string) {
 		confirmAction = action;
 		confirmTableName = tableName;
 		closeContextMenu();
-		confirmOpenStore.set(true);
+		dialogOpen = true;
 	}
 
 	function closeConfirmDialog() {
-		confirmOpenStore.set(false);
+		dialogOpen = false;
 		confirmAction = null;
 		confirmTableName = null;
 		actionLoading = false;
+	}
+
+	function handleWindowKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape') return;
+		if (dialogOpen) {
+			if (!actionLoading) closeConfirmDialog();
+			return;
+		}
+		if (schemaOpen) schemaOpen = false;
+		if (ddOpen) ddOpen = false;
+		if (showContextMenu) closeContextMenu();
 	}
 
 	let actionLoading = $state(false);
@@ -378,7 +365,7 @@
 
 	async function selectSchema(schema: string) {
 		selectedSchema = schema;
-		schemaOpenStore.set(false);
+		schemaOpen = false;
 		await loadTables();
 	}
 
@@ -450,12 +437,13 @@
 	}
 
 	function newQuery() {
+		ddOpen = false;
 		tabsStore.newQueryTab(connectionId);
 		updateStatus('', 'info');
 	}
 
 	function openImportData() {
-		ddOpen.set(false);
+		ddOpen = false;
 		window.dispatchEvent(new CustomEvent('open-import-data'));
 	}
 
@@ -474,6 +462,7 @@
 	}
 
 	function openNewTableTab() {
+		ddOpen = false;
 		if (!selectedSchema) {
 			updateStatus('Please select a schema first', 'error');
 			return;
@@ -482,6 +471,7 @@
 	}
 
 	function openSchemaDiagram() {
+		ddOpen = false;
 		if (!selectedSchema) {
 			updateStatus('Please select a schema first', 'error');
 			return;
@@ -491,7 +481,7 @@
 	}
 
 	function openStructuralChange(intent: StructuralChangeIntent) {
-		ddOpen.set(false);
+		ddOpen = false;
 		changeIntent = intent;
 	}
 
@@ -555,6 +545,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={handleWindowKeydown} />
+
 <aside
 	class="rt-panel relative flex h-full w-[272px] max-w-[286px] min-w-[248px] flex-col overflow-hidden border-r"
 	aria-label="Database explorer"
@@ -562,7 +554,12 @@
 	<div class="relative flex h-[39px] shrink-0 items-center justify-between gap-1 border-b px-2">
 		<button
 			type="button"
-			use:melt={$schemaTrigger}
+			aria-expanded={schemaOpen}
+			aria-haspopup="menu"
+			onclick={() => {
+				ddOpen = false;
+				schemaOpen = !schemaOpen;
+			}}
 			class="flex h-7 min-w-0 flex-1 cursor-pointer items-center justify-between gap-1.5 rounded-md px-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
 			title={engineProfile.namespaceSwitchTitle}
 			aria-label={engineProfile.namespaceSwitchTitle}
@@ -580,16 +577,16 @@
 			<ChevronDown class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
 		</button>
 
-		{#if $schemaOpen}
+		{#if schemaOpen}
 			<button
 				type="button"
 				class="fixed inset-0 z-40 cursor-default"
-				onclick={() => schemaOpenStore.set(false)}
+				onclick={() => (schemaOpen = false)}
 				aria-label="Close selector"
 			></button>
 			<div
 				class="rt-popover text-popover-foreground absolute top-10 right-2 left-2 z-50 max-h-56 overflow-auto rounded-lg p-1.5"
-				transition:fly={{ duration: 100, y: -4 }}
+				role="menu"
 			>
 				<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">
 					{engineProfile.namespacePlural}
@@ -597,6 +594,7 @@
 				{#each schemas as schema (schema)}
 					<button
 						type="button"
+						role="menuitem"
 						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left font-mono text-xs outline-none {selectedSchema ===
 						schema
 							? 'bg-accent text-accent-foreground font-semibold'
@@ -654,7 +652,12 @@
 			{/if}
 			<button
 				type="button"
-				use:melt={$ddTrigger}
+				aria-expanded={ddOpen}
+				aria-haspopup="menu"
+				onclick={() => {
+					schemaOpen = false;
+					ddOpen = !ddOpen;
+				}}
 				class="rt-toolbar-button h-7 w-7 cursor-pointer"
 				title="Create new"
 				aria-label="Create new database object"
@@ -662,139 +665,144 @@
 				<Plus class="h-3.5 w-3.5" />
 			</button>
 		</div>
-	</div>
 
-	{#if $ddOpen}
-		<div
-			use:melt={$ddMenu}
-			class="rt-popover text-popover-foreground z-50 min-w-44 rounded-lg p-1.5"
-			transition:fly={{ duration: 130, y: -6 }}
-		>
-			<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Create</div>
-			{#if engineProfile.kind === 'redis'}
-				<button
-					type="button"
-					use:melt={$ddItem}
-					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={() => {
-						ddOpen.set(false);
-						newRedisKeyOpen = true;
-					}}
-				>
-					<KeyRound class="h-3.5 w-3.5" />
-					New key
-				</button>
-			{/if}
-			{#if engineProfile.showNewTableAction}
-				<button
-					type="button"
-					use:melt={$ddItem}
-					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={openNewTableTab}
-				>
-					{#if engineProfile.kind === 'mongodb'}
-						<Braces class="h-3.5 w-3.5" />
-					{:else if engineProfile.kind === 'dynamodb'}
-						<Layers3 class="h-3.5 w-3.5" />
-					{:else}
-						<Table2 class="h-3.5 w-3.5" />
-					{/if}
-					{engineProfile.newCollectionLabel}
-				</button>
-			{/if}
-			{#if capabilities?.manageViews}
-				<button
-					type="button"
-					use:melt={$ddItem}
-					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={() => openStructuralChange('create-view')}
-				>
-					<PanelsTopLeft class="h-3.5 w-3.5" />
-					New view
-				</button>
-			{/if}
-			{#if capabilities?.manageViews && capabilities?.materializedViews}
-				<button
-					type="button"
-					use:melt={$ddItem}
-					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={() => openStructuralChange('create-materialized-view')}
-				>
-					<Layers3 class="h-3.5 w-3.5" />
-					New materialized view
-				</button>
-			{/if}
-			{#if capabilities?.manageRoutines && capabilities?.functions}
-				<button
-					type="button"
-					use:melt={$ddItem}
-					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={() => openStructuralChange('create-function')}
-				>
-					<FileCode2 class="h-3.5 w-3.5" />
-					New function
-				</button>
-			{/if}
-			{#if capabilities?.manageRoutines && capabilities?.procedures}
-				<button
-					type="button"
-					use:melt={$ddItem}
-					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={() => openStructuralChange('create-procedure')}
-				>
-					<FileCode2 class="h-3.5 w-3.5" />
-					New procedure
-				</button>
-			{/if}
-			{#if capabilities?.manageTriggers && capabilities?.triggers}
-				<button
-					type="button"
-					use:melt={$ddItem}
-					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={() => openStructuralChange('create-trigger')}
-				>
-					<Zap class="h-3.5 w-3.5" />
-					New trigger
-				</button>
-			{/if}
+		{#if ddOpen}
 			<button
 				type="button"
-				use:melt={$ddItem}
-				class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-				onclick={newQuery}
+				class="fixed inset-0 z-40 cursor-default"
+				onclick={() => (ddOpen = false)}
+				aria-label="Close create menu"
+			></button>
+			<div
+				class="rt-popover text-popover-foreground absolute top-10 right-2 z-50 min-w-44 rounded-lg p-1.5"
+				role="menu"
 			>
-				{#if engineProfile.isNoSQL}
-					<Terminal class="h-3.5 w-3.5" />
-				{:else}
-					<Code class="h-3.5 w-3.5" />
+				<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Create</div>
+				{#if engineProfile.kind === 'redis'}
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={() => {
+							ddOpen = false;
+							newRedisKeyOpen = true;
+						}}
+					>
+						<KeyRound class="h-3.5 w-3.5" />
+						New key
+					</button>
 				{/if}
-				{engineProfile.consoleActionLabel}
-			</button>
-			{#if engineProfile.showImportAction}
+				{#if engineProfile.showNewTableAction}
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={openNewTableTab}
+					>
+						{#if engineProfile.kind === 'mongodb'}
+							<Braces class="h-3.5 w-3.5" />
+						{:else if engineProfile.kind === 'dynamodb'}
+							<Layers3 class="h-3.5 w-3.5" />
+						{:else}
+							<Table2 class="h-3.5 w-3.5" />
+						{/if}
+						{engineProfile.newCollectionLabel}
+					</button>
+				{/if}
+				{#if capabilities?.manageViews}
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={() => openStructuralChange('create-view')}
+					>
+						<PanelsTopLeft class="h-3.5 w-3.5" />
+						New view
+					</button>
+				{/if}
+				{#if capabilities?.manageViews && capabilities?.materializedViews}
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={() => openStructuralChange('create-materialized-view')}
+					>
+						<Layers3 class="h-3.5 w-3.5" />
+						New materialized view
+					</button>
+				{/if}
+				{#if capabilities?.manageRoutines && capabilities?.functions}
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={() => openStructuralChange('create-function')}
+					>
+						<FileCode2 class="h-3.5 w-3.5" />
+						New function
+					</button>
+				{/if}
+				{#if capabilities?.manageRoutines && capabilities?.procedures}
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={() => openStructuralChange('create-procedure')}
+					>
+						<FileCode2 class="h-3.5 w-3.5" />
+						New procedure
+					</button>
+				{/if}
+				{#if capabilities?.manageTriggers && capabilities?.triggers}
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={() => openStructuralChange('create-trigger')}
+					>
+						<Zap class="h-3.5 w-3.5" />
+						New trigger
+					</button>
+				{/if}
 				<button
 					type="button"
-					use:melt={$ddItem}
+					role="menuitem"
 					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={openImportData}
+					onclick={newQuery}
 				>
-					<Import class="h-3.5 w-3.5" />
-					Import CSV / JSON
+					{#if engineProfile.isNoSQL}
+						<Terminal class="h-3.5 w-3.5" />
+					{:else}
+						<Code class="h-3.5 w-3.5" />
+					{/if}
+					{engineProfile.consoleActionLabel}
 				</button>
-			{/if}
-			{#if engineProfile.showSchemaDiagram}
-				<div class="bg-border my-1 h-px"></div>
-				<button
-					type="button"
-					use:melt={$ddItem}
-					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={openSchemaDiagram}
-				>
-					<Workflow class="h-3.5 w-3.5" />
-					Schema diagram
-				</button>
-			{/if}
-		</div>
-	{/if}
+				{#if engineProfile.showImportAction}
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={openImportData}
+					>
+						<Import class="h-3.5 w-3.5" />
+						Import CSV / JSON
+					</button>
+				{/if}
+				{#if engineProfile.showSchemaDiagram}
+					<div class="bg-border my-1 h-px"></div>
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={openSchemaDiagram}
+					>
+						<Workflow class="h-3.5 w-3.5" />
+						Schema diagram
+					</button>
+				{/if}
+			</div>
+		{/if}
+	</div>
 
 	{#if activePanel === 'data'}
 		<div class="flex shrink-0 items-center border-b p-2">
@@ -1327,7 +1335,6 @@
 		<div
 			class="rt-context-menu fixed z-50"
 			style="left: {contextMenuPos.x}px; top: {contextMenuPos.y}px;"
-			transition:fly={{ duration: 100, y: -5 }}
 			role="menu"
 			data-context-menu="database-object"
 		>
@@ -1452,62 +1459,70 @@
 />
 
 <!-- Confirmation Dialog -->
-{#if $dialogOpen}
-	<div use:melt={$portalled}>
-		<div use:melt={$overlay} class="bg-overlay/50 fixed inset-0 z-50"></div>
-		<div
-			use:melt={$content}
-			class="bg-popover text-popover-foreground fixed top-1/2 left-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg border p-6 shadow-lg"
-		>
-			<div class="flex items-start gap-4">
-				<div
-					class="bg-destructive/10 text-destructive flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-				>
-					<AlertTriangle class="h-5 w-5" />
-				</div>
-				<div class="flex-1">
-					<h2 use:melt={$title} class="text-lg font-semibold">
-						{confirmAction === 'drop'
-							? engineProfile.dropActionLabel
-							: engineProfile.truncateActionLabel}
-					</h2>
-					<p use:melt={$description} class="text-muted-foreground mt-2 text-sm">
-						{#if confirmAction === 'drop'}
-							Are you sure you want to delete <strong>"{selectedSchema}.{confirmTableName}"</strong
-							>? This action cannot be undone and all {engineProfile.rowUnit} will be permanently lost.
-						{:else}
-							Are you sure you want to clear <strong>"{selectedSchema}.{confirmTableName}"</strong>?
-							All {engineProfile.rowUnit} will be permanently deleted.
-						{/if}
-					</p>
-				</div>
+{#if dialogOpen}
+	<button
+		type="button"
+		class="bg-overlay/50 fixed inset-0 z-50 cursor-default"
+		onclick={() => {
+			if (!actionLoading) closeConfirmDialog();
+		}}
+		aria-label="Close confirmation dialog"
+	></button>
+	<div
+		use:focusTrap
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="sidebar-confirm-title"
+		aria-describedby="sidebar-confirm-description"
+		class="bg-popover text-popover-foreground fixed top-1/2 left-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg border p-6 shadow-lg"
+	>
+		<div class="flex items-start gap-4">
+			<div
+				class="bg-destructive/10 text-destructive flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+			>
+				<AlertTriangle class="h-5 w-5" />
 			</div>
-			<div class="mt-6 flex justify-end gap-3">
-				<button
-					use:melt={$close}
-					type="button"
-					class="border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md border px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
-					onclick={closeConfirmDialog}
-					disabled={actionLoading}
-				>
-					Cancel
-				</button>
-				<button
-					type="button"
-					class="bg-danger text-on-solid hover:bg-danger/90 inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
-					onclick={executeConfirmedAction}
-					disabled={actionLoading}
-				>
-					{#if actionLoading}
-						<div
-							class="border-on-solid h-4 w-4 animate-spin rounded-full border-2 border-t-transparent"
-						></div>
-						Processing...
+			<div class="flex-1">
+				<h2 id="sidebar-confirm-title" class="text-lg font-semibold">
+					{confirmAction === 'drop'
+						? engineProfile.dropActionLabel
+						: engineProfile.truncateActionLabel}
+				</h2>
+				<p id="sidebar-confirm-description" class="text-muted-foreground mt-2 text-sm">
+					{#if confirmAction === 'drop'}
+						Are you sure you want to delete <strong>"{selectedSchema}.{confirmTableName}"</strong>?
+						This action cannot be undone and all {engineProfile.rowUnit} will be permanently lost.
 					{:else}
-						{confirmAction === 'drop' ? 'Drop Table' : 'Truncate'}
+						Are you sure you want to clear <strong>"{selectedSchema}.{confirmTableName}"</strong>?
+						All {engineProfile.rowUnit} will be permanently deleted.
 					{/if}
-				</button>
+				</p>
 			</div>
+		</div>
+		<div class="mt-6 flex justify-end gap-3">
+			<button
+				type="button"
+				class="border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md border px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
+				onclick={closeConfirmDialog}
+				disabled={actionLoading}
+			>
+				Cancel
+			</button>
+			<button
+				type="button"
+				class="bg-danger text-on-solid hover:bg-danger/90 inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
+				onclick={executeConfirmedAction}
+				disabled={actionLoading}
+			>
+				{#if actionLoading}
+					<div
+						class="border-on-solid h-4 w-4 animate-spin rounded-full border-2 border-t-transparent"
+					></div>
+					Processing...
+				{:else}
+					{confirmAction === 'drop' ? 'Drop Table' : 'Truncate'}
+				{/if}
+			</button>
 		</div>
 	</div>
 {/if}

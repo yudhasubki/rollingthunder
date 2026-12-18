@@ -25,10 +25,8 @@
 	import { focusTrap } from '$lib/actions/focusTrap';
 	import BrandWordmark from '$lib/components/ui/BrandWordmark.svelte';
 	import DatabaseIcon from '$lib/components/ui/DatabaseIcon.svelte';
-	import { createDropdownMenu, melt } from '@melt-ui/svelte';
 	import { onMount } from 'svelte';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
-	import { fly } from 'svelte/transition';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import {
 		CheckConnection,
@@ -62,25 +60,27 @@
 		getEngineUIProfile(connectionStore.activeConnection?.driver)
 	);
 
-	// Create melt-ui dropdown menu for theme
-	const {
-		elements: { trigger, menu, item },
-		states: { open }
-	} = createDropdownMenu({
-		positioning: {
-			placement: 'bottom-end'
-		}
-	});
+	let themeOpen = $state(false);
+	let connOpen = $state(false);
+	let connMenuEl = $state<HTMLDivElement | null>(null);
+	let themeMenuEl = $state<HTMLDivElement | null>(null);
 
-	// Create melt-ui dropdown menu for connections
-	const {
-		elements: { trigger: connTrigger, menu: connMenu, item: connItem },
-		states: { open: connOpen }
-	} = createDropdownMenu({
-		positioning: {
-			placement: 'bottom-start'
+	function handleWindowPointerDown(event: PointerEvent) {
+		const target = event.target as Node | null;
+		if (connOpen && connMenuEl && target && !connMenuEl.contains(target)) {
+			connOpen = false;
 		}
-	});
+		if (themeOpen && themeMenuEl && target && !themeMenuEl.contains(target)) {
+			themeOpen = false;
+		}
+	}
+
+	function handleWindowKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			if (connOpen) connOpen = false;
+			if (themeOpen) themeOpen = false;
+		}
+	}
 
 	onMount(() => {
 		const stored = localStorage.getItem('theme');
@@ -129,7 +129,7 @@
 	async function handleSwitchConnection(id: string) {
 		const switched = await connectionStore.switchToConnection(id);
 		if (switched) {
-			connOpen.set(false);
+			connOpen = false;
 			window.dispatchEvent(new CustomEvent('connection-switched'));
 		}
 	}
@@ -140,7 +140,7 @@
 	}
 
 	function openConnectionManager(startNew = false) {
-		connOpen.set(false);
+		connOpen = false;
 		window.dispatchEvent(new CustomEvent('open-connection-manager', { detail: { startNew } }));
 	}
 
@@ -295,7 +295,7 @@
 	function handleWriteGuard() {
 		const connection = connectionStore.activeConnection;
 		if (!connection?.readOnly) return;
-		connOpen.set(false);
+		connOpen = false;
 		if (connection.writeUnlocked) {
 			void setActiveWriteAccess(false);
 			return;
@@ -306,6 +306,8 @@
 	}
 </script>
 
+<svelte:window onpointerdown={handleWindowPointerDown} onkeydown={handleWindowKeydown} />
+
 <header
 	class="rt-app-header z-20 grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_minmax(180px,380px)_minmax(0,1fr)] items-center gap-3 px-2.5 {isProduction
 		? 'border-t-danger border-t-2'
@@ -313,15 +315,20 @@
 >
 	<div class="flex min-w-0 items-center">
 		{#if connectionStore.connections.length > 0}
-			<div class="relative min-w-0">
+			<div bind:this={connMenuEl} class="relative min-w-0">
 				<button
-					use:melt={$connTrigger}
+					type="button"
 					class="group hover:border-border flex h-7 max-w-[380px] min-w-[140px] cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
+					onclick={() => {
+						themeOpen = false;
+						connOpen = !connOpen;
+					}}
 					title={connectionStore.activeConnection
 						? `${connectionStore.activeConnection.name || connectionStore.activeConnection.database} · ${providerOption(connectionStore.activeConnection.driver).name} · ${connectionEndpoint(connectionStore.activeConnection)}`
 						: 'Switch connection'}
 					aria-label="Switch active connection"
-					aria-expanded={$connOpen}
+					aria-expanded={connOpen}
+					aria-haspopup="menu"
 				>
 					{#if connectionStore.activeConnection}
 						{@const activeEnvironment = connectionEnvironmentOption(
@@ -376,17 +383,16 @@
 						<span class="text-xs font-semibold">No active connection</span>
 					{/if}
 					<ChevronDown
-						class="text-muted-foreground h-3.5 w-3.5 shrink-0 transition-transform {$connOpen
+						class="text-muted-foreground h-3.5 w-3.5 shrink-0 transition-transform {connOpen
 							? 'rotate-180'
 							: ''}"
 					/>
 				</button>
 
-				{#if $connOpen}
+				{#if connOpen}
 					<div
-						use:melt={$connMenu}
-						class="rt-popover text-popover-foreground z-50 w-[300px] rounded-xl p-1.5"
-						transition:fly={{ duration: 120, y: -4 }}
+						role="menu"
+						class="rt-popover text-popover-foreground absolute top-full left-0 z-50 mt-1 w-[300px] rounded-xl p-1.5"
 					>
 						<div class="flex items-center justify-between gap-2 px-2 py-1">
 							<span class="text-muted-foreground text-[11px] font-semibold">Connections</span>
@@ -410,7 +416,7 @@
 								>
 									<button
 										type="button"
-										use:melt={$connItem}
+										role="menuitem"
 										class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-2 py-1.5 text-left outline-none"
 										onclick={() => handleSwitchConnection(conn.id)}
 										aria-label="Switch to {conn.name || conn.database}"
@@ -533,7 +539,7 @@
 									class="text-danger-foreground hover:bg-danger-soft flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] font-medium transition-colors"
 									onclick={(e) => {
 										if (connectionStore.activeConnection) {
-											connOpen.set(false);
+											connOpen = false;
 											void handleDisconnect(connectionStore.activeConnection.id, e);
 										}
 									}}
@@ -559,8 +565,8 @@
 			type="button"
 			class="border-border text-muted-foreground hover:text-foreground flex h-7 w-full max-w-[380px] cursor-pointer items-center justify-between gap-2 rounded-md border bg-[var(--surface-sunken)] px-2.5 text-[11.5px] transition-colors hover:border-[var(--brand-border)]"
 			onclick={() => {
-				connOpen.set(false);
-				open.set(false);
+				connOpen = false;
+				themeOpen = false;
 				openCommandPalette();
 			}}
 			title="Command palette"
@@ -604,50 +610,73 @@
 			<div class="mx-0.5 h-4 border-l"></div>
 		{/if}
 
-		<button use:melt={$trigger} class="rt-toolbar-button h-7 w-7 cursor-pointer" title="Appearance">
-			{#if theme === 'light'}
-				<Sun class="h-3.5 w-3.5" />
-			{:else if theme === 'dark'}
-				<Moon class="h-3.5 w-3.5" />
-			{:else}
-				<Monitor class="h-3.5 w-3.5" />
-			{/if}
-			<span class="sr-only">Toggle theme</span>
-		</button>
-
-		{#if $open}
-			<div
-				use:melt={$menu}
-				class="rt-popover text-popover-foreground z-50 min-w-36 rounded-lg p-1.5"
-				transition:fly={{ duration: 130, y: -6 }}
+		<div bind:this={themeMenuEl} class="relative">
+			<button
+				type="button"
+				class="rt-toolbar-button h-7 w-7 cursor-pointer"
+				onclick={() => {
+					connOpen = false;
+					themeOpen = !themeOpen;
+				}}
+				aria-expanded={themeOpen}
+				aria-haspopup="menu"
+				title="Appearance"
 			>
-				<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Appearance</div>
-				<button
-					use:melt={$item}
-					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={() => setTheme('light')}
-				>
+				{#if theme === 'light'}
 					<Sun class="h-3.5 w-3.5" />
-					Light
-				</button>
-				<button
-					use:melt={$item}
-					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={() => setTheme('dark')}
-				>
+				{:else if theme === 'dark'}
 					<Moon class="h-3.5 w-3.5" />
-					Dark
-				</button>
-				<button
-					use:melt={$item}
-					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
-					onclick={() => setTheme('system')}
-				>
+				{:else}
 					<Monitor class="h-3.5 w-3.5" />
-					System
-				</button>
-			</div>
-		{/if}
+				{/if}
+				<span class="sr-only">Toggle theme</span>
+			</button>
+
+			{#if themeOpen}
+				<div
+					role="menu"
+					class="rt-popover text-popover-foreground absolute top-full right-0 z-50 mt-1 min-w-36 rounded-lg p-1.5"
+				>
+					<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Appearance</div>
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={() => {
+							setTheme('light');
+							themeOpen = false;
+						}}
+					>
+						<Sun class="h-3.5 w-3.5" />
+						Light
+					</button>
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={() => {
+							setTheme('dark');
+							themeOpen = false;
+						}}
+					>
+						<Moon class="h-3.5 w-3.5" />
+						Dark
+					</button>
+					<button
+						type="button"
+						role="menuitem"
+						class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+						onclick={() => {
+							setTheme('system');
+							themeOpen = false;
+						}}
+					>
+						<Monitor class="h-3.5 w-3.5" />
+						System
+					</button>
+				</div>
+			{/if}
+		</div>
 	</div>
 </header>
 

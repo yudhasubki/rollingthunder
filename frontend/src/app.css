@@ -874,3 +874,16 @@ kbd {
 	text-decoration: line-through;
 	opacity: 0.72;
 }
+
+/* GPUI-style layout and style containment for smooth WebKitGTK tab & grid rendering */
+[role='tabpanel'] {
+	contain: style;
+}
+
+.data-grid-scroll {
+	contain: layout style;
+}
+
+.rt-workspace table tbody tr {
+	contain: style;
+}

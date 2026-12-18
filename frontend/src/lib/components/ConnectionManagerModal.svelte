@@ -568,7 +568,7 @@
 
 	async function disconnectEditingProfile() {
 		if (!editingProfile || !activeEditingSession) return;
-		const disconnected = await connectionStore.disconnectConnection(activeEditingSession.id);
+		const disconnected = await connectionStore.removeConnection(activeEditingSession.id);
 		if (disconnected) {
 			tabsStore.closeConnectionTabs(activeEditingSession.id);
 			window.dispatchEvent(new CustomEvent('connection-switched'));

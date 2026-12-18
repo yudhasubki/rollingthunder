@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { createSelect, melt } from '@melt-ui/svelte';
-	import { writable, get } from 'svelte/store';
 	import { tick } from 'svelte';
 	import { ChevronDown, Check } from 'lucide-svelte';
-	import { fly } from 'svelte/transition';
+	import { portal } from '$lib/actions/portal';
 
 	interface Option {
 		value: string;
@@ -38,68 +36,143 @@
 		id = undefined
 	}: Props = $props();
 
-	// Find option by value
-	const getOption = (val: string) => options.find((o) => o.value === val);
-
-	// State stores
-	const selectedStore = writable<Option | undefined>(getOption(value));
-	const openStore = writable(false);
+	let open = $state(false);
 	let searchQuery = $state('');
+	let highlightedIndex = $state(0);
+	let triggerEl = $state<HTMLButtonElement | null>(null);
+	let menuEl = $state<HTMLDivElement | null>(null);
 	let searchInputElement = $state<HTMLInputElement | null>(null);
+	let menuStyle = $state('');
 
-	const {
-		elements: { trigger, menu, option: optionEl },
-		states: { open },
-		helpers: { isSelected }
-	} = createSelect<string>({
-		selected: selectedStore,
-		open: openStore,
-		portal: 'body',
-		positioning: {
-			placement: 'bottom-start',
-			strategy: 'fixed',
-			sameWidth: true,
-			fitViewport: true,
-			gutter: 4,
-			overflowPadding: 8
-		},
-		onSelectedChange: ({ next }) => {
-			if (next?.value) {
-				onChange(next.value);
-				openStore.set(false);
-			}
-			return next;
-		}
-	});
+	const displayLabel = $derived(options.find((o) => o.value === value)?.label ?? '');
 
-	// Sync external value to internal state
-	$effect(() => {
-		const opt = getOption(value);
-		if (opt) {
-			const currentSelected = get(selectedStore);
-			if (!currentSelected || currentSelected.value !== value) {
-				selectedStore.set(opt);
-			}
-		} else if (get(selectedStore)) {
-			selectedStore.set(undefined);
-		}
-	});
-
-	// Display label
-	const displayLabel = $derived(getOption(value)?.label ?? '');
-
-	// Filter options
 	const filteredOptions = $derived(
 		searchable && searchQuery
 			? options.filter((opt) => opt.label.toLowerCase().includes(searchQuery.toLowerCase()))
 			: options
 	);
 
+	function updatePosition() {
+		if (!triggerEl) return;
+		const rect = triggerEl.getBoundingClientRect();
+		const width = Math.min(Math.max(rect.width, 140), window.innerWidth - 16);
+		const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+		const spaceBelow = window.innerHeight - rect.bottom - 8;
+		const spaceAbove = rect.top - 8;
+		const openUpward = spaceBelow < 224 && spaceAbove > spaceBelow;
+
+		if (openUpward) {
+			const bottom = Math.max(8, window.innerHeight - rect.top + 4);
+			menuStyle = `left: ${left}px; bottom: ${bottom}px; width: ${width}px;`;
+		} else {
+			const top = Math.min(window.innerHeight - 48, rect.bottom + 4);
+			menuStyle = `left: ${left}px; top: ${top}px; width: ${width}px;`;
+		}
+	}
+
+	function openMenu() {
+		if (disabled) return;
+		updatePosition();
+		const selectedIdx = filteredOptions.findIndex((opt) => opt.value === value);
+		highlightedIndex = selectedIdx >= 0 ? selectedIdx : 0;
+		open = true;
+	}
+
+	function closeMenu(returnFocus = false) {
+		open = false;
+		searchQuery = '';
+		if (returnFocus) {
+			triggerEl?.focus();
+		}
+	}
+
+	function toggleMenu() {
+		if (open) {
+			closeMenu();
+		} else {
+			openMenu();
+		}
+	}
+
+	function selectOption(opt: Option) {
+		onChange(opt.value);
+		closeMenu(true);
+	}
+
+	function handleNavigationKey(event: KeyboardEvent) {
+		if (!open) {
+			if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+				event.preventDefault();
+				openMenu();
+			}
+			return;
+		}
+
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+			closeMenu(true);
+			return;
+		}
+		if (event.key === 'ArrowDown') {
+			event.preventDefault();
+			if (filteredOptions.length > 0) {
+				highlightedIndex = (highlightedIndex + 1) % filteredOptions.length;
+			}
+			return;
+		}
+		if (event.key === 'ArrowUp') {
+			event.preventDefault();
+			if (filteredOptions.length > 0) {
+				highlightedIndex = (highlightedIndex - 1 + filteredOptions.length) % filteredOptions.length;
+			}
+			return;
+		}
+		if (event.key === 'Enter') {
+			const target = filteredOptions[highlightedIndex];
+			if (target) {
+				event.preventDefault();
+				selectOption(target);
+			}
+		}
+	}
+
 	$effect(() => {
-		if ($open && searchable) {
+		if (!open) return;
+		if (searchable) {
 			tick().then(() => searchInputElement?.focus());
-		} else if (!$open && searchQuery) {
-			searchQuery = '';
+		}
+
+		function handlePointerDown(event: PointerEvent) {
+			const target = event.target as Node | null;
+			if (!target) return;
+			if (menuEl?.contains(target) || triggerEl?.contains(target)) return;
+			closeMenu();
+		}
+
+		function handleScroll(event: Event) {
+			const target = event.target as Node | null;
+			if (target && menuEl?.contains(target)) return;
+			updatePosition();
+		}
+
+		function handleResize() {
+			updatePosition();
+		}
+
+		window.addEventListener('pointerdown', handlePointerDown, true);
+		window.addEventListener('scroll', handleScroll, true);
+		window.addEventListener('resize', handleResize);
+		return () => {
+			window.removeEventListener('pointerdown', handlePointerDown, true);
+			window.removeEventListener('scroll', handleScroll, true);
+			window.removeEventListener('resize', handleResize);
+		};
+	});
+
+	$effect(() => {
+		if (highlightedIndex >= filteredOptions.length) {
+			highlightedIndex = 0;
 		}
 	});
 </script>
@@ -107,9 +180,15 @@
 <div class="relative {className}">
 	<!-- Trigger Button -->
 	<button
+		bind:this={triggerEl}
 		{id}
 		type="button"
-		use:melt={$trigger}
+		role="combobox"
+		aria-expanded={open}
+		aria-haspopup="listbox"
+		aria-controls={id ? `${id}-listbox` : undefined}
+		onclick={toggleMenu}
+		onkeydown={handleNavigationKey}
 		class="rt-input flex w-full cursor-pointer items-center justify-between gap-2 disabled:cursor-not-allowed disabled:opacity-55 {triggerClass}"
 		{disabled}
 	>
@@ -117,18 +196,19 @@
 			{displayLabel || placeholder}
 		</span>
 		<ChevronDown
-			class="text-muted-foreground h-4 w-4 shrink-0 transition-transform {$open
-				? 'rotate-180'
-				: ''}"
+			class="text-muted-foreground h-4 w-4 shrink-0 transition-transform {open ? 'rotate-180' : ''}"
 		/>
 	</button>
 
 	<!-- Dropdown Menu -->
-	{#if $open}
+	{#if open}
 		<div
-			use:melt={$menu}
-			class="rt-popover text-popover-foreground z-[140] max-h-56 min-w-[140px] overflow-hidden rounded-md p-1"
-			transition:fly={{ duration: 100, y: -4 }}
+			use:portal
+			bind:this={menuEl}
+			id={id ? `${id}-listbox` : undefined}
+			role="listbox"
+			class="rt-popover text-popover-foreground fixed z-[140] max-h-56 min-w-[140px] overflow-hidden rounded-md p-1"
+			style={menuStyle}
 			data-filter-dropdown={id ?? 'options'}
 		>
 			{#if searchable}
@@ -138,7 +218,10 @@
 						bind:value={searchQuery}
 						class="rt-input placeholder:text-muted-foreground h-7 w-full px-2 text-[12px]"
 						placeholder={searchPlaceholder}
-						onkeydown={(event) => event.stopPropagation()}
+						onkeydown={(event) => {
+							event.stopPropagation();
+							handleNavigationKey(event);
+						}}
 					/>
 				</div>
 			{/if}
@@ -148,14 +231,21 @@
 				{#if filteredOptions.length === 0}
 					<div class="text-muted-foreground px-2 py-1.5 text-[12px]">{emptyText}</div>
 				{:else}
-					{#each filteredOptions as opt (opt.value)}
+					{#each filteredOptions as opt, index (opt.value)}
+						{@const selected = opt.value === value}
+						{@const highlighted = index === highlightedIndex}
 						<button
 							type="button"
-							use:melt={$optionEl({ value: opt.value, label: opt.label })}
+							role="option"
+							aria-selected={selected}
+							data-selected={selected ? '' : undefined}
+							data-highlighted={highlighted ? '' : undefined}
+							onmouseenter={() => (highlightedIndex = index)}
+							onclick={() => selectOption(opt)}
 							class="hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[selected]:bg-accent flex w-full cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-[12px] outline-none"
 						>
 							<span class="truncate">{opt.label}</span>
-							{#if $isSelected(opt.value)}
+							{#if selected}
 								<Check class="text-primary h-3.5 w-3.5 shrink-0" />
 							{/if}
 						</button>

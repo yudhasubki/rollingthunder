@@ -93,5 +93,6 @@ export const connectionStore = {
 	},
 	refreshConnections,
 	switchToConnection,
-	removeConnection
+	removeConnection,
+	disconnectConnection: removeConnection
 };

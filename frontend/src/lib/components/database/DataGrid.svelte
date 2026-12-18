@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { SortingState } from '@tanstack/table-core';
-	import { createDropdownMenu, melt } from '@melt-ui/svelte';
 	import {
 		stageDataUpdate,
 		stageDataDelete,
@@ -48,7 +47,7 @@
 	} from '$lib/table/clipboard';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import { updateStatus } from '$lib/stores/status.svelte';
-	import { fly } from 'svelte/transition';
+	import { portal } from '$lib/actions/portal';
 
 	interface Props {
 		tabId: string;
@@ -126,13 +125,24 @@
 	let detailRowIndex = $state<number | null>(null);
 	let detailTrigger: HTMLElement | null = null;
 
-	const {
-		elements: { trigger: limitTrigger, menu: limitMenu, item: limitItem },
-		states: { open: limitOpen }
-	} = createDropdownMenu({
-		positioning: { placement: 'bottom-end', gutter: 6 },
-		portal: 'body'
-	});
+	let limitOpen = $state(false);
+	let limitTriggerEl = $state<HTMLButtonElement | null>(null);
+	let limitMenuPos = $state({ top: 0, right: 0 });
+
+	function toggleLimitMenu() {
+		if (limitOpen) {
+			limitOpen = false;
+			return;
+		}
+		if (limitTriggerEl) {
+			const rect = limitTriggerEl.getBoundingClientRect();
+			limitMenuPos = {
+				top: rect.bottom + 6,
+				right: Math.max(8, window.innerWidth - rect.right)
+			};
+		}
+		limitOpen = true;
+	}
 
 	// Merge staged values into the current page so the grid previews what will
 	// actually be reviewed and applied. Short-circuit in O(1) when nothing is staged.
@@ -765,6 +775,15 @@
 </script>
 
 <svelte:window
+	onkeydown={(event) => {
+		if (event.key === 'Escape') {
+			if (limitOpen) limitOpen = false;
+			if (columnMenuOpen) columnMenuOpen = false;
+		}
+	}}
+	onresize={() => {
+		if (limitOpen) limitOpen = false;
+	}}
 	onpointermove={handleResizePointerMove}
 	onpointerup={(event) => {
 		finishColumnResize(event);
@@ -826,8 +845,11 @@
 			<div class="flex shrink-0 items-center gap-1">
 				{#if onPageSizeChange}
 					<button
+						bind:this={limitTriggerEl}
 						type="button"
-						use:melt={$limitTrigger}
+						aria-expanded={limitOpen}
+						aria-haspopup="menu"
+						onclick={toggleLimitMenu}
 						class="rt-secondary-button h-7 cursor-pointer gap-1 px-2.5 font-mono text-[11px] font-medium"
 						aria-label="Rows per page"
 						title="Rows per page"
@@ -835,21 +857,32 @@
 						<span>LIMIT {pageSize}</span>
 						<ChevronDown class="text-muted-foreground h-3 w-3" aria-hidden="true" />
 					</button>
-					{#if $limitOpen}
+					{#if limitOpen}
+						<button
+							use:portal
+							type="button"
+							class="fixed inset-0 z-[85] cursor-default"
+							onclick={() => (limitOpen = false)}
+							aria-label="Close rows per page menu"
+						></button>
 						<div
-							use:melt={$limitMenu}
-							class="rt-popover text-popover-foreground z-[90] w-28 rounded-lg p-1"
-							transition:fly={{ duration: 100, y: -4 }}
+							use:portal
+							role="menu"
+							class="rt-popover text-popover-foreground fixed z-[90] w-28 rounded-lg p-1"
+							style="top: {limitMenuPos.top}px; right: {limitMenuPos.right}px;"
 						>
 							{#each [50, 100, 250, 500] as option (option)}
 								<button
 									type="button"
-									use:melt={$limitItem}
+									role="menuitem"
 									class="flex h-7 w-full cursor-pointer items-center justify-between rounded-md px-2 font-mono text-[11px] transition-colors outline-none {pageSize ===
 									option
 										? 'text-foreground bg-[var(--surface-sunken)] font-semibold'
 										: 'text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]'}"
-									onclick={() => onPageSizeChange?.(option)}
+									onclick={() => {
+										limitOpen = false;
+										onPageSizeChange?.(option);
+									}}
 								>
 									<span>LIMIT {option}</span>
 								</button>
@@ -1325,7 +1358,6 @@
 		<div
 			class="rt-context-menu fixed z-50"
 			style="left: {menuPosition.x}px; top: {menuPosition.y}px;"
-			transition:fly={{ duration: 100, y: -5 }}
 			role="menu"
 			data-context-menu="row"
 		>

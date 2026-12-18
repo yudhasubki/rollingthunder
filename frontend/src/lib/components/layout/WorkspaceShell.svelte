@@ -16,7 +16,6 @@
 	import MCPGovernanceDialog from '$lib/components/MCPGovernanceDialog.svelte';
 	import DatabaseToolsDialog from '$lib/components/DatabaseToolsDialog.svelte';
 	import ImportDataDialog from '$lib/components/database/ImportDataDialog.svelte';
-	import { createTabs, melt } from '@melt-ui/svelte';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
 	import { getSchemaInfo, getSchemas } from '$lib/stores/schema.svelte';
 	import {
@@ -64,7 +63,6 @@
 	} from '$lib/table/changes';
 	import type { Tab } from '$lib/models/Tab';
 	import { onMount, tick } from 'svelte';
-	import { writable } from 'svelte/store';
 	import {
 		Activity,
 		Save,
@@ -332,29 +330,6 @@
 		connectionManagerShowUrlImport = false;
 		connectionManagerOpen = true;
 	}
-
-	const tabValueStore = writable(tabsStore.activeTabId ?? '');
-
-	// Melt-UI Tabs
-	const {
-		elements: { root: tabsRoot, list: tabsList, trigger: tabTrigger, content: tabContent }
-	} = createTabs({
-		value: tabValueStore,
-		autoSet: false,
-		defaultValue: tabsStore.activeTabId ?? '',
-		onValueChange: ({ next }) => {
-			if (next && next !== tabsStore.activeTabId) {
-				tabsStore.setActive(next);
-			}
-			return next;
-		}
-	});
-
-	// Sync store -> melt-ui
-	$effect(() => {
-		const id = activeTabId;
-		tabValueStore.set(id ?? '');
-	});
 
 	$effect(() => {
 		const activeId = activeTabId;
@@ -905,11 +880,13 @@
 					onSwitchActiveConnection={(id) => void handleSwitchActiveConnection(id)}
 				/>
 			{:else}
-				<AppSidebar
-					connectionId={activeConnectionId}
-					activePanel={sidebarPanel}
-					onTableClick={handleTableClick}
-				/>
+				{#key activeConnectionId}
+					<AppSidebar
+						connectionId={activeConnectionId}
+						activePanel={sidebarPanel}
+						onTableClick={handleTableClick}
+					/>
+				{/key}
 			{/if}
 		{/if}
 
@@ -943,7 +920,7 @@
 						APPLICATION.name}
 				</h1>
 				{#if allTabs.length > 0}
-					<div use:melt={$tabsRoot} class="flex min-h-0 flex-1 flex-col overflow-hidden">
+					<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
 						{#if tabs.length > 0}
 							<div
 								class="flex h-[39px] shrink-0 items-end justify-between bg-[var(--surface-sunken)] pr-2.5 pl-1"
@@ -953,46 +930,71 @@
 									class="rt-tab-strip min-w-0 flex-1 overflow-x-auto px-3"
 								>
 									<div
-										use:melt={$tabsList}
+										role="tablist"
+										aria-orientation="horizontal"
 										class="inline-flex h-[33px] items-end gap-0.5 bg-transparent"
 									>
 										{#each tabs as tab (tab.id)}
-											<div use:melt={$tabTrigger(tab.id)} class="rt-doc-tab group">
-												{#if tab.kind === 'table' || tab.kind === 'createTable'}
-													<Table2
-														class="group-data-[state=active]:text-primary h-3.5 w-3.5 shrink-0"
-													/>
-												{:else if tab.kind === 'schemaDiagram'}
-													<Workflow
-														class="group-data-[state=active]:text-primary h-3.5 w-3.5 shrink-0"
-													/>
-												{:else if tab.kind === 'databaseObject'}
-													<Boxes
-														class="group-data-[state=active]:text-primary h-3.5 w-3.5 shrink-0"
-													/>
-												{:else if tab.kind === 'serverMonitor'}
-													<Activity
-														class="group-data-[state=active]:text-primary h-3.5 w-3.5 shrink-0"
-													/>
-												{:else}
-													<Code
-														class="group-data-[state=active]:text-primary h-3.5 w-3.5 shrink-0"
-													/>
-												{/if}
-												<span class="min-w-0 flex-1 truncate text-left">
-													{tab.kind === 'query' &&
-													tab.title === 'SQL Query' &&
-													activeEngineProfile.isNoSQL
-														? activeEngineProfile.consoleLabel
-														: tab.title}
-												</span>
+											{@const isTabActive = tab.id === activeTabId}
+											<div
+												class="rt-doc-tab group"
+												data-value={tab.id}
+												data-state={isTabActive ? 'active' : 'inactive'}
+											>
 												<button
 													type="button"
-													class="text-muted-foreground hover:bg-muted hover:text-foreground ml-auto shrink-0 rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-data-[state=active]:opacity-65 focus-visible:opacity-100"
-													onclick={(e) => {
-														e.stopPropagation();
-														requestCloseTab(tab.id);
+													role="tab"
+													aria-selected={isTabActive}
+													tabindex={isTabActive ? 0 : -1}
+													data-value={tab.id}
+													data-state={isTabActive ? 'active' : 'inactive'}
+													class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 bg-transparent text-left outline-none"
+													onclick={() => tabsStore.setActive(tab.id)}
+													onkeydown={(e) => {
+														if (e.key === 'ArrowRight') {
+															e.preventDefault();
+															cycleTab(1);
+														} else if (e.key === 'ArrowLeft') {
+															e.preventDefault();
+															cycleTab(-1);
+														}
 													}}
+												>
+													{#if tab.kind === 'table' || tab.kind === 'createTable'}
+														<Table2
+															class="h-3.5 w-3.5 shrink-0 {isTabActive ? 'text-primary' : ''}"
+														/>
+													{:else if tab.kind === 'schemaDiagram'}
+														<Workflow
+															class="h-3.5 w-3.5 shrink-0 {isTabActive ? 'text-primary' : ''}"
+														/>
+													{:else if tab.kind === 'databaseObject'}
+														<Boxes
+															class="h-3.5 w-3.5 shrink-0 {isTabActive ? 'text-primary' : ''}"
+														/>
+													{:else if tab.kind === 'serverMonitor'}
+														<Activity
+															class="h-3.5 w-3.5 shrink-0 {isTabActive ? 'text-primary' : ''}"
+														/>
+													{:else}
+														<Code
+															class="h-3.5 w-3.5 shrink-0 {isTabActive ? 'text-primary' : ''}"
+														/>
+													{/if}
+													<span class="min-w-0 flex-1 truncate text-left">
+														{tab.kind === 'query' &&
+														tab.title === 'SQL Query' &&
+														activeEngineProfile.isNoSQL
+															? activeEngineProfile.consoleLabel
+															: tab.title}
+													</span>
+												</button>
+												<button
+													type="button"
+													class="text-muted-foreground hover:bg-muted hover:text-foreground ml-auto shrink-0 cursor-pointer rounded p-0.5 transition-opacity focus-visible:opacity-100 {isTabActive
+														? 'opacity-65'
+														: 'opacity-0 group-hover:opacity-100'}"
+													onclick={() => requestCloseTab(tab.id)}
 													aria-label="Close {tab.title}"
 													title="Close tab"
 												>
@@ -1047,11 +1049,14 @@
 
 						<!-- Tab Content -->
 						{#each allTabs as tab (tab.id)}
+							{@const isTabVisible =
+								tab.connectionId === activeConnectionId && tab.id === activeTabId}
 							<div
-								use:melt={$tabContent(tab.id)}
+								role="tabpanel"
+								hidden={!isTabVisible}
 								class="min-h-0 flex-1 flex-col overflow-hidden p-0"
-								class:flex={tab.connectionId === activeConnectionId && tab.id === activeTabId}
-								class:hidden={tab.connectionId !== activeConnectionId || tab.id !== activeTabId}
+								class:flex={isTabVisible}
+								class:hidden={!isTabVisible}
 							>
 								{#if tab.kind === 'table'}
 									<TableContent {tab} />

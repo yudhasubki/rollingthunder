@@ -1,9 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
-	import { writable } from 'svelte/store';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
 	import type { Tab } from '$lib/models/Tab';
-	import { createTabs, melt } from '@melt-ui/svelte';
 	import type { SortingState } from '@tanstack/table-core';
 	import DataGrid from '$lib/components/database/DataGrid.svelte';
 	import ExportDialog from '$lib/components/database/ExportDialog.svelte';
@@ -185,26 +183,11 @@
 		}
 	}
 
-	// Melt-UI Tabs
-	const tableTabValueStore = writable(tab.activeSubTab || 'data');
-	const {
-		elements: { root: tabsRoot, list: tabsList, trigger: tabTrigger, content: tabContent },
-		states: { value: tabValue }
-	} = createTabs({
-		value: tableTabValueStore,
-		autoSet: false,
-		defaultValue: tab.activeSubTab || 'data',
-		onValueChange: ({ next }) => {
-			if (next === 'structure' || next === 'data' || next === 'ddl') {
-				tabsStore.updateTab(tab.id, { activeSubTab: next });
-			}
-			return next;
-		}
-	});
+	const activeSubTab = $derived<'data' | 'structure' | 'ddl'>(tab.activeSubTab || 'data');
 
-	$effect(() => {
-		tableTabValueStore.set(tab.activeSubTab || 'data');
-	});
+	function setSubTab(next: 'data' | 'structure' | 'ddl') {
+		tabsStore.updateTab(tab.id, { activeSubTab: next });
+	}
 
 	function handleTableViewShortcut(event: KeyboardEvent) {
 		if (tabsStore.activeTabId !== tab.id) return;
@@ -214,7 +197,7 @@
 				(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
 		);
 		if (event.key === 'F5' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-			if ($tabValue === 'data') {
+			if (activeSubTab === 'data') {
 				event.preventDefault();
 				refreshData();
 			}
@@ -236,7 +219,8 @@
 	$effect(() => {
 		const focusRequest = tab.focusRequest || 0;
 		const columnName = tab.focusColumn?.trim() || '';
-		const structureReady = $tabValue === 'structure' && !isLoadingStructure && columns.length > 0;
+		const structureReady =
+			activeSubTab === 'structure' && !isLoadingStructure && columns.length > 0;
 		if (!focusRequest || focusRequest === handledFocusRequest || !columnName || !structureReady) {
 			return;
 		}
@@ -304,7 +288,7 @@
 	$effect(() => {
 		if (tab.kind !== 'table' || !tab.schema || !tab.table) return;
 		const structureRevision = tab.revision ?? 0;
-		const subTab = $tabValue;
+		const subTab = activeSubTab;
 		void structureRevision;
 
 		const nextTableKey = `${tab.connectionId}:${tab.schema}.${tab.table}`;
@@ -372,7 +356,7 @@
 	});
 
 	$effect(() => {
-		const subTab = $tabValue;
+		const subTab = activeSubTab;
 		const page = currentPage;
 		const limit = tableLimit;
 		const currentFilters = appliedFilters;
@@ -740,7 +724,7 @@
 
 	// Load DDL when DDL tab is selected
 	$effect(() => {
-		const subTab = $tabValue;
+		const subTab = activeSubTab;
 
 		if (subTab !== 'ddl' || !tab.schema || !tab.table) {
 			return;
@@ -774,11 +758,15 @@
 <svelte:window onkeydown={handleTableViewShortcut} />
 
 <div class="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
-	<div use:melt={$tabsRoot} class="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+	<div class="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
 		<!-- Structure Tab -->
 		<div
-			use:melt={$tabContent('structure')}
-			class="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--background)]"
+			role="tabpanel"
+			hidden={activeSubTab !== 'structure'}
+			class="min-h-0 flex-1 flex-col overflow-hidden bg-[var(--background)] {activeSubTab ===
+			'structure'
+				? 'flex'
+				: 'hidden'}"
 		>
 			<div
 				class="flex h-11 shrink-0 items-center justify-between gap-3 overflow-x-auto border-b bg-[var(--surface-raised)] px-3.5"
@@ -1391,7 +1379,13 @@
 		</div>
 
 		<!-- Data Tab -->
-		<div use:melt={$tabContent('data')} class="flex min-h-0 flex-1 flex-col bg-[var(--background)]">
+		<div
+			role="tabpanel"
+			hidden={activeSubTab !== 'data'}
+			class="min-h-0 flex-1 flex-col bg-[var(--background)] {activeSubTab === 'data'
+				? 'flex'
+				: 'hidden'}"
+		>
 			<!-- Filters Panel -->
 			{#if filters.length > 0}
 				<section class="border-b bg-[var(--surface-raised)]">
@@ -1593,8 +1587,11 @@
 
 		<!-- DDL Tab -->
 		<div
-			use:melt={$tabContent('ddl')}
-			class="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--background)]"
+			role="tabpanel"
+			hidden={activeSubTab !== 'ddl'}
+			class="min-h-0 flex-1 flex-col overflow-hidden bg-[var(--background)] {activeSubTab === 'ddl'
+				? 'flex'
+				: 'hidden'}"
 		>
 			<div
 				class="flex h-11 shrink-0 items-center justify-between gap-3 border-b bg-[var(--surface-raised)] px-3.5"
@@ -1646,26 +1643,38 @@
 		<div
 			class="flex h-10 shrink-0 items-center justify-between gap-3 border-t bg-[var(--surface-raised)] px-3.5"
 		>
-			<div use:melt={$tabsList} class="rt-segmented-track" aria-label="View mode">
+			<div role="tablist" class="rt-segmented-track" aria-label="View mode">
 				<button
-					use:melt={$tabTrigger('data')}
+					type="button"
+					role="tab"
+					aria-selected={activeSubTab === 'data'}
+					data-state={activeSubTab === 'data' ? 'active' : 'inactive'}
 					class="rt-segmented-trigger"
+					onclick={() => setSubTab('data')}
 					title={`${engineProfile.dataTabLabel} (Alt+1)`}
 				>
 					<Table2 class="h-3.5 w-3.5" />
 					{engineProfile.dataTabLabel}
 				</button>
 				<button
-					use:melt={$tabTrigger('structure')}
+					type="button"
+					role="tab"
+					aria-selected={activeSubTab === 'structure'}
+					data-state={activeSubTab === 'structure' ? 'active' : 'inactive'}
 					class="rt-segmented-trigger"
+					onclick={() => setSubTab('structure')}
 					title={`${engineProfile.structureTabLabel} (Alt+2)`}
 				>
 					<LayoutGrid class="h-3.5 w-3.5" />
 					{engineProfile.structureTabLabel}
 				</button>
 				<button
-					use:melt={$tabTrigger('ddl')}
+					type="button"
+					role="tab"
+					aria-selected={activeSubTab === 'ddl'}
+					data-state={activeSubTab === 'ddl' ? 'active' : 'inactive'}
 					class="rt-segmented-trigger"
+					onclick={() => setSubTab('ddl')}
 					title={`${engineProfile.ddlTabLabel} (Alt+3)`}
 				>
 					<Code class="h-3.5 w-3.5" />
@@ -1673,7 +1682,7 @@
 				</button>
 			</div>
 
-			{#if $tabValue === 'data'}
+			{#if activeSubTab === 'data'}
 				<div class="flex items-center gap-3">
 					<span class="text-muted-foreground text-[11px]">
 						Showing
