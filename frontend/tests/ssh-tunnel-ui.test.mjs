@@ -31,15 +31,17 @@ test('connection manager supports SSH config import and native SSH file pickers'
 	assert.match(manager, /Browse for SSH known_hosts file/);
 });
 
-test('landing hub and workspace chrome surface SSH tunnel status clearly', async () => {
-	const [landing, header, statusBar, rail] = await Promise.all([
-		readSource('src/routes/+page.svelte'),
+test('connections sidebar, welcome canvas, and workspace chrome surface SSH tunnel status clearly', async () => {
+	const [connectionsSidebar, welcomeCanvas, header, statusBar, rail] = await Promise.all([
+		readSource('src/lib/components/layout/ConnectionsSidebar.svelte'),
+		readSource('src/lib/components/layout/WelcomeCanvas.svelte'),
 		readSource('src/lib/components/layout/AppHeader.svelte'),
 		readSource('src/lib/components/layout/AppStatusBar.svelte'),
 		readSource('src/lib/components/layout/ConnectionPanel.svelte')
 	]);
 
-	assert.match(landing, /profile\.config\.sshEnabled/);
+	assert.match(connectionsSidebar, /profile\.config\.sshEnabled/);
+	assert.match(welcomeCanvas, /profile\.config\.sshEnabled/);
 	assert.match(header, /activeConnection\.sshTunnel/);
 	assert.match(statusBar, /activeConnection\?\.sshTunnel/);
 	assert.match(rail, /connection\.sshTunnel/);

@@ -1699,43 +1699,45 @@
 				<div class="space-y-1">
 					{#each getQueryHistory() as item (item.id)}
 						<div
-							role="button"
-							tabindex="0"
-							class="hover:bg-accent group flex w-full cursor-pointer items-start gap-2 rounded-md p-2 text-left transition-colors"
-							onclick={() => loadQueryFromHistory(item)}
-							onkeydown={(e) => e.key === 'Enter' && loadQueryFromHistory(item)}
+							class="hover:bg-accent group flex w-full items-start gap-1 rounded-md p-1 transition-colors"
 						>
-							<div class="mt-1 shrink-0">
-								{#if item.status === 'success'}
-									<div class="bg-success h-2 w-2 rounded-full"></div>
-								{:else}
-									<div class="bg-danger h-2 w-2 rounded-full"></div>
-								{/if}
-							</div>
-							<div class="min-w-0 flex-1">
-								<div class="truncate font-mono text-[12px]">
-									{item.query.substring(0, 80)}{item.query.length > 80 ? '...' : ''}
-								</div>
-								<div class="text-muted-foreground mt-0.5 flex items-center gap-2 text-[11px]">
-									<span class="flex items-center gap-1">
-										<Clock class="h-3 w-3" />
-										{formatTimestamp(item.timestamp)}
-									</span>
-									{#if item.rowCount !== undefined}
-										<span class="tabular-nums">{item.rowCount} rows</span>
-									{/if}
-									{#if item.executionTime !== undefined}
-										<span class="tabular-nums">{item.executionTime}ms</span>
-									{/if}
-								</div>
-							</div>
 							<button
 								type="button"
-								class="hover:bg-danger-soft hover:text-danger-foreground shrink-0 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-								onclick={(e) => {
-									e.stopPropagation();
-									deleteQueryHistoryItem(item.id);
-								}}
+								class="flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded p-1 text-left"
+								onclick={() => loadQueryFromHistory(item)}
+							>
+								<div class="min-w-0 flex-1">
+									<div class="flex items-center gap-1.5">
+										<span
+											class="shrink-0 rounded px-1 py-0.5 font-mono text-[10px] leading-none font-semibold {item.status ===
+											'success'
+												? 'bg-success-soft text-success-foreground'
+												: 'bg-danger-soft text-danger-foreground'}"
+										>
+											{item.status === 'success' ? 'OK' : 'ERR'}
+										</span>
+										<span class="min-w-0 truncate font-mono text-[12px]">
+											{item.query.substring(0, 80)}{item.query.length > 80 ? '...' : ''}
+										</span>
+									</div>
+									<div class="text-muted-foreground mt-0.5 flex items-center gap-2 text-[11px]">
+										<span class="flex items-center gap-1">
+											<Clock class="h-3 w-3" aria-hidden="true" />
+											{formatTimestamp(item.timestamp)}
+										</span>
+										{#if item.rowCount !== undefined}
+											<span class="tabular-nums">{item.rowCount} rows</span>
+										{/if}
+										{#if item.executionTime !== undefined}
+											<span class="tabular-nums">{item.executionTime}ms</span>
+										{/if}
+									</div>
+								</div>
+							</button>
+							<button
+								type="button"
+								class="hover:bg-danger-soft hover:text-danger-foreground mt-1 shrink-0 cursor-pointer rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+								onclick={() => deleteQueryHistoryItem(item.id)}
 								title="Delete query history entry"
 								aria-label="Delete query history entry"
 							>

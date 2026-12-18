@@ -3,7 +3,10 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const headerPath = new URL('../src/lib/components/layout/AppHeader.svelte', import.meta.url);
-const workspacePath = new URL('../src/routes/workspace/+page.svelte', import.meta.url);
+const workspacePath = new URL(
+	'../src/lib/components/layout/WorkspaceShell.svelte',
+	import.meta.url
+);
 
 test('the header opens the command palette through a direct workspace callback', async () => {
 	const [header, workspace] = await Promise.all([

@@ -16,13 +16,14 @@
 		RefreshCw,
 		ShieldCheck,
 		AlertTriangle,
-		Bot,
+		Waypoints,
 		Lock,
 		Network,
 		Unlock,
 		X
 	} from 'lucide-svelte';
 	import { focusTrap } from '$lib/actions/focusTrap';
+	import BrandWordmark from '$lib/components/ui/BrandWordmark.svelte';
 	import DatabaseIcon from '$lib/components/ui/DatabaseIcon.svelte';
 	import { createDropdownMenu, melt } from '@melt-ui/svelte';
 	import { onMount } from 'svelte';
@@ -328,30 +329,28 @@
 						)}
 						<span class="relative flex h-4.5 w-4.5 shrink-0 items-center justify-center">
 							<DatabaseIcon driver={connectionStore.activeConnection.driver} class="h-4 w-4" />
-							<span
-								class="ring-background absolute -right-0.5 -bottom-0.5 h-1.5 w-1.5 rounded-full ring-1 {healthColor(
-									connectionStore.activeConnection.health?.state
-								)}"
-							></span>
+							{#if connectionStore.activeConnection.health?.state === 'degraded' || connectionStore.activeConnection.health?.state === 'reconnecting'}
+								<span
+									class="ring-background absolute -right-0.5 -bottom-0.5 h-1.5 w-1.5 rounded-full ring-1 {healthColor(
+										connectionStore.activeConnection.health?.state
+									)}"
+								></span>
+							{/if}
 						</span>
 						<span class="min-w-0 truncate text-[12.5px] font-semibold tracking-[-0.01em]">
 							{connectionStore.activeConnection.name || connectionStore.activeConnection.database}
 						</span>
 						{#if activeEnvironment.value !== 'unclassified'}
 							<span
-								class="inline-flex h-4.5 shrink-0 items-center gap-1 rounded border px-1.5 text-[10px] leading-none font-semibold {activeEnvironment.toneClass}"
+								class="inline-flex h-4.5 shrink-0 items-center rounded px-1.5 text-[10px] leading-none font-semibold {activeEnvironment.toneClass}"
 								title={activeEnvironment.description}
 							>
-								<span
-									class="h-1.5 w-1.5 rounded-full {activeEnvironment.dotClass}"
-									aria-hidden="true"
-								></span>
 								{shortEnvironmentLabel(activeEnvironment.value, activeEnvironment.label)}
 							</span>
 						{/if}
 						{#if connectionStore.activeConnection.sshTunnel}
 							<span
-								class="border-info-border bg-info-soft text-info-foreground inline-flex h-4.5 shrink-0 items-center gap-0.5 rounded border px-1.5 text-[10px] leading-none font-semibold"
+								class="bg-info-soft text-info-foreground inline-flex h-4.5 shrink-0 items-center gap-0.5 rounded px-1.5 text-[10px] leading-none font-semibold"
 								title="Connected through an SSH tunnel"
 							>
 								<Network class="h-2.5 w-2.5" aria-hidden="true" />
@@ -417,14 +416,16 @@
 										aria-label="Switch to {conn.name || conn.database}"
 									>
 										<span
-											class="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-[var(--surface-raised)]"
+											class="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--surface-raised)]"
 										>
-											<DatabaseIcon driver={conn.driver} class="h-3.5 w-3.5" />
-											<span
-												class="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full ring-2 ring-[var(--surface-raised)] {healthColor(
-													conn.health?.state
-												)}"
-											></span>
+											<DatabaseIcon driver={conn.driver} class="h-4 w-4" />
+											{#if conn.health?.state === 'degraded' || conn.health?.state === 'reconnecting'}
+												<span
+													class="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full ring-2 ring-[var(--surface-raised)] {healthColor(
+														conn.health?.state
+													)}"
+												></span>
+											{/if}
 										</span>
 										<span class="min-w-0 flex-1">
 											<span class="flex items-center gap-1.5">
@@ -546,14 +547,9 @@
 				{/if}
 			</div>
 		{:else}
-			<button
-				type="button"
-				class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
-				onclick={() => openConnectionManager(true)}
-			>
-				<Plus class="h-3.5 w-3.5" aria-hidden="true" />
-				<span>New connection</span>
-			</button>
+			<div class="flex items-center gap-2 pl-1.5">
+				<BrandWordmark size="sm" />
+			</div>
 		{/if}
 	</div>
 
@@ -591,20 +587,22 @@
 				title="Pending AI MCP approvals"
 				aria-label="Pending AI MCP approvals"
 			>
-				<Bot class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+				<Waypoints class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 				<span class="font-mono tabular-nums">{mcpPendingApprovals}</span>
 			</button>
 		{/if}
-		<button
-			class="rt-primary-button inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold"
-			onclick={openQueryTab}
-			disabled={!connectionStore.activeConnection}
-		>
-			<TerminalSquare class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-			<span class="hidden sm:inline">{activeEngineProfile.consoleActionLabel}</span>
-		</button>
+		{#if connectionStore.activeConnection}
+			<button
+				type="button"
+				class="rt-primary-button inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold"
+				onclick={openQueryTab}
+			>
+				<TerminalSquare class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+				<span class="hidden sm:inline">{activeEngineProfile.consoleActionLabel}</span>
+			</button>
 
-		<div class="mx-0.5 h-4 border-l"></div>
+			<div class="mx-0.5 h-4 border-l"></div>
+		{/if}
 
 		<button use:melt={$trigger} class="rt-toolbar-button h-7 w-7 cursor-pointer" title="Appearance">
 			{#if theme === 'light'}

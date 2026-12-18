@@ -792,10 +792,9 @@
 				</span>
 				{#if stagedChangeCount > 0}
 					<span
-						class="border-warning-border bg-warning-soft text-warning-foreground inline-flex h-6 items-center gap-1.5 rounded border px-2 text-[11px] font-semibold"
+						class="border-warning-border bg-warning-soft text-warning-foreground inline-flex h-6 items-center rounded border px-2 text-[11px] font-semibold tabular-nums"
 						title={`${stagedChanges.data.added.length} inserts · ${stagedChanges.data.updated.length} updates · ${stagedChanges.data.deleted.length} deletes`}
 					>
-						<span class="bg-warning h-1.5 w-1.5 rounded-full"></span>
 						{stagedChangeCount} staged
 					</span>
 				{/if}

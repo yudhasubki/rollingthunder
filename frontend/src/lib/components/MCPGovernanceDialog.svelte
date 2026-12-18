@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import {
-		Bot,
+		Waypoints,
 		Check,
 		CheckCircle2,
 		Copy,
@@ -354,7 +354,7 @@
 			<!-- Header -->
 			<div class="flex h-12 shrink-0 items-center justify-between gap-3 border-b px-4">
 				<div class="flex min-w-0 items-center gap-2.5">
-					<Bot class="text-primary h-4 w-4 shrink-0" />
+					<Waypoints class="text-primary h-4 w-4 shrink-0" />
 					<h2 class="truncate text-[13px] font-semibold">AI MCP Governance</h2>
 					<span
 						class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[10.5px]"
@@ -395,7 +395,7 @@
 						: 'text-muted-foreground hover:text-foreground'}"
 					onclick={() => (activeTab = 'clients')}
 				>
-					<Bot class="h-3.5 w-3.5" />
+					<Waypoints class="h-3.5 w-3.5" />
 					Clients & Setup
 					<span class="font-mono text-[10.5px] opacity-75">{clients.length}</span>
 				</button>

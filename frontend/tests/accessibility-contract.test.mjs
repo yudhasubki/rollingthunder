@@ -7,16 +7,18 @@ async function source(path) {
 }
 
 test('application shell exposes a skip target and polite status region', async () => {
-	const [layout, landing, workspace, status] = await Promise.all([
+	const [layout, landing, workspace, shell, status] = await Promise.all([
 		source('src/routes/+layout.svelte'),
 		source('src/routes/+page.svelte'),
 		source('src/routes/workspace/+page.svelte'),
+		source('src/lib/components/layout/WorkspaceShell.svelte'),
 		source('src/lib/components/layout/AppStatusBar.svelte')
 	]);
 
 	assert.match(layout, /href="#main-content"/);
-	assert.match(landing, /id="main-content"/);
-	assert.match(workspace, /id="main-content"/);
+	assert.match(landing, /WorkspaceShell/);
+	assert.match(workspace, /WorkspaceShell/);
+	assert.match(shell, /id="main-content"/);
 	assert.match(status, /role="status"/);
 	assert.match(status, /aria-live="polite"/);
 });
@@ -35,7 +37,7 @@ test('blocking application dialogs use the shared focus trap', async () => {
 		'src/lib/components/query/QueryVariablesDialog.svelte',
 		'src/lib/components/query/SavedQueriesDrawer.svelte',
 		'src/lib/components/layout/AppHeader.svelte',
-		'src/routes/workspace/+page.svelte'
+		'src/lib/components/layout/WorkspaceShell.svelte'
 	];
 
 	for (const path of dialogs) {

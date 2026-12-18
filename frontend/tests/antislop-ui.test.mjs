@@ -69,3 +69,16 @@ test('UI components avoid wide-tracked uppercase headers, em dashes, and removed
 		);
 	}
 });
+
+test('UI components avoid generic AI Bot icons, decorative BrandWordmark dots, and div role="button"', async () => {
+	for (const file of await svelteFiles()) {
+		const content = await readFile(file, 'utf8');
+		assert.doesNotMatch(content, /\bBot\b/, `${file.pathname} uses generic AI Bot icon`);
+		assert.doesNotMatch(content, /role="button"/, `${file.pathname} uses non-native role="button"`);
+	}
+	const wordmark = await readFile(
+		new URL('../src/lib/components/ui/BrandWordmark.svelte', import.meta.url),
+		'utf8'
+	);
+	assert.doesNotMatch(wordmark, /rounded-full/, 'BrandWordmark must not render a decorative dot');
+});

@@ -213,7 +213,7 @@
 		<Boxes class="text-primary h-5 w-5 shrink-0" />
 		<div class="min-w-0 flex-1">
 			<div class="flex min-w-0 items-center gap-2">
-				<h1 class="truncate font-mono text-[14px] font-bold">{qualifiedName}</h1>
+				<h2 class="truncate font-mono text-[14px] font-bold">{qualifiedName}</h2>
 				<span
 					class="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium"
 				>

@@ -178,7 +178,7 @@
 	<div class="flex h-12 shrink-0 items-center gap-3 border-b bg-[var(--surface-raised)] px-4">
 		<Table2 class="text-primary h-4 w-4 shrink-0" />
 		<div>
-			<h1 class="text-[13px] font-bold">Create new table</h1>
+			<h2 class="text-[13px] font-bold">Create new table</h2>
 			<p class="text-muted-foreground mt-0.5 font-mono text-[11px]">{schema}</p>
 		</div>
 		{#if !isValid}

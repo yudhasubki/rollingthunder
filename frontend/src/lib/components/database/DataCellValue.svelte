@@ -19,16 +19,11 @@
 	</span>
 {:else if presentation.kind === 'boolean'}
 	<span
-		class="inline-flex items-center gap-1.5 font-mono text-[12px] font-medium {presentation.booleanValue
+		class="inline-flex items-center font-mono text-[12px] font-medium {presentation.booleanValue
 			? 'text-success-foreground'
 			: 'text-muted-foreground'}"
 		title={presentation.title}
 	>
-		<span
-			class="h-1.5 w-1.5 shrink-0 rounded-full {presentation.booleanValue
-				? 'bg-success'
-				: 'bg-muted-foreground/55'}"
-		></span>
 		{presentation.text}
 	</span>
 {:else if presentation.kind === 'json'}

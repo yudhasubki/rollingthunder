@@ -1,15 +1,24 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
-	import { Activity, Bot, Database, History, Plug, ShieldCheck, Wrench } from 'lucide-svelte';
+	import {
+		Activity,
+		Database,
+		History,
+		Server,
+		ShieldCheck,
+		Waypoints,
+		Wrench
+	} from 'lucide-svelte';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
 	import { GetMCPGovernanceState } from '$lib/bindings/rollingthunder/internal/db/service';
 
+	export type RailPanel = 'connections' | 'data' | 'tools' | 'history';
+
 	interface Props {
-		activePanel: 'data' | 'tools' | 'history';
+		activePanel: RailPanel;
 		sidebarVisible: boolean;
-		onSelectPanel: (panel: 'data' | 'tools' | 'history') => void;
+		onSelectPanel: (panel: RailPanel) => void;
 		onOpenMCP: () => void;
 		onOpenDiagnostics: () => void;
 	}
@@ -20,6 +29,18 @@
 	let mcpPendingApprovals = $state(0);
 	const activeConnectionId = $derived(connectionStore.activeConnection?.id ?? null);
 	const monitorActive = $derived(tabsStore.activeTab?.kind === 'serverMonitor');
+
+	const navItems: {
+		id: RailPanel;
+		label: string;
+		icon: typeof Server;
+		requiresConnection: boolean;
+	}[] = [
+		{ id: 'connections', label: 'Connections', icon: Server, requiresConnection: false },
+		{ id: 'data', label: 'Data explorer', icon: Database, requiresConnection: true },
+		{ id: 'tools', label: 'Database tools', icon: Wrench, requiresConnection: true },
+		{ id: 'history', label: 'Query history', icon: History, requiresConnection: true }
+	];
 
 	async function pollMCPPendingCount() {
 		try {
@@ -50,14 +71,16 @@
 	aria-label="Workspace navigation"
 >
 	<div class="flex w-full flex-col items-center gap-1 px-1">
-		{#each [{ id: 'data', label: 'Data explorer', icon: Database }, { id: 'tools', label: 'Database tools', icon: Wrench }, { id: 'history', label: 'Query history', icon: History }] as item (item.id)}
-			{@const isActive = sidebarVisible && activePanel === item.id}
+		{#each navItems as item (item.id)}
+			{@const isDisabled = item.requiresConnection && !activeConnectionId}
+			{@const isActive = sidebarVisible && activePanel === item.id && !isDisabled}
 			<button
 				type="button"
-				class="group relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors {isActive
+				class="group relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors disabled:opacity-35 {isActive
 					? 'text-primary bg-[var(--brand-soft)]'
 					: 'text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]'}"
-				onclick={() => onSelectPanel(item.id as 'data' | 'tools' | 'history')}
+				onclick={() => onSelectPanel(item.id)}
+				disabled={isDisabled}
 				aria-label={item.label}
 				aria-pressed={isActive}
 				title={item.label}
@@ -76,7 +99,7 @@
 
 		<button
 			type="button"
-			class="group relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors disabled:opacity-40 {monitorActive
+			class="group relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors disabled:opacity-35 {monitorActive
 				? 'text-primary bg-[var(--brand-soft)]'
 				: 'text-muted-foreground hover:text-foreground hover:bg-[var(--surface-hover)]'}"
 			onclick={openMonitor}
@@ -101,7 +124,7 @@
 			aria-label="AI MCP governance"
 			title="AI MCP Server, policies & approvals"
 		>
-			<Bot class="h-4 w-4" aria-hidden="true" />
+			<Waypoints class="h-4 w-4" aria-hidden="true" />
 			{#if mcpPendingApprovals > 0}
 				<span
 					class="bg-warning text-on-solid absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] font-bold"
@@ -113,15 +136,6 @@
 	</div>
 
 	<div class="flex w-full flex-col items-center gap-1 px-1">
-		<button
-			type="button"
-			class="text-muted-foreground hover:text-foreground flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-[var(--surface-hover)]"
-			onclick={() => goto('/')}
-			aria-label="Connections hub"
-			title="Connections hub"
-		>
-			<Plug class="h-4 w-4" aria-hidden="true" />
-		</button>
 		<button
 			type="button"
 			class="text-muted-foreground hover:text-foreground flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-[var(--surface-hover)]"
