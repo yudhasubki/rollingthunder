@@ -96,14 +96,14 @@ To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.4.1` before running the sc
 
 | Engine | Status | Object explorer | Admin & maintenance | CI matrix |
 | --- | --- | --- | --- | --- |
-| **PostgreSQL** | Available | Schemas, tables, views, MVs, routines, triggers, sequences, types, extensions | Schema/data sync, `pg_dump`/`pg_restore`, roles & grants, activity monitor | 14–18 with TLS/mTLS |
-| **MySQL / MariaDB** | Available | Databases, tables, views, routines, triggers | Schema/data sync, native SQL dump/restore, users & grants, activity monitor | MySQL 8.0/8.4/9.7; MariaDB 10.11–12.3 + TLS/mTLS |
-| **SQLite** | Available | Attached DBs, tables, views, triggers | Schema/data sync, built-in online backup/restore | Pure-Go bundled driver |
+| **PostgreSQL** | Stable | Schemas, tables, views, MVs, routines, triggers, sequences, types, extensions | Schema/data sync, `pg_dump`/`pg_restore`, roles & grants, activity monitor | 14–18 with TLS/mTLS |
+| **MySQL / MariaDB** | Stable | Databases, tables, views, routines, triggers | Schema/data sync, native SQL dump/restore, users & grants, activity monitor | MySQL 8.0/8.4/9.7; MariaDB 10.11–12.3 + TLS/mTLS |
+| **SQLite** | Stable | Attached DBs, tables, views, triggers | Schema/data sync, built-in online backup/restore | Pure-Go bundled driver |
 | **Oracle Database Free** | Stable | Schemas, tables, views, MVs, routines, triggers, dependencies | Schema/data sync, Data Pump (`.dmp`), users & grants, activity monitor | 23.x required PR gate + weekly extended |
-| **SQL Server** | Beta | Schemas, tables, views, routines, triggers, sequences, dependencies | Schema/data sync, native `.bak` backup/restore, security, activity monitor | 2022 TLS + 2025 TDS 8.0 Strict |
-| **Redis / Valkey** | Beta | Logical DBs (`db0`..`db15`), smart keyspace prefix browser with key counts, TTL & type inspection | Direct CLI console (`PING`, `INFO`, `GET`, `HGETALL`, `SCAN`), CSV/JSON export, TLS & SSH tunnel | In-process RESP2 driver test suite |
-| **MongoDB** | Beta | Databases, collections with document counts, sampled BSON schema & index inspection | MongoDB console (`find`, `aggregate`, `countDocuments`, JSON commands), CSV/JSON export, TLS & SSH tunnel | Unit & command parser test suite |
-| **DynamoDB** | Beta | AWS Regions, tables with PK/SK & item counts, GSI/LSI inspection, LocalStack/DynamoDB Local support | PartiQL console (`ExecuteStatement`), item browsing/editing, CSV/JSON export, AWS credential chain | In-process mock AWS JSON-1.0 test suite |
+| **SQL Server** | Stable | Schemas, tables, views, routines, triggers, sequences, dependencies | Schema/data sync, native `.bak` backup/restore, security, activity monitor | 2022 TLS + 2025 TDS 8.0 Strict |
+| **Redis / Valkey** | Stable | Logical DBs (`db0`..`db15`), smart keyspace prefix browser with key counts, TTL & type inspection | Direct CLI console (`PING`, `INFO`, `GET`, `HGETALL`, `SCAN`), CSV/JSON export, TLS & SSH tunnel | In-process RESP2 driver test suite |
+| **MongoDB** | Stable | Databases, collections with document counts, sampled BSON schema & index inspection | MongoDB console (`find`, `aggregate`, `countDocuments`, JSON commands), CSV/JSON export, TLS & SSH tunnel | Unit & command parser test suite |
+| **DynamoDB** | Stable | AWS Regions, tables with PK/SK & item counts, GSI/LSI inspection, LocalStack/DynamoDB Local support | PartiQL console (`ExecuteStatement`), item browsing/editing, CSV/JSON export, AWS credential chain | In-process mock AWS JSON-1.0 test suite |
 
 ## Full feature reference & known limitations
 

@@ -94,6 +94,8 @@
 	let changeIntent = $state<StructuralChangeIntent | null>(null);
 	let changeReference = $state<database.ObjectReference | null>(null);
 	let structureScrollElement: HTMLDivElement | null = null;
+	let structureSection = $state<'columns' | 'indexes' | 'relations'>('columns');
+	let indexSearch = $state('');
 	let handledFocusRequest = 0;
 	const focusedColumn = $derived(tab.focusColumn?.trim() || '');
 	const engineProfile = $derived(
@@ -111,10 +113,40 @@
 		)
 	);
 	const primaryKeyCount = $derived(columns.filter((column) => column.is_primary).length);
-	const relationCount = $derived(
-		columns.filter((column) => getColumnRelation(column) !== null).length
+	const relationColumns = $derived(
+		columns
+			.map((column) => ({ column, relation: getColumnRelation(column) }))
+			.filter(
+				(
+					entry
+				): entry is {
+					column: database.Structure;
+					relation: NonNullable<ReturnType<typeof getColumnRelation>>;
+				} => entry.relation !== null
+			)
 	);
+	const relationCount = $derived(relationColumns.length);
+	const filteredIndices = $derived.by(() => {
+		const q = indexSearch.trim().toLowerCase();
+		if (!q) return indices;
+		return indices.filter((idx) =>
+			`${idx.name} ${(idx.columns || []).join(' ')} ${idx.algorithm || ''}`
+				.toLowerCase()
+				.includes(q)
+		);
+	});
 	const nullableCount = $derived(columns.filter((column) => column.nullable).length);
+
+	function jumpToColumnFromIndex(rawColumn: string) {
+		const clean = rawColumn.replace(/\s+(ASC|DESC|\(PK\)|\(SK\)|\(.*\))$/i, '').trim();
+		if (!clean) return;
+		structureSection = 'columns';
+		tabsStore.updateTab(tab.id, {
+			activeSubTab: 'structure',
+			focusColumn: clean,
+			focusRequest: Date.now()
+		});
+	}
 
 	// DDL state
 	let tableDDL = $state<string>('');
@@ -206,6 +238,7 @@
 		}
 
 		handledFocusRequest = focusRequest;
+		structureSection = 'columns';
 		void tick().then(() => {
 			const rows = structureScrollElement?.querySelectorAll<HTMLElement>('[data-column-name]');
 			const target = Array.from(rows || []).find(
@@ -817,10 +850,25 @@
 				{:else}
 					<div class="space-y-4 pb-4">
 						<section
-							class="grid shrink-0 grid-cols-2 divide-x divide-y overflow-hidden rounded-md border bg-[var(--surface-raised)] sm:grid-cols-4 sm:divide-y-0"
+							class="grid shrink-0 grid-cols-2 divide-x divide-y overflow-hidden rounded-md border bg-[var(--surface-raised)] sm:divide-y-0 {engineProfile.kind ===
+							'sql'
+								? 'sm:grid-cols-4'
+								: 'sm:grid-cols-3'}"
 						>
-							<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
-								<Table2 class="text-muted-foreground h-4 w-4 shrink-0" />
+							<button
+								type="button"
+								class="flex min-h-13 cursor-pointer items-center gap-3 px-3.5 py-2 text-left transition-colors {structureSection ===
+								'columns'
+									? 'bg-[var(--brand-soft)]'
+									: 'hover:bg-[var(--surface-hover)]'}"
+								onclick={() => (structureSection = 'columns')}
+								aria-pressed={structureSection === 'columns'}
+							>
+								<Table2
+									class="h-4 w-4 shrink-0 {structureSection === 'columns'
+										? 'text-primary'
+										: 'text-muted-foreground'}"
+								/>
 								<div class="min-w-0">
 									<div class="font-mono text-[14px] font-bold tabular-nums">{columns.length}</div>
 									<div class="text-muted-foreground truncate text-[11px]">
@@ -829,7 +877,8 @@
 											: engineProfile.columnUnit}
 									</div>
 								</div>
-							</div>
+							</button>
+
 							<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
 								<KeyRound class="text-primary h-4 w-4 shrink-0" />
 								<div class="min-w-0">
@@ -839,245 +888,383 @@
 									</div>
 								</div>
 							</div>
-							<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
-								<Link2 class="text-info-foreground h-4 w-4 shrink-0" />
-								<div class="min-w-0">
-									<div class="font-mono text-[14px] font-bold tabular-nums">
-										{engineProfile.isNoSQL ? tableTotalData.toLocaleString() : relationCount}
+
+							{#if engineProfile.kind === 'sql'}
+								<button
+									type="button"
+									class="flex min-h-13 cursor-pointer items-center gap-3 px-3.5 py-2 text-left transition-colors {structureSection ===
+									'relations'
+										? 'bg-[var(--brand-soft)]'
+										: 'hover:bg-[var(--surface-hover)]'}"
+									onclick={() => (structureSection = 'relations')}
+									aria-pressed={structureSection === 'relations'}
+								>
+									<Link2
+										class="h-4 w-4 shrink-0 {structureSection === 'relations'
+											? 'text-primary'
+											: 'text-info-foreground'}"
+									/>
+									<div class="min-w-0">
+										<div class="font-mono text-[14px] font-bold tabular-nums">{relationCount}</div>
+										<div class="text-muted-foreground truncate text-[11px]">Foreign keys</div>
 									</div>
-									<div class="text-muted-foreground truncate text-[11px]">
-										{engineProfile.isNoSQL ? `Total ${engineProfile.rowUnit}` : 'Foreign keys'}
+								</button>
+							{/if}
+
+							{#if engineProfile.kind !== 'redis'}
+								<button
+									type="button"
+									class="flex min-h-13 cursor-pointer items-center gap-3 px-3.5 py-2 text-left transition-colors {structureSection ===
+									'indexes'
+										? 'bg-[var(--brand-soft)]'
+										: 'hover:bg-[var(--surface-hover)]'}"
+									onclick={() => (structureSection = 'indexes')}
+									aria-pressed={structureSection === 'indexes'}
+								>
+									<KeyRound
+										class="h-4 w-4 shrink-0 {structureSection === 'indexes'
+											? 'text-primary'
+											: 'text-muted-foreground'}"
+									/>
+									<div class="min-w-0">
+										<div class="font-mono text-[14px] font-bold tabular-nums">{indices.length}</div>
+										<div class="text-muted-foreground truncate text-[11px]">
+											{engineProfile.kind === 'dynamodb' ? 'Keys & Indexes' : 'Indexes'}
+										</div>
+									</div>
+								</button>
+							{:else}
+								<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
+									<Link2 class="text-info-foreground h-4 w-4 shrink-0" />
+									<div class="min-w-0">
+										<div class="font-mono text-[14px] font-bold tabular-nums">
+											{tableTotalData.toLocaleString()}
+										</div>
+										<div class="text-muted-foreground truncate text-[11px]">
+											Total {engineProfile.rowUnit}
+										</div>
 									</div>
 								</div>
-							</div>
-							<div class="flex min-h-13 items-center gap-3 px-3.5 py-2">
-								<KeyRound class="text-muted-foreground h-4 w-4 shrink-0" />
-								<div class="min-w-0">
-									<div class="font-mono text-[14px] font-bold tabular-nums">{indices.length}</div>
-									<div class="text-muted-foreground truncate text-[11px]">Indexes</div>
-								</div>
-							</div>
+							{/if}
 						</section>
 
 						<div class="space-y-4">
-							<section class="min-w-0 overflow-hidden rounded-md border bg-[var(--surface-raised)]">
-								<div class="flex h-10 items-center justify-between border-b px-3.5">
-									<div class="flex items-center gap-2">
-										<Table2 class="text-muted-foreground h-3.5 w-3.5" />
-										<h3 class="text-[12px] font-semibold">
-											{engineProfile.kind === 'sql'
-												? 'Columns'
-												: engineProfile.kind === 'dynamodb'
-													? 'Attributes'
-													: 'Fields'}
-										</h3>
-									</div>
-									<div class="flex items-center gap-2">
-										{#if focusedColumn}
-											<span
-												class="border-info-border bg-info-soft text-info-foreground inline-flex h-6 max-w-64 items-center gap-1 rounded border px-2 text-[11px] font-semibold"
-											>
-												<LocateFixed class="h-3 w-3 shrink-0" />
-												<span class="shrink-0">Target</span>
-												<span class="truncate font-mono">{focusedColumn}</span>
-												<button
-													type="button"
-													class="-mr-1 inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-[var(--surface-hover)]"
-													onclick={clearFocusedColumn}
-													aria-label="Clear target column"
-												>
-													<X class="h-3 w-3" />
-												</button>
-											</span>
-										{/if}
-										<span
-											class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
-											>{columns.length}</span
-										>
-									</div>
-								</div>
-								<div class="overflow-x-auto">
-									<table class="w-full min-w-[840px] table-fixed caption-bottom">
-										<thead class="bg-[var(--surface-sunken)]">
-											<tr class="border-b">
-												<th class="h-8 w-[26%] px-3.5 text-left text-[11px] font-semibold"
-													>Column</th
-												>
-												<th class="h-8 w-[20%] px-3.5 text-left text-[11px] font-semibold"
-													>Data type</th
-												>
-												<th class="h-8 w-[28%] px-3.5 text-left text-[11px] font-semibold"
-													>Properties</th
-												>
-												<th class="h-8 px-3.5 text-left text-[11px] font-semibold"
-													>Default / reference</th
-												>
-											</tr>
-										</thead>
-										<tbody>
-											{#each columns as col (col.name)}
-												{@const relation = getColumnRelation(col)}
-												<tr
-													data-column-name={col.name}
-													tabindex="-1"
-													class="h-10 border-b transition-colors last:border-b-0 focus:outline-none {isFocusedColumn(
-														col.name
-													)
-														? 'bg-info-soft ring-info-border ring-1 ring-inset'
-														: 'hover:bg-[var(--surface-hover)]'}"
-												>
-													<td class="h-10 px-3.5">
-														<div class="flex min-w-0 items-center gap-2">
-															{#if col.is_primary}
-																<KeyRound class="text-primary h-3.5 w-3.5 shrink-0" />
-															{:else if relation}
-																<Link2 class="text-info-foreground h-3.5 w-3.5 shrink-0" />
-															{:else}
-																<span
-																	class="bg-muted-foreground/45 h-1.5 w-1.5 shrink-0 rounded-full"
-																></span>
-															{/if}
-															<span class="truncate font-mono text-[12px] font-semibold"
-																>{col.name}</span
-															>
-														</div>
-													</td>
-													<td class="h-10 px-3.5">
-														<div
-															class="flex min-w-0 items-center gap-1.5"
-															title={getColumnTypeLabel(col)}
-														>
-															<span
-																class="bg-muted text-foreground inline-flex max-w-full shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] {col.is_enum
-																	? 'font-semibold'
-																	: ''}"
-															>
-																{col.is_enum
-																	? 'ENUM'
-																	: `${col.data_type}${col.length ? `(${col.length})` : ''}`}
-															</span>
-															{#if col.is_enum && col.type_name}
-																<span class="text-muted-foreground truncate font-mono text-[11px]">
-																	{col.type_schema ? `${col.type_schema}.` : ''}{col.type_name}
-																</span>
-															{:else if col.affinity && col.affinity !== col.data_type}
-																<span
-																	class="text-muted-foreground truncate font-mono text-[11px]"
-																	title={`SQLite ${col.affinity} affinity`}
-																>
-																	{col.affinity}
-																</span>
-															{/if}
-														</div>
-													</td>
-													<td class="h-10 px-3.5">
-														<div class="flex min-w-0 items-center gap-1.5 overflow-hidden">
-															{#if col.is_primary}
-																<span
-																	class="bg-primary/12 text-primary inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 font-mono text-[11px] font-semibold"
-																>
-																	PK
-																</span>
-															{/if}
-															{#if relation}
-																<span
-																	class="bg-info-soft text-info-foreground inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 font-mono text-[11px] font-semibold"
-																>
-																	FK
-																</span>
-															{/if}
-															{#if col.is_unique && !col.is_primary}
-																<span
-																	class="bg-muted text-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
-																	>UNIQUE</span
-																>
-															{/if}
-															{#if col.is_autoinc}
-																<span
-																	class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
-																	>AUTO</span
-																>
-															{/if}
-															{#if col.is_generated}
-																<span
-																	class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
-																	title={col.generation || 'Generated column'}>GEN</span
-																>
-															{/if}
-															{#if col.is_rowid}
-																<span
-																	class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
-																	>ROWID</span
-																>
-															{/if}
-															<span class="text-muted-foreground truncate text-[11px]">
-																{col.nullable ? 'Nullable' : 'Required'}
-															</span>
-														</div>
-													</td>
-													<td class="h-10 px-3.5">
-														<div
-															class="text-muted-foreground flex min-w-0 items-center gap-2 overflow-hidden font-mono text-[11px]"
-														>
-															{#if relation}
-																<button
-																	type="button"
-																	class="text-info-foreground inline-flex min-w-0 cursor-pointer items-center gap-1 transition-colors hover:underline"
-																	title={`Open ${relation.schema}.${relation.table}`}
-																	aria-label={`Open referenced table ${relation.schema}.${relation.table}`}
-																	onclick={() => openForeignReference(col)}
-																>
-																	<Link2 class="h-3 w-3 shrink-0" />
-																	<span class="truncate"
-																		>{relation.schema}.{relation.table}{relation.column
-																			? `.${relation.column}`
-																			: ''}</span
-																	>
-																</button>
-															{/if}
-															{#if col.default}
-																{#if relation}
-																	<span class="h-3 shrink-0 border-l"></span>
-																{/if}
-																<span class="truncate" title={`Default ${col.default}`}>
-																	default {col.default}
-																</span>
-															{:else if !relation}
-																<span>-</span>
-															{/if}
-														</div>
-													</td>
-												</tr>
-											{:else}
-												<tr>
-													<td
-														colspan="4"
-														class="text-muted-foreground h-28 text-center text-[12px]"
-													>
-														No column metadata available
-													</td>
-												</tr>
-											{/each}
-										</tbody>
-									</table>
-								</div>
-							</section>
-
-							{#if engineProfile.kind !== 'redis'}
+							{#if structureSection === 'columns'}
 								<section
 									class="min-w-0 overflow-hidden rounded-md border bg-[var(--surface-raised)]"
 								>
 									<div class="flex h-10 items-center justify-between border-b px-3.5">
 										<div class="flex items-center gap-2">
+											<Table2 class="text-muted-foreground h-3.5 w-3.5" />
+											<h3 class="text-[12px] font-semibold">
+												{engineProfile.kind === 'sql'
+													? 'Columns'
+													: engineProfile.kind === 'dynamodb'
+														? 'Attributes'
+														: 'Fields'}
+											</h3>
+										</div>
+										<div class="flex items-center gap-2">
+											{#if focusedColumn}
+												<span
+													class="border-info-border bg-info-soft text-info-foreground inline-flex h-6 max-w-64 items-center gap-1 rounded border px-2 text-[11px] font-semibold"
+												>
+													<LocateFixed class="h-3 w-3 shrink-0" />
+													<span class="shrink-0">Target</span>
+													<span class="truncate font-mono">{focusedColumn}</span>
+													<button
+														type="button"
+														class="-mr-1 inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-[var(--surface-hover)]"
+														onclick={clearFocusedColumn}
+														aria-label="Clear target column"
+													>
+														<X class="h-3 w-3" />
+													</button>
+												</span>
+											{/if}
+											<span
+												class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
+												>{columns.length}</span
+											>
+										</div>
+									</div>
+									<div class="overflow-x-auto">
+										<table class="w-full min-w-[840px] table-fixed caption-bottom">
+											<thead class="bg-[var(--surface-sunken)]">
+												<tr class="border-b">
+													<th class="h-8 w-[26%] px-3.5 text-left text-[11px] font-semibold"
+														>Column</th
+													>
+													<th class="h-8 w-[20%] px-3.5 text-left text-[11px] font-semibold"
+														>Data type</th
+													>
+													<th class="h-8 w-[28%] px-3.5 text-left text-[11px] font-semibold"
+														>Properties</th
+													>
+													<th class="h-8 px-3.5 text-left text-[11px] font-semibold"
+														>Default / reference</th
+													>
+												</tr>
+											</thead>
+											<tbody>
+												{#each columns as col (col.name)}
+													{@const relation = getColumnRelation(col)}
+													<tr
+														data-column-name={col.name}
+														tabindex="-1"
+														class="h-10 border-b transition-colors last:border-b-0 focus:outline-none {isFocusedColumn(
+															col.name
+														)
+															? 'bg-info-soft ring-info-border ring-1 ring-inset'
+															: 'hover:bg-[var(--surface-hover)]'}"
+													>
+														<td class="h-10 px-3.5">
+															<div class="flex min-w-0 items-center gap-2">
+																{#if col.is_primary}
+																	<KeyRound class="text-primary h-3.5 w-3.5 shrink-0" />
+																{:else if relation}
+																	<Link2 class="text-info-foreground h-3.5 w-3.5 shrink-0" />
+																{:else}
+																	<span
+																		class="bg-muted-foreground/45 h-1.5 w-1.5 shrink-0 rounded-full"
+																	></span>
+																{/if}
+																<span class="truncate font-mono text-[12px] font-semibold"
+																	>{col.name}</span
+																>
+															</div>
+														</td>
+														<td class="h-10 px-3.5">
+															<div
+																class="flex min-w-0 items-center gap-1.5"
+																title={getColumnTypeLabel(col)}
+															>
+																<span
+																	class="bg-muted text-foreground inline-flex max-w-full shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] {col.is_enum
+																		? 'font-semibold'
+																		: ''}"
+																>
+																	{col.is_enum
+																		? 'ENUM'
+																		: `${col.data_type}${col.length ? `(${col.length})` : ''}`}
+																</span>
+																{#if col.is_enum && col.type_name}
+																	<span
+																		class="text-muted-foreground truncate font-mono text-[11px]"
+																	>
+																		{col.type_schema ? `${col.type_schema}.` : ''}{col.type_name}
+																	</span>
+																{:else if col.affinity && col.affinity !== col.data_type}
+																	<span
+																		class="text-muted-foreground truncate font-mono text-[11px]"
+																		title={`SQLite ${col.affinity} affinity`}
+																	>
+																		{col.affinity}
+																	</span>
+																{/if}
+															</div>
+														</td>
+														<td class="h-10 px-3.5">
+															<div class="flex min-w-0 items-center gap-1.5 overflow-hidden">
+																{#if col.is_primary}
+																	<span
+																		class="bg-primary/12 text-primary inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 font-mono text-[11px] font-semibold"
+																	>
+																		PK
+																	</span>
+																{/if}
+																{#if relation}
+																	<span
+																		class="bg-info-soft text-info-foreground inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 font-mono text-[11px] font-semibold"
+																	>
+																		FK
+																	</span>
+																{/if}
+																{#if col.is_unique && !col.is_primary}
+																	<span
+																		class="bg-muted text-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
+																		>UNIQUE</span
+																	>
+																{/if}
+																{#if col.is_autoinc}
+																	<span
+																		class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
+																		>AUTO</span
+																	>
+																{/if}
+																{#if col.is_generated}
+																	<span
+																		class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
+																		title={col.generation || 'Generated column'}>GEN</span
+																	>
+																{/if}
+																{#if col.is_rowid}
+																	<span
+																		class="bg-muted text-muted-foreground inline-flex h-5 shrink-0 items-center rounded px-1.5 font-mono text-[11px] font-medium"
+																		>ROWID</span
+																	>
+																{/if}
+																<span class="text-muted-foreground truncate text-[11px]">
+																	{col.nullable ? 'Nullable' : 'Required'}
+																</span>
+															</div>
+														</td>
+														<td class="h-10 px-3.5">
+															<div
+																class="text-muted-foreground flex min-w-0 items-center gap-2 overflow-hidden font-mono text-[11px]"
+															>
+																{#if relation}
+																	<button
+																		type="button"
+																		class="text-info-foreground inline-flex min-w-0 cursor-pointer items-center gap-1 transition-colors hover:underline"
+																		title={`Open ${relation.schema}.${relation.table}`}
+																		aria-label={`Open referenced table ${relation.schema}.${relation.table}`}
+																		onclick={() => openForeignReference(col)}
+																	>
+																		<Link2 class="h-3 w-3 shrink-0" />
+																		<span class="truncate"
+																			>{relation.schema}.{relation.table}{relation.column
+																				? `.${relation.column}`
+																				: ''}</span
+																		>
+																	</button>
+																{/if}
+																{#if col.default}
+																	{#if relation}
+																		<span class="h-3 shrink-0 border-l"></span>
+																	{/if}
+																	<span class="truncate" title={`Default ${col.default}`}>
+																		default {col.default}
+																	</span>
+																{:else if !relation}
+																	<span>-</span>
+																{/if}
+															</div>
+														</td>
+													</tr>
+												{:else}
+													<tr>
+														<td
+															colspan="4"
+															class="text-muted-foreground h-28 text-center text-[12px]"
+														>
+															No column metadata available
+														</td>
+													</tr>
+												{/each}
+											</tbody>
+										</table>
+									</div>
+								</section>
+							{:else if structureSection === 'relations' && engineProfile.kind === 'sql'}
+								<section
+									class="min-w-0 overflow-hidden rounded-md border bg-[var(--surface-raised)]"
+								>
+									<div class="flex h-10 items-center justify-between border-b px-3.5">
+										<div class="flex items-center gap-2">
+											<Link2 class="text-info-foreground h-3.5 w-3.5" />
+											<h3 class="text-[12px] font-semibold">Foreign Keys & Relations</h3>
+										</div>
+										<span
+											class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
+											>{relationColumns.length}</span
+										>
+									</div>
+									<div class="overflow-x-auto">
+										<table class="w-full min-w-[640px] table-fixed caption-bottom">
+											<thead class="bg-[var(--surface-sunken)]">
+												<tr class="border-b">
+													<th class="h-8 w-[28%] px-3.5 text-left text-[11px] font-semibold"
+														>Column</th
+													>
+													<th class="h-8 w-[22%] px-3.5 text-left text-[11px] font-semibold"
+														>Data type</th
+													>
+													<th class="h-8 w-[34%] px-3.5 text-left text-[11px] font-semibold"
+														>Referenced target</th
+													>
+													<th class="h-8 px-3.5 text-left text-[11px] font-semibold">Nullability</th
+													>
+												</tr>
+											</thead>
+											<tbody>
+												{#each relationColumns as item (item.column.name)}
+													<tr
+														class="h-10 border-b transition-colors last:border-b-0 hover:bg-[var(--surface-hover)]"
+													>
+														<td class="h-10 px-3.5">
+															<div class="flex items-center gap-2">
+																<Link2 class="text-info-foreground h-3.5 w-3.5 shrink-0" />
+																<span class="truncate font-mono text-[12px] font-semibold"
+																	>{item.column.name}</span
+																>
+															</div>
+														</td>
+														<td class="h-10 px-3.5">
+															<span
+																class="bg-muted text-foreground inline-flex rounded px-1.5 py-0.5 font-mono text-[11px]"
+															>
+																{item.column.data_type}
+															</span>
+														</td>
+														<td class="h-10 px-3.5">
+															<button
+																type="button"
+																class="text-info-foreground inline-flex cursor-pointer items-center gap-1 font-mono text-[11.5px] font-medium hover:underline"
+																onclick={() => openForeignReference(item.column)}
+															>
+																<Link2 class="h-3 w-3 shrink-0" />
+																<span>
+																	{item.relation.schema}.{item.relation.table}{item.relation.column
+																		? `.${item.relation.column}`
+																		: ''}
+																</span>
+															</button>
+														</td>
+														<td class="text-muted-foreground h-10 px-3.5 text-[11px]">
+															{item.column.nullable ? 'Nullable' : 'Required'}
+														</td>
+													</tr>
+												{:else}
+													<tr>
+														<td
+															colspan="4"
+															class="text-muted-foreground h-28 text-center text-[12px]"
+														>
+															No foreign-key relations defined on this table
+														</td>
+													</tr>
+												{/each}
+											</tbody>
+										</table>
+									</div>
+								</section>
+							{:else if structureSection === 'indexes' && engineProfile.kind !== 'redis'}
+								<section
+									class="min-w-0 overflow-hidden rounded-md border bg-[var(--surface-raised)]"
+								>
+									<div class="flex h-10 items-center justify-between gap-3 border-b px-3.5">
+										<div class="flex items-center gap-2">
 											<KeyRound class="text-muted-foreground h-3.5 w-3.5" />
 											<h3 class="text-[12px] font-semibold">
 												{engineProfile.kind === 'dynamodb' ? 'Keys & Secondary Indexes' : 'Indexes'}
 											</h3>
+											<span
+												class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
+												>{filteredIndices.length}</span
+											>
 										</div>
-										<span
-											class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
-											>{indices.length}</span
-										>
+										<div class="flex items-center gap-2">
+											{#if indices.length > 4}
+												<input
+													type="search"
+													aria-label="Filter indexes"
+													class="rt-input h-7 w-48 px-2.5 text-[11.5px]"
+													placeholder="Filter indexes…"
+													bind:value={indexSearch}
+												/>
+											{/if}
+										</div>
 									</div>
 									<div class="overflow-x-auto">
 										<table class="w-full min-w-[720px] table-fixed caption-bottom">
@@ -1099,7 +1286,7 @@
 												</tr>
 											</thead>
 											<tbody>
-												{#each indices as idx (idx.name)}
+												{#each filteredIndices as idx (idx.name)}
 													<tr
 														class="h-10 border-b transition-colors last:border-b-0 hover:bg-[var(--surface-hover)]"
 													>
@@ -1119,11 +1306,14 @@
 														<td class="h-10 px-3.5">
 															<div class="flex flex-wrap items-center gap-1 py-1">
 																{#each idx.columns || [] as colName (colName)}
-																	<span
-																		class="bg-muted text-foreground inline-flex max-w-full rounded px-1.5 py-0.5 font-mono text-[11px]"
+																	<button
+																		type="button"
+																		class="bg-muted text-foreground hover:text-primary inline-flex max-w-full cursor-pointer rounded px-1.5 py-0.5 font-mono text-[11px] transition-colors hover:bg-[var(--brand-soft)]"
+																		onclick={() => jumpToColumnFromIndex(colName)}
+																		title={`Inspect column ${colName}`}
 																	>
 																		{colName}
-																	</span>
+																	</button>
 																{:else}
 																	<span class="text-muted-foreground text-[11px]">-</span>
 																{/each}
@@ -1175,9 +1365,9 @@
 													<tr>
 														<td
 															colspan={capabilities?.manageIndexes ? 5 : 4}
-															class="text-muted-foreground h-24 text-center text-[12px]"
+															class="text-muted-foreground h-28 text-center text-[12px]"
 														>
-															No indexes defined
+															{indexSearch ? 'No matching indexes' : 'No indexes defined'}
 														</td>
 													</tr>
 												{/each}
