@@ -10,8 +10,8 @@
 		Wrench
 	} from 'lucide-svelte';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
+	import { mcpStatusStore } from '$lib/stores/mcpStatus.svelte';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
-	import { GetMCPGovernanceState } from '$lib/bindings/rollingthunder/internal/db/service';
 
 	export type RailPanel = 'connections' | 'data' | 'tools' | 'history';
 
@@ -26,7 +26,7 @@
 	let { activePanel, sidebarVisible, onSelectPanel, onOpenMCP, onOpenDiagnostics }: Props =
 		$props();
 
-	let mcpPendingApprovals = $state(0);
+	const mcpPendingApprovals = $derived(mcpStatusStore.pendingCount);
 	const activeConnectionId = $derived(connectionStore.activeConnection?.id ?? null);
 	const monitorActive = $derived(tabsStore.activeTab?.kind === 'serverMonitor');
 
@@ -42,22 +42,7 @@
 		{ id: 'history', label: 'Query history', icon: History, requiresConnection: true }
 	];
 
-	async function pollMCPPendingCount() {
-		try {
-			const res = await GetMCPGovernanceState();
-			if (!res.errors?.length && res.data) {
-				mcpPendingApprovals = res.data.pendingCount || 0;
-			}
-		} catch {
-			// Ignore when backend is unavailable
-		}
-	}
-
-	onMount(() => {
-		void pollMCPPendingCount();
-		const timer = setInterval(() => void pollMCPPendingCount(), 8000);
-		return () => clearInterval(timer);
-	});
+	onMount(() => mcpStatusStore.subscribe());
 
 	function openMonitor() {
 		if (activeConnectionId) {

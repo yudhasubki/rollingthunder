@@ -28,9 +28,9 @@
 	import { onMount } from 'svelte';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
+	import { mcpStatusStore } from '$lib/stores/mcpStatus.svelte';
 	import {
 		CheckConnection,
-		GetMCPGovernanceState,
 		ReconnectConnection,
 		SetConnectionWriteAccess
 	} from '$lib/bindings/rollingthunder/internal/db/service';
@@ -51,7 +51,7 @@
 	let writeGuardBusy = $state(false);
 	let writeGuardConfirmation = $state('');
 	let writeGuardError = $state('');
-	let mcpPendingApprovals = $state(0);
+	const mcpPendingApprovals = $derived(mcpStatusStore.pendingCount);
 	const isMac =
 		typeof navigator !== 'undefined' &&
 		/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
@@ -89,16 +89,14 @@
 		}
 		// Refresh connections on mount
 		void connectionStore.refreshConnections();
-		void pollMCPPendingCount();
+		const unsubscribeMCP = mcpStatusStore.subscribe();
 		const healthRefreshTimer = globalThis.setInterval(() => {
+			if (typeof document !== 'undefined' && document.hidden) return;
 			void connectionStore.refreshConnections();
 		}, UI_RUNTIME.connectionHealthRefreshMs);
-		const mcpPollTimer = globalThis.setInterval(() => {
-			void pollMCPPendingCount();
-		}, 6000);
 		return () => {
 			globalThis.clearInterval(healthRefreshTimer);
-			globalThis.clearInterval(mcpPollTimer);
+			unsubscribeMCP();
 		};
 	});
 
@@ -164,17 +162,6 @@
 
 	function openMCPGovernance() {
 		window.dispatchEvent(new CustomEvent('open-mcp-governance'));
-	}
-
-	async function pollMCPPendingCount() {
-		try {
-			const res = await GetMCPGovernanceState();
-			if (!res.errors?.length && res.data) {
-				mcpPendingApprovals = res.data.pendingCount || 0;
-			}
-		} catch {
-			// Ignore polling errors when backend is unavailable
-		}
 	}
 
 	function connectionEndpoint(connection: NonNullable<typeof connectionStore.activeConnection>) {

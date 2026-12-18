@@ -6,17 +6,10 @@
 	import WelcomeCanvas from '$lib/components/layout/WelcomeCanvas.svelte';
 	import AppStatusBar from '$lib/components/layout/AppStatusBar.svelte';
 	import BrandWordmark from '$lib/components/ui/BrandWordmark.svelte';
-	import CreateTableContent from '$lib/components/CreateTableContent.svelte';
-	import SchemaDiagramContent from '$lib/components/SchemaDiagramContent.svelte';
-	import DatabaseObjectContent from '$lib/components/DatabaseObjectContent.svelte';
-	import ServerMonitorContent from '$lib/components/monitor/ServerMonitorContent.svelte';
 	import ConnectionManagerModal from '$lib/components/ConnectionManagerModal.svelte';
 	import CommandPalette from '$lib/components/CommandPalette.svelte';
-	import DiagnosticsDialog from '$lib/components/DiagnosticsDialog.svelte';
-	import MCPGovernanceDialog from '$lib/components/MCPGovernanceDialog.svelte';
-	import DatabaseToolsDialog from '$lib/components/DatabaseToolsDialog.svelte';
-	import ImportDataDialog from '$lib/components/database/ImportDataDialog.svelte';
 	import { tabsStore } from '$lib/stores/tabs.svelte';
+	import { mcpStatusStore } from '$lib/stores/mcpStatus.svelte';
 	import { getSchemaInfo, getSchemas } from '$lib/stores/schema.svelte';
 	import {
 		hasChanges,
@@ -88,8 +81,38 @@
 	} from 'lucide-svelte';
 
 	import TableContent from '$lib/components/TableContent.svelte';
-	import QueryEditorContent from '$lib/components/QueryEditorContent.svelte';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
+
+	// Lazy-loaded heavy secondary views and dialogs (cached once loaded)
+	type LazyModule<T> = Promise<{ default: T }>;
+	let queryEditorMod: LazyModule<any> | null = null;
+	let createTableMod: LazyModule<any> | null = null;
+	let schemaDiagramMod: LazyModule<any> | null = null;
+	let databaseObjectMod: LazyModule<any> | null = null;
+	let serverMonitorMod: LazyModule<any> | null = null;
+	let diagnosticsDialogMod: LazyModule<any> | null = null;
+	let mcpDialogMod: LazyModule<any> | null = null;
+	let databaseToolsMod: LazyModule<any> | null = null;
+	let importDialogMod: LazyModule<any> | null = null;
+
+	const loadQueryEditor = () =>
+		(queryEditorMod ??= import('$lib/components/QueryEditorContent.svelte'));
+	const loadCreateTable = () =>
+		(createTableMod ??= import('$lib/components/CreateTableContent.svelte'));
+	const loadSchemaDiagram = () =>
+		(schemaDiagramMod ??= import('$lib/components/SchemaDiagramContent.svelte'));
+	const loadDatabaseObject = () =>
+		(databaseObjectMod ??= import('$lib/components/DatabaseObjectContent.svelte'));
+	const loadServerMonitor = () =>
+		(serverMonitorMod ??= import('$lib/components/monitor/ServerMonitorContent.svelte'));
+	const loadDiagnosticsDialog = () =>
+		(diagnosticsDialogMod ??= import('$lib/components/DiagnosticsDialog.svelte'));
+	const loadMCPDialog = () =>
+		(mcpDialogMod ??= import('$lib/components/MCPGovernanceDialog.svelte'));
+	const loadDatabaseTools = () =>
+		(databaseToolsMod ??= import('$lib/components/DatabaseToolsDialog.svelte'));
+	const loadImportDialog = () =>
+		(importDialogMod ??= import('$lib/components/database/ImportDataDialog.svelte'));
 	import { commandDefinitions, matchesShortcut, type CommandID } from '$lib/commands/shortcuts';
 	import { shortcutStore } from '$lib/stores/shortcuts.svelte';
 	import { focusTrap } from '$lib/actions/focusTrap';
@@ -828,21 +851,41 @@
 		onExecute={executeWorkspaceCommand}
 		onSelectTable={handleTableClick}
 	/>
-	<DiagnosticsDialog open={diagnosticsOpen} onClose={() => (diagnosticsOpen = false)} />
-	<MCPGovernanceDialog open={mcpGovernanceOpen} onClose={() => (mcpGovernanceOpen = false)} />
-	<DatabaseToolsDialog
-		open={databaseToolsOpen}
-		initialTool={databaseToolsInitialTool}
-		onClose={() => (databaseToolsOpen = false)}
-	/>
-	{#if activeConnectionId}
-		<ImportDataDialog
-			open={importDialogOpen}
-			connectionId={activeConnectionId}
-			initialSchema={activeTab?.schema}
-			onClose={() => (importDialogOpen = false)}
-			onImported={handleImportedData}
-		/>
+	{#if diagnosticsOpen}
+		{#await loadDiagnosticsDialog() then { default: DiagnosticsDialog }}
+			<DiagnosticsDialog open={diagnosticsOpen} onClose={() => (diagnosticsOpen = false)} />
+		{/await}
+	{/if}
+	{#if mcpGovernanceOpen}
+		{#await loadMCPDialog() then { default: MCPGovernanceDialog }}
+			<MCPGovernanceDialog
+				open={mcpGovernanceOpen}
+				onClose={() => {
+					mcpGovernanceOpen = false;
+					void mcpStatusStore.refresh();
+				}}
+			/>
+		{/await}
+	{/if}
+	{#if databaseToolsOpen}
+		{#await loadDatabaseTools() then { default: DatabaseToolsDialog }}
+			<DatabaseToolsDialog
+				open={databaseToolsOpen}
+				initialTool={databaseToolsInitialTool}
+				onClose={() => (databaseToolsOpen = false)}
+			/>
+		{/await}
+	{/if}
+	{#if activeConnectionId && importDialogOpen}
+		{#await loadImportDialog() then { default: ImportDataDialog }}
+			<ImportDataDialog
+				open={importDialogOpen}
+				connectionId={activeConnectionId}
+				initialSchema={activeTab?.schema}
+				onClose={() => (importDialogOpen = false)}
+				onImported={handleImportedData}
+			/>
+		{/await}
 	{/if}
 
 	<!-- Main Content -->
@@ -1061,24 +1104,35 @@
 								{#if tab.kind === 'table'}
 									<TableContent {tab} />
 								{:else if tab.kind === 'query'}
-									<QueryEditorContent {tab} />
+									{#await loadQueryEditor() then { default: QueryEditorContent }}
+										<QueryEditorContent {tab} active={isTabVisible} />
+									{/await}
 								{:else if tab.kind === 'createTable'}
-									<CreateTableContent {tab} />
+									{#await loadCreateTable() then { default: CreateTableContent }}
+										<CreateTableContent {tab} />
+									{/await}
 								{:else if tab.kind === 'schemaDiagram'}
-									<SchemaDiagramContent
-										connectionId={tab.connectionId}
-										schema={tab.schema || 'public'}
-									/>
+									{#await loadSchemaDiagram() then { default: SchemaDiagramContent }}
+										<SchemaDiagramContent
+											connectionId={tab.connectionId}
+											schema={tab.schema || 'public'}
+										/>
+									{/await}
 								{:else if tab.kind === 'databaseObject'}
-									<DatabaseObjectContent {tab} />
+									{#await loadDatabaseObject() then { default: DatabaseObjectContent }}
+										<DatabaseObjectContent {tab} />
+									{/await}
 								{:else if tab.kind === 'serverMonitor'}
-									<ServerMonitorContent
-										{tab}
-										onOpenDatabaseTools={() => {
-											databaseToolsInitialTool = 'activity';
-											databaseToolsOpen = true;
-										}}
-									/>
+									{#await loadServerMonitor() then { default: ServerMonitorContent }}
+										<ServerMonitorContent
+											{tab}
+											active={isTabVisible}
+											onOpenDatabaseTools={() => {
+												databaseToolsInitialTool = 'activity';
+												databaseToolsOpen = true;
+											}}
+										/>
+									{/await}
 								{:else}
 									<div class="text-muted-foreground flex flex-1 items-center justify-center">
 										Select a table or create a new query

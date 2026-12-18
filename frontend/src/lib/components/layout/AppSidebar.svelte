@@ -86,10 +86,10 @@
 
 	let { connectionId, activePanel = 'data', onTableClick }: Props = $props();
 
-	let schemas: string[] = $state([]);
+	let schemas = $state.raw<string[]>([]);
 	let selectedSchema = $state<string>('');
-	let tables = $state<string[]>([]);
-	let objects = $state<database.DatabaseObject[]>([]);
+	let tables = $state.raw<string[]>([]);
+	let objects = $state.raw<database.DatabaseObject[]>([]);
 	let capabilities = $state<database.Capabilities | null>(null);
 	let loading = $state(false);
 	let loadingTables = $state(false);
@@ -913,7 +913,7 @@
 										{@const secondary = objectSecondaryLabel(object)}
 										<button
 											type="button"
-											class="group relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left transition-colors {selectedItem ===
+											class="rt-sidebar-item group relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left transition-colors {selectedItem ===
 											objectKey
 												? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
 												: 'text-foreground/85 hover:text-foreground hover:bg-[var(--surface-hover)]'}"

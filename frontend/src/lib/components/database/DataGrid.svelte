@@ -176,10 +176,95 @@
 	let resizePointerId: number | null = null;
 	let hiddenColumns = $state<Set<string>>(new Set());
 	let columnMenuOpen = $state(false);
-	let gridSurface: HTMLDivElement | null = null;
+	let gridSurface = $state<HTMLDivElement | null>(null);
 	let selectingCells = false;
 	let selectionAnchor = $state<{ row: number; column: number } | null>(null);
 	let selectionFocus = $state<{ row: number; column: number } | null>(null);
+
+	// Virtual row windowing for smooth 60fps scrolling on large pages (LIMIT 250/500)
+	const ROW_HEIGHT = 36;
+	const VIRTUAL_OVERSCAN = 10;
+	let scrollTop = $state(0);
+	let viewportHeight = $state(640);
+	let scrollRafId: number | null = null;
+	let resizeRafId: number | null = null;
+	let pendingResize: { column: database.Structure; width: number } | null = null;
+	let selectionRafId: number | null = null;
+	let pendingSelection: { row: number; column: number } | null = null;
+
+	const exportSelectedRowSet = $derived(new Set(exportSelectedRowIndexes));
+	const virtualRange = $derived.by(() => {
+		const total = displayData.length;
+		if (total <= 60) {
+			return { start: 0, end: total, topPadding: 0, bottomPadding: 0 };
+		}
+		const visibleCount = Math.max(1, Math.ceil(viewportHeight / ROW_HEIGHT));
+		const start = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - VIRTUAL_OVERSCAN);
+		const end = Math.min(total, start + visibleCount + VIRTUAL_OVERSCAN * 2);
+		return {
+			start,
+			end,
+			topPadding: start * ROW_HEIGHT,
+			bottomPadding: Math.max(0, (total - end) * ROW_HEIGHT)
+		};
+	});
+	const visibleRows = $derived(displayData.slice(virtualRange.start, virtualRange.end));
+
+	function handleGridScroll() {
+		if (!gridSurface || scrollRafId !== null) return;
+		scrollRafId = requestAnimationFrame(() => {
+			scrollRafId = null;
+			if (gridSurface) {
+				scrollTop = gridSurface.scrollTop;
+			}
+		});
+	}
+
+	function ensureRowVisible(rowIndex: number) {
+		if (!gridSurface) return;
+		const rowTop = rowIndex * ROW_HEIGHT;
+		const rowBottom = rowTop + ROW_HEIGHT;
+		const headerOffset = ROW_HEIGHT;
+		const visibleTop = gridSurface.scrollTop;
+		const visibleBottom =
+			visibleTop + Math.max(ROW_HEIGHT, gridSurface.clientHeight - headerOffset);
+		if (rowTop < visibleTop) {
+			gridSurface.scrollTop = rowTop;
+			scrollTop = rowTop;
+		} else if (rowBottom > visibleBottom) {
+			const nextScrollTop = Math.max(0, rowBottom - (gridSurface.clientHeight - headerOffset));
+			gridSurface.scrollTop = nextScrollTop;
+			scrollTop = nextScrollTop;
+		}
+	}
+
+	$effect(() => {
+		const el = gridSurface;
+		if (!el) return;
+		viewportHeight = el.clientHeight || 640;
+		const observer = new ResizeObserver((entries) => {
+			const nextHeight = entries[0]?.contentRect?.height;
+			if (nextHeight && Math.abs(nextHeight - viewportHeight) > 2) {
+				viewportHeight = nextHeight;
+			}
+		});
+		observer.observe(el);
+		return () => {
+			observer.disconnect();
+			if (scrollRafId !== null) {
+				cancelAnimationFrame(scrollRafId);
+				scrollRafId = null;
+			}
+			if (resizeRafId !== null) {
+				cancelAnimationFrame(resizeRafId);
+				resizeRafId = null;
+			}
+			if (selectionRafId !== null) {
+				cancelAnimationFrame(selectionRafId);
+				selectionRafId = null;
+			}
+		};
+	});
 
 	const rowNumberWidth = 64;
 	const actionColumnWidth = 36;
@@ -263,11 +348,27 @@
 		if (!resizingColumn || event.pointerId !== resizePointerId) return;
 		const column = columns.find((candidate) => candidate.name === resizingColumn);
 		if (!column) return;
-		setColumnWidth(column, resizeStartWidth + event.clientX - resizeStartX);
+		pendingResize = { column, width: resizeStartWidth + event.clientX - resizeStartX };
+		if (resizeRafId !== null) return;
+		resizeRafId = requestAnimationFrame(() => {
+			resizeRafId = null;
+			if (pendingResize) {
+				setColumnWidth(pendingResize.column, pendingResize.width);
+				pendingResize = null;
+			}
+		});
 	}
 
 	function finishColumnResize(event: PointerEvent) {
 		if (event.pointerId !== resizePointerId) return;
+		if (resizeRafId !== null) {
+			cancelAnimationFrame(resizeRafId);
+			resizeRafId = null;
+		}
+		if (pendingResize) {
+			setColumnWidth(pendingResize.column, pendingResize.width);
+			pendingResize = null;
+		}
 		resizingColumn = null;
 		resizePointerId = null;
 	}
@@ -295,6 +396,8 @@
 		selectedRowIndex = null;
 		selectionAnchor = null;
 		selectionFocus = null;
+		scrollTop = 0;
+		if (gridSurface) gridSurface.scrollTop = 0;
 		updateExportSelection([]);
 		closeRowDetails(false);
 	});
@@ -443,12 +546,29 @@
 
 	function extendCellSelection(row: number, column: number) {
 		if (!selectingCells || !selectionAnchor) return;
-		selectionFocus = { row, column };
-		selectedRowIndex = row;
+		pendingSelection = { row, column };
+		if (selectionRafId !== null) return;
+		selectionRafId = requestAnimationFrame(() => {
+			selectionRafId = null;
+			if (pendingSelection) {
+				selectionFocus = pendingSelection;
+				selectedRowIndex = pendingSelection.row;
+				pendingSelection = null;
+			}
+		});
 	}
 
 	function finishCellSelection() {
 		selectingCells = false;
+		if (selectionRafId !== null) {
+			cancelAnimationFrame(selectionRafId);
+			selectionRafId = null;
+		}
+		if (pendingSelection) {
+			selectionFocus = pendingSelection;
+			selectedRowIndex = pendingSelection.row;
+			pendingSelection = null;
+		}
 	}
 
 	function handleGridKeydown(event: KeyboardEvent) {
@@ -479,6 +599,7 @@
 			if (!event.shiftKey) selectionAnchor = next;
 			selectionFocus = next;
 			selectedRowIndex = next.row;
+			ensureRowVisible(next.row);
 			return;
 		}
 		if (event.key === 'Enter' && !readonly) {
@@ -1022,6 +1143,7 @@
 			tabindex="0"
 			role="grid"
 			aria-label={`${gridTitle}. Use arrow keys to move, Shift plus arrows to select, and copy or paste tab-separated cells.`}
+			onscroll={handleGridScroll}
 			onkeydown={handleGridKeydown}
 			oncopy={handleGridCopy}
 			onpaste={handleGridPaste}
@@ -1186,11 +1308,22 @@
 							</td>
 						</tr>
 					{:else}
-						{#each displayData as row, rowIndex (rowIndex)}
+						{#if virtualRange.topPadding > 0}
+							<tr aria-hidden="true" class="pointer-events-none hover:bg-transparent">
+								<td
+									colspan={visibleColumns.length + 2}
+									style="height: {virtualRange.topPadding}px; padding: 0; border: 0;"
+								></td>
+							</tr>
+						{/if}
+						{#each visibleRows as row, offset (virtualRange.start + offset)}
+							{@const rowIndex = virtualRange.start + offset}
+							{@const rowClass = getRowClass(row, rowIndex)}
+							{@const isExportSelected = exportSelectedRowSet.has(rowIndex)}
 							<tr
-								class="data-row group cursor-pointer transition-colors {getRowClass(row, rowIndex)}"
+								class="data-row group cursor-pointer transition-colors {rowClass}"
 								data-selected={selectedRowIndex === rowIndex}
-								data-export-selected={exportSelectedRowIndexes.includes(rowIndex)}
+								data-export-selected={isExportSelected}
 								aria-selected={selectedRowIndex === rowIndex}
 								onclick={() => selectRow(rowIndex)}
 								oncontextmenu={(event) => handleContextMenu(event, row, rowIndex)}
@@ -1208,7 +1341,7 @@
 									<span class="flex h-full items-center justify-center gap-1 px-1">
 										<input
 											type="checkbox"
-											checked={exportSelectedRowIndexes.includes(rowIndex)}
+											checked={isExportSelected}
 											onclick={(event) => event.stopPropagation()}
 											onchange={() => toggleExportRow(rowIndex)}
 											aria-label={`Select row ${currentPage * pageSize + rowIndex + 1} for export`}
@@ -1266,7 +1399,7 @@
 														? 'Generated by the database'
 														: !row._isNew && primaryKeyColumns.length === 0
 															? 'A primary key is required to edit this row safely'
-															: getRowClass(row, rowIndex) === 'row-deleted'
+															: rowClass === 'row-deleted'
 																? 'This row is staged for deletion'
 																: 'Double-click to edit'}
 											>
@@ -1290,7 +1423,7 @@
 								>
 									<button
 										type="button"
-										class="hover:bg-accent hover:text-foreground inline-flex h-6 w-6 items-center justify-center rounded transition-all {selectedRowIndex ===
+										class="hover:bg-accent hover:text-foreground inline-flex h-6 w-6 items-center justify-center rounded transition-opacity {selectedRowIndex ===
 										rowIndex
 											? 'opacity-100'
 											: 'opacity-40 group-hover:opacity-100 focus:opacity-100'}"
@@ -1307,6 +1440,14 @@
 								</td>
 							</tr>
 						{/each}
+						{#if virtualRange.bottomPadding > 0}
+							<tr aria-hidden="true" class="pointer-events-none hover:bg-transparent">
+								<td
+									colspan={visibleColumns.length + 2}
+									style="height: {virtualRange.bottomPadding}px; padding: 0; border: 0;"
+								></td>
+							</tr>
+						{/if}
 					{/if}
 				</tbody>
 			</table>

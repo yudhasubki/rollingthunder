@@ -887,3 +887,8 @@ kbd {
 .rt-workspace table tbody tr {
 	contain: style;
 }
+
+.rt-sidebar-item {
+	content-visibility: auto;
+	contain-intrinsic-size: 0 32px;
+}

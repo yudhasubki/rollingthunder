@@ -70,10 +70,10 @@
 
 	let { tab }: Props = $props();
 
-	let columns = $state<database.Structure[]>([]);
-	let indices = $state<database.Index[]>([]);
+	let columns = $state.raw<database.Structure[]>([]);
+	let indices = $state.raw<database.Index[]>([]);
 	let tableTotalData = $state<number>(0);
-	let tableData = $state<Record<string, any>[]>([]);
+	let tableData = $state.raw<Record<string, any>[]>([]);
 	let isLoadingData = $state(false);
 	let exportDialogOpen = $state(false);
 	let exporting = $state(false);
@@ -82,8 +82,8 @@
 	let exportJobID = $state('');
 	let stopExportProgressPolling: (() => void) | null = null;
 	let exportInitialScope = $state<ExportScope>('page');
-	let selectedRows = $state<Record<string, any>[]>([]);
-	let selectedRowIndexes = $state<number[]>([]);
+	let selectedRows = $state.raw<Record<string, any>[]>([]);
+	let selectedRowIndexes = $state.raw<number[]>([]);
 	let inspectedRedisKey = $state<string | null>(null);
 	let newRedisKeyOpen = $state(false);
 	let dataLoadingTitle = $state('Preparing table data');

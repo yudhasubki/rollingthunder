@@ -94,6 +94,7 @@
 
 	interface Props {
 		tab: Tab;
+		active?: boolean;
 	}
 
 	interface NavigationNotice {
@@ -101,7 +102,7 @@
 		detail: string;
 	}
 
-	let { tab }: Props = $props();
+	let { tab, active = true }: Props = $props();
 	const tabConnectionDriver = $derived(
 		connectionStore.connections.find((c) => c.id === tab.connectionId)?.driver ||
 			connectionStore.activeConnection?.driver
@@ -114,6 +115,8 @@
 	let editorModel: Monaco.editor.ITextModel | null = null;
 	let monaco: typeof Monaco | null = null;
 	let themeObserver: MutationObserver | null = null;
+	let layoutObserver: ResizeObserver | null = null;
+	let layoutRafId: number | null = null;
 	let completionRegistration: Monaco.IDisposable | null = null;
 	let contentChangeRegistration: Monaco.IDisposable | null = null;
 	let focusRegistration: Monaco.IDisposable | null = null;
@@ -134,13 +137,13 @@
 	let queryElapsedSeconds = $state(0);
 	let queryElapsedTimer: ReturnType<typeof setInterval> | null = null;
 	let queryCancelled = $state(false);
-	let queryResults = $state<Record<string, any>[]>([]);
-	let queryResultSets = $state<database.QueryResultSet[]>([]);
+	let queryResults = $state.raw<Record<string, any>[]>([]);
+	let queryResultSets = $state.raw<database.QueryResultSet[]>([]);
 	let activeResultSetIndex = $state(0);
 	let queryResultTruncated = $state(false);
 	let queryResultLimit = $state(0);
 	let resultPage = $state(0);
-	let resultColumns = $state<database.Structure[]>([]);
+	let resultColumns = $state.raw<database.Structure[]>([]);
 	let resultView = $state<'grid' | 'chart'>('grid');
 	let errorMessage = $state<string>('');
 	let errorCode = $state<string>('');
@@ -164,8 +167,8 @@
 	let exportJobID = $state('');
 	let stopExportProgressPolling: (() => void) | null = null;
 	let exportInitialScope = $state<ExportScope>('loaded');
-	let selectedRows = $state<Record<string, any>[]>([]);
-	let selectedRowIndexes = $state<number[]>([]);
+	let selectedRows = $state.raw<Record<string, any>[]>([]);
+	let selectedRowIndexes = $state.raw<number[]>([]);
 	let explainPlan = $state<database.ExplainPlan | null>(null);
 	let explainLoading = $state(false);
 	let savedQueriesOpen = $state(false);
@@ -203,16 +206,14 @@
 
 	onMount(async () => {
 		const spec = getEngineEditorSpec(tabConnectionDriver);
-		const [, , , monacoModule] = await Promise.all([
+		const [, monacoMod] = await Promise.all([
 			refreshAutocomplete(),
-			import('monaco-editor/esm/vs/basic-languages/sql/sql.contribution'),
-			import('monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution'),
-			import('monaco-editor'),
+			import('$lib/editor/monaco'),
 			refreshCapabilities()
 		]);
 		if (destroyed) return;
 
-		monaco = monacoModule;
+		monaco = monacoMod.default as unknown as typeof Monaco;
 		ensureCustomMonacoLanguages(monaco);
 
 		const modelUri = monaco.Uri.parse(
@@ -246,7 +247,7 @@
 			fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', monospace",
 			lineHeight: 20,
 			lineNumbers: 'on',
-			automaticLayout: true,
+			automaticLayout: false,
 			scrollBeyondLastLine: false,
 			wordWrap: 'on',
 			padding: { top: 8, bottom: 8 },
@@ -346,7 +347,29 @@
 			}
 		};
 		window.addEventListener(APPLICATION_EVENTS.queryCommand, queryCommandHandler);
+		layoutObserver = new ResizeObserver(() => {
+			if (!active || !editor || layoutRafId !== null) return;
+			layoutRafId = requestAnimationFrame(() => {
+				layoutRafId = null;
+				if (active && editor && editorContainer && editorContainer.clientWidth > 0) {
+					editor.layout();
+				}
+			});
+		});
+		if (editorContainer) {
+			layoutObserver.observe(editorContainer);
+		}
 		scheduleLint();
+	});
+
+	$effect(() => {
+		if (!active || !editor) return;
+		const raf = requestAnimationFrame(() => {
+			if (active && editor && editorContainer && editorContainer.clientWidth > 0) {
+				editor.layout();
+			}
+		});
+		return () => cancelAnimationFrame(raf);
 	});
 
 	onDestroy(() => {
@@ -361,6 +384,11 @@
 			window.removeEventListener(APPLICATION_EVENTS.queryCommand, queryCommandHandler);
 		}
 		themeObserver?.disconnect();
+		layoutObserver?.disconnect();
+		if (layoutRafId !== null) {
+			cancelAnimationFrame(layoutRafId);
+			layoutRafId = null;
+		}
 		focusRegistration?.dispose();
 		contentChangeRegistration?.dispose();
 		completionRegistration?.dispose();

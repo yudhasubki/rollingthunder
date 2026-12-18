@@ -34,10 +34,11 @@
 
 	interface Props {
 		tab: Tab;
+		active?: boolean;
 		onOpenDatabaseTools?: () => void;
 	}
 
-	let { tab, onOpenDatabaseTools }: Props = $props();
+	let { tab, active = true, onOpenDatabaseTools }: Props = $props();
 
 	const MAX_POINTS = 60;
 
@@ -227,8 +228,9 @@
 
 	$effect(() => {
 		const secs = intervalSeconds;
-		if (secs <= 0) return;
+		if (!active || secs <= 0) return;
 		const timer = globalThis.setInterval(() => {
+			if (typeof document !== 'undefined' && document.hidden) return;
 			untrack(() => {
 				void fetchTelemetry(true);
 			});
@@ -239,8 +241,9 @@
 	// Pub/Sub polling effect
 	$effect(() => {
 		const sid = pubsubSessionId;
-		if (!sid || !pubsubActive) return;
+		if (!active || !sid || !pubsubActive) return;
 		const timer = globalThis.setInterval(async () => {
+			if (typeof document !== 'undefined' && document.hidden) return;
 			try {
 				const res = await PollRedisPubSub(sid, pubsubLastId);
 				if (res.data) {
