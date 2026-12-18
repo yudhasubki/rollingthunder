@@ -27,7 +27,7 @@ func TestMCPServerStdioProtocolAndPolicyEnforcement(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	svc := db.NewServiceWithDiagnosticsAndVersion(nil, "0.5.0")
+	svc := db.NewServiceWithDiagnosticsAndVersion(nil, "0.5.1")
 	svc.Start(ctx)
 	defer svc.Shutdown(ctx)
 
@@ -47,7 +47,7 @@ func TestMCPServerStdioProtocolAndPolicyEnforcement(t *testing.T) {
 
 	server := NewServer(svc, store, ServerOptions{
 		ClientID:        "cursor",
-		Version:         "0.5.0",
+		Version:         "0.5.1",
 		ApprovalTimeout: 3 * time.Second,
 	})
 

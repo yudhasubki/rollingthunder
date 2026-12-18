@@ -64,7 +64,7 @@ irm https://raw.githubusercontent.com/yudhasubki/rollingthunder/main/scripts/ins
 curl -fsSL https://raw.githubusercontent.com/yudhasubki/rollingthunder/main/scripts/install.cmd -o install.cmd && install.cmd && del install.cmd
 ```
 
-To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.5.0` before running the script. Prefer manual downloads? Grab binaries and `SHA256SUMS` directly from [GitHub Releases](https://github.com/yudhasubki/rollingthunder/releases).
+To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.5.1` before running the script. Prefer manual downloads? Grab binaries and `SHA256SUMS` directly from [GitHub Releases](https://github.com/yudhasubki/rollingthunder/releases).
 
 > [!NOTE]
 > Rolling Thunder is under active development. Keep independent backups before running structural changes or destructive operations on production databases.
