@@ -351,6 +351,12 @@
 		managerOpen = true;
 	}
 
+	function shortEnvLabel(value: string, fallback: string): string {
+		if (value === 'production') return 'Prod';
+		if (value === 'development') return 'Dev';
+		return fallback;
+	}
+
 	async function closeManager() {
 		managerOpen = false;
 		await loadProfiles();
@@ -367,69 +373,96 @@
 	class="rt-connection-shell flex h-screen w-full flex-col overflow-hidden bg-[var(--background)]"
 >
 	<header
-		class="flex h-12 shrink-0 items-center justify-between gap-4 border-b bg-[var(--surface-raised)] px-5"
+		class="grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_minmax(180px,380px)_minmax(0,1fr)] items-center gap-3 border-b bg-[var(--surface-raised)] px-4"
 	>
-		<div class="flex min-w-0 items-center gap-3">
+		<div class="flex min-w-0 items-center gap-2.5">
 			<BrandWordmark size="sm" />
 			{#if connectionStore.connections.length > 0}
-				<span class="h-4 border-l"></span>
+				<span class="h-3.5 border-l"></span>
 				<button
 					type="button"
-					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11.5px] font-medium"
 					onclick={() => goto('/workspace')}
 				>
-					<span>Open workspace</span>
+					<span class="hidden sm:inline">Workspace</span>
 					<span
 						class="bg-primary/15 text-primary rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums"
 					>
 						{connectionStore.connections.length}
 					</span>
-					<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
+					<ArrowRight class="h-3 w-3" aria-hidden="true" />
 				</button>
 			{/if}
 		</div>
 
-		<div class="flex shrink-0 items-center gap-1.5">
+		<!-- Centered Search Bar (mirrors Workspace Command Bar geometry) -->
+		<div class="flex justify-center">
+			{#if profiles.length > 0}
+				<div class="relative w-full max-w-[380px]">
+					<Search
+						class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
+						aria-hidden="true"
+					/>
+					<input
+						bind:this={searchInputEl}
+						type="search"
+						aria-label="Filter connection profiles"
+						class="rt-input h-7 w-full pr-8 pl-8 text-[11.5px]"
+						placeholder="Search connections, host, tag, or SSH…"
+						bind:value={searchQuery}
+					/>
+					{#if !searchQuery}
+						<kbd
+							class="border-border text-muted-foreground pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border bg-[var(--surface-raised)] px-1.5 py-0.5 font-mono text-[10px] leading-none"
+						>
+							/
+						</kbd>
+					{/if}
+				</div>
+			{/if}
+		</div>
+
+		<div class="flex shrink-0 items-center justify-end gap-1">
 			<button
 				type="button"
-				class="rt-toolbar-button h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
+				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11.5px] font-medium"
 				onclick={() => (mcpGovernanceOpen = true)}
 				title="AI MCP Server, policies, approvals, and audit trail"
 			>
 				<Bot class="h-3.5 w-3.5" aria-hidden="true" />
-				<span>AI MCP</span>
+				<span class="hidden md:inline">AI MCP</span>
 			</button>
 			<button
 				type="button"
-				class="rt-toolbar-button h-8 w-8 cursor-pointer"
+				class="rt-toolbar-button h-7 w-7 cursor-pointer"
 				onclick={() => (diagnosticsOpen = true)}
 				title="Diagnostics & local storage"
 				aria-label="Diagnostics and local storage"
 			>
-				<ShieldCheck class="h-4 w-4" aria-hidden="true" />
+				<ShieldCheck class="h-3.5 w-3.5" aria-hidden="true" />
 			</button>
 			<button
 				type="button"
-				class="rt-toolbar-button h-8 w-8 cursor-pointer"
+				class="rt-toolbar-button h-7 w-7 cursor-pointer"
 				onclick={cycleTheme}
 				title={`Theme: ${theme}`}
 				aria-label={`Switch theme (current: ${theme})`}
 			>
 				{#if theme === 'light'}
-					<Sun class="h-4 w-4" aria-hidden="true" />
+					<Sun class="h-3.5 w-3.5" aria-hidden="true" />
 				{:else if theme === 'dark'}
-					<Moon class="h-4 w-4" aria-hidden="true" />
+					<Moon class="h-3.5 w-3.5" aria-hidden="true" />
 				{:else}
-					<Monitor class="h-4 w-4" aria-hidden="true" />
+					<Monitor class="h-3.5 w-3.5" aria-hidden="true" />
 				{/if}
 			</button>
 			<button
 				type="button"
-				class="rt-primary-button ml-1 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold"
+				class="rt-primary-button ml-1 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold"
 				onclick={openNewProfile}
 			>
 				<Plus class="h-3.5 w-3.5" aria-hidden="true" />
-				New connection
+				<span>New connection</span>
 			</button>
 		</div>
 	</header>
@@ -510,106 +543,84 @@
 			<div class="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]">
 				<!-- Left Pane: Filterable Connection Directory -->
 				<div class="flex min-h-0 flex-col overflow-hidden">
-					<div class="shrink-0 space-y-2.5 border-b bg-[var(--surface-raised)] px-5 py-3.5">
-						<div class="flex flex-wrap items-center justify-between gap-2">
-							<div class="flex items-center gap-2">
-								<h1 class="text-[14px] font-bold tracking-[-0.015em]">Connections</h1>
-								<span
-									class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[10.5px] font-medium tabular-nums"
-								>
-									{filteredProfiles.length === profiles.length
-										? profiles.length
-										: `${filteredProfiles.length} / ${profiles.length}`}
-								</span>
-							</div>
+					<div
+						class="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-[var(--surface-sunken)] px-5 py-1.5"
+					>
+						<div class="flex flex-wrap items-center gap-1.5">
+							<h1 class="mr-1 text-[12px] font-bold tracking-[-0.01em]">Connections</h1>
+							<span
+								class="bg-muted text-muted-foreground mr-1.5 rounded px-1.5 py-0.5 font-mono text-[10.5px] font-medium tabular-nums"
+							>
+								{filteredProfiles.length === profiles.length
+									? profiles.length
+									: `${filteredProfiles.length}/${profiles.length}`}
+							</span>
 
-							{#if activeEnvironments.length > 1}
+							{#if activeEngines.length > 1}
+								<span class="bg-border mr-1 h-3.5 w-px"></span>
 								<div
-									class="flex items-center gap-0.5 rounded-lg border bg-[var(--surface-sunken)] p-0.5"
+									class="flex flex-wrap items-center gap-1"
 									role="group"
-									aria-label="Filter by environment"
+									aria-label="Filter by engine"
 								>
 									<button
 										type="button"
-										class="h-7 cursor-pointer rounded-md px-2.5 text-[11px] font-medium transition-colors {environmentFilter ===
+										class="h-6 cursor-pointer rounded-md border px-2 text-[11px] font-medium transition-colors {engineFilter ===
 										'all'
-											? 'text-foreground bg-[var(--surface-raised)] font-semibold'
-											: 'text-muted-foreground hover:text-foreground'}"
-										onclick={() => (environmentFilter = 'all')}
-										aria-pressed={environmentFilter === 'all'}
+											? 'text-foreground border-[var(--brand-border)] bg-[var(--brand-soft)] font-semibold'
+											: 'text-muted-foreground hover:text-foreground border-transparent hover:bg-[var(--surface-hover)]'}"
+										onclick={() => (engineFilter = 'all')}
+										aria-pressed={engineFilter === 'all'}
 									>
 										All
 									</button>
-									{#each activeEnvironments as env (env.value)}
+									{#each activeEngines as eng (eng.id)}
 										<button
 											type="button"
-											class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11px] font-medium transition-colors {environmentFilter ===
-											env.value
-												? 'text-foreground bg-[var(--surface-raised)] font-semibold'
-												: 'text-muted-foreground hover:text-foreground'}"
-											onclick={() => (environmentFilter = env.value)}
-											aria-pressed={environmentFilter === env.value}
+											class="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium transition-colors {engineFilter ===
+											eng.id
+												? 'text-foreground border-[var(--brand-border)] bg-[var(--brand-soft)] font-semibold'
+												: 'text-muted-foreground hover:text-foreground border-transparent hover:bg-[var(--surface-hover)]'}"
+											onclick={() => (engineFilter = eng.id)}
+											aria-pressed={engineFilter === eng.id}
 										>
-											<span class="h-1.5 w-1.5 rounded-full {env.dotClass}" aria-hidden="true"
-											></span>
-											{env.label}
+											<DatabaseIcon driver={eng.id} class="h-3.5 w-3.5" />
+											{eng.name}
 										</button>
 									{/each}
 								</div>
 							{/if}
 						</div>
 
-						<div class="relative">
-							<Search
-								class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2"
-								aria-hidden="true"
-							/>
-							<input
-								bind:this={searchInputEl}
-								type="search"
-								aria-label="Filter connection profiles"
-								class="rt-input h-8 w-full pr-9 pl-8 text-[12px]"
-								placeholder="Search connections by name, host, engine, tag, or SSH…"
-								bind:value={searchQuery}
-							/>
-							{#if !searchQuery}
-								<kbd
-									class="border-border bg-muted text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[10px]"
-								>
-									/
-								</kbd>
-							{/if}
-						</div>
-
-						{#if activeEngines.length > 1}
+						{#if activeEnvironments.length > 1}
 							<div
-								class="flex flex-wrap items-center gap-1"
+								class="flex items-center gap-0.5 rounded-md border bg-[var(--surface-raised)] p-0.5"
 								role="group"
-								aria-label="Filter by engine"
+								aria-label="Filter by environment"
 							>
 								<button
 									type="button"
-									class="h-6 cursor-pointer rounded-md border px-2 text-[11px] font-medium transition-colors {engineFilter ===
+									class="h-6 cursor-pointer rounded px-2 text-[11px] font-medium transition-colors {environmentFilter ===
 									'all'
-										? 'text-foreground border-[var(--brand-border)] bg-[var(--brand-soft)] font-semibold'
-										: 'text-muted-foreground hover:text-foreground border-transparent hover:bg-[var(--surface-hover)]'}"
-									onclick={() => (engineFilter = 'all')}
-									aria-pressed={engineFilter === 'all'}
+										? 'text-foreground bg-[var(--surface-sunken)] font-semibold'
+										: 'text-muted-foreground hover:text-foreground'}"
+									onclick={() => (environmentFilter = 'all')}
+									aria-pressed={environmentFilter === 'all'}
 								>
-									All engines
+									All
 								</button>
-								{#each activeEngines as eng (eng.id)}
+								{#each activeEnvironments as env (env.value)}
 									<button
 										type="button"
-										class="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium transition-colors {engineFilter ===
-										eng.id
-											? 'text-foreground border-[var(--brand-border)] bg-[var(--brand-soft)] font-semibold'
-											: 'text-muted-foreground hover:text-foreground border-transparent hover:bg-[var(--surface-hover)]'}"
-										onclick={() => (engineFilter = eng.id)}
-										aria-pressed={engineFilter === eng.id}
+										class="inline-flex h-6 cursor-pointer items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors {environmentFilter ===
+										env.value
+											? 'text-foreground bg-[var(--surface-sunken)] font-semibold'
+											: 'text-muted-foreground hover:text-foreground'}"
+										onclick={() => (environmentFilter = env.value)}
+										aria-pressed={environmentFilter === env.value}
 									>
-										<DatabaseIcon driver={eng.id} class="h-3.5 w-3.5" />
-										{eng.name}
+										<span class="h-1.5 w-1.5 rounded-full {env.dotClass}" aria-hidden="true"></span>
+										{shortEnvLabel(env.value, env.label)}
 									</button>
 								{/each}
 							</div>

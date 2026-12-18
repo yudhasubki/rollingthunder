@@ -188,6 +188,12 @@
 		return connection.name || connection.database;
 	}
 
+	function shortEnvironmentLabel(value: string, fallback: string): string {
+		if (value === 'production') return 'Prod';
+		if (value === 'development') return 'Dev';
+		return fallback;
+	}
+
 	function healthColor(state?: string): string {
 		switch (state) {
 			case 'healthy':
@@ -309,8 +315,10 @@
 			<div class="relative min-w-0">
 				<button
 					use:melt={$connTrigger}
-					class="group hover:border-border flex h-8 max-w-[360px] min-w-[160px] items-center gap-2 rounded-md border border-transparent px-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
-					title="Switch connection"
+					class="group hover:border-border flex h-7 max-w-[380px] min-w-[140px] cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
+					title={connectionStore.activeConnection
+						? `${connectionStore.activeConnection.name || connectionStore.activeConnection.database} · ${providerOption(connectionStore.activeConnection.driver).name} · ${connectionEndpoint(connectionStore.activeConnection)}`
+						: 'Switch connection'}
 					aria-label="Switch active connection"
 					aria-expanded={$connOpen}
 				>
@@ -318,71 +326,58 @@
 						{@const activeEnvironment = connectionEnvironmentOption(
 							connectionStore.activeConnection.environment
 						)}
-						<span
-							class="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-[var(--surface-sunken)]"
-						>
+						<span class="relative flex h-4.5 w-4.5 shrink-0 items-center justify-center">
 							<DatabaseIcon driver={connectionStore.activeConnection.driver} class="h-4 w-4" />
 							<span
-								class="ring-background absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full ring-2 {healthColor(
+								class="ring-background absolute -right-0.5 -bottom-0.5 h-1.5 w-1.5 rounded-full ring-1 {healthColor(
 									connectionStore.activeConnection.health?.state
 								)}"
 							></span>
 						</span>
-						<span class="min-w-0 flex-1">
-							<span class="flex max-w-[380px] items-center gap-1.5">
-								<span class="min-w-0 truncate text-[12px] font-bold">
-									{connectionStore.activeConnection.name ||
-										connectionStore.activeConnection.database}
-								</span>
-								<span
-									class="shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold {activeEnvironment.toneClass}"
-									title={activeEnvironment.description}
-								>
-									{activeEnvironment.label}
-								</span>
-								{#if connectionStore.activeConnection.sshTunnel}
-									<span
-										class="border-info-border bg-info-soft text-info-foreground inline-flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-semibold"
-										title="Connected through an SSH tunnel"
-									>
-										<Network class="h-2.5 w-2.5" aria-hidden="true" />
-										SSH
-									</span>
-								{/if}
-								{#if connectionStore.activeConnection.readOnly}
-									<span
-										class="text-muted-foreground flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-semibold"
-										title={connectionStore.activeConnection.writeUnlocked
-											? 'Writes temporarily unlocked'
-											: 'Database writes are blocked'}
-									>
-										{#if connectionStore.activeConnection.writeUnlocked}
-											<Unlock class="h-2.5 w-2.5" aria-hidden="true" />
-											Unlocked
-										{:else}
-											<Lock class="h-2.5 w-2.5" aria-hidden="true" />
-											Read only
-										{/if}
-									</span>
-								{/if}
-							</span>
+						<span class="min-w-0 truncate text-[12.5px] font-semibold tracking-[-0.01em]">
+							{connectionStore.activeConnection.name || connectionStore.activeConnection.database}
+						</span>
+						{#if activeEnvironment.value !== 'unclassified'}
 							<span
-								class="text-muted-foreground block max-w-[380px] truncate font-mono text-[10px]"
+								class="inline-flex h-4.5 shrink-0 items-center gap-1 rounded border px-1.5 text-[10px] leading-none font-semibold {activeEnvironment.toneClass}"
+								title={activeEnvironment.description}
 							>
-								{providerOption(connectionStore.activeConnection.driver).name} ·
-								{connectionEndpoint(connectionStore.activeConnection)}
+								<span
+									class="h-1.5 w-1.5 rounded-full {activeEnvironment.dotClass}"
+									aria-hidden="true"
+								></span>
+								{shortEnvironmentLabel(activeEnvironment.value, activeEnvironment.label)}
 							</span>
-						</span>
+						{/if}
+						{#if connectionStore.activeConnection.sshTunnel}
+							<span
+								class="border-info-border bg-info-soft text-info-foreground inline-flex h-4.5 shrink-0 items-center gap-0.5 rounded border px-1.5 text-[10px] leading-none font-semibold"
+								title="Connected through an SSH tunnel"
+							>
+								<Network class="h-2.5 w-2.5" aria-hidden="true" />
+								SSH
+							</span>
+						{/if}
+						{#if connectionStore.activeConnection.readOnly}
+							<span
+								class="text-muted-foreground inline-flex h-4.5 shrink-0 items-center gap-0.5 rounded border px-1.5 text-[10px] leading-none font-semibold"
+								title={connectionStore.activeConnection.writeUnlocked
+									? 'Writes temporarily unlocked'
+									: 'Database writes are blocked'}
+							>
+								{#if connectionStore.activeConnection.writeUnlocked}
+									<Unlock class="h-2.5 w-2.5" aria-hidden="true" />
+								{:else}
+									<Lock class="h-2.5 w-2.5" aria-hidden="true" />
+								{/if}
+							</span>
+						{/if}
 					{:else}
-						<span
-							class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-[var(--surface-sunken)]"
-						>
-							<Plug class="text-muted-foreground h-3.5 w-3.5" />
-						</span>
+						<Plug class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
 						<span class="text-xs font-semibold">No active connection</span>
 					{/if}
 					<ChevronDown
-						class="text-muted-foreground ml-auto h-3.5 w-3.5 shrink-0 transition-transform {$connOpen
+						class="text-muted-foreground h-3.5 w-3.5 shrink-0 transition-transform {$connOpen
 							? 'rotate-180'
 							: ''}"
 					/>
