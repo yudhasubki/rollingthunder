@@ -702,6 +702,16 @@ export function SwitchConnection(connectionID: string): $CancellablePromise<resp
 }
 
 /**
+ * TestConnection verifies reachability, credentials, TLS, and optional SSH tunnel
+ * without mutating saved profiles or adding an active workspace session.
+ */
+export function TestConnection(req: $models.TestConnectionRequest): $CancellablePromise<response$0.BaseResponse<$models.TestConnectionResponse>> {
+    return $Call.ByID(2603021432, req).then(($result: any) => {
+        return $$createType129($result);
+    });
+}
+
+/**
  * TruncateTable removes all rows from a table
  */
 export function TruncateTable(connectionID: string, table: database$0.Table): $CancellablePromise<response$0.BaseResponse<boolean>> {
@@ -870,3 +880,5 @@ const $$createType124 = mcpstore$0.Client.createFrom;
 const $$createType125 = response$0.BaseResponse.createFrom($$createType124);
 const $$createType126 = mcpstore$0.ConnectionPolicy.createFrom;
 const $$createType127 = response$0.BaseResponse.createFrom($$createType126);
+const $$createType128 = $models.TestConnectionResponse.createFrom;
+const $$createType129 = response$0.BaseResponse.createFrom($$createType128);

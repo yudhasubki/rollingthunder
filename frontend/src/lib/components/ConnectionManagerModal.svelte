@@ -3,6 +3,7 @@
 	import {
 		Connect,
 		ConnectWithProfile,
+		TestConnection,
 		ChooseOracleTNSFile,
 		ChooseOracleWalletDirectory,
 		ChooseSQLiteDatabaseFile,
@@ -27,6 +28,8 @@
 	import { parseConnectionURL } from '$lib/connection/urlParser';
 	import { createServiceError } from '$lib/errors/service';
 	import FilterCombobox from '$lib/components/ui/FilterCombobox.svelte';
+	import FolderCombobox from '$lib/components/ui/FolderCombobox.svelte';
+	import TagChipInput from '$lib/components/ui/TagChipInput.svelte';
 	import DatabaseIcon from '$lib/components/ui/DatabaseIcon.svelte';
 	import { database, db } from '$lib/bindings/models';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
@@ -43,7 +46,6 @@
 		SQL_SERVER_AUTH_MODES,
 		SSH_AUTH_OPTIONS,
 		SSL_OPTIONS,
-		connectionEnvironmentOption,
 		normalizeConnectionAccessMode,
 		normalizeConnectionEnvironment,
 		normalizeTLSModeForProvider,
@@ -57,29 +59,26 @@
 		type TLSMode
 	} from '$lib/config/application';
 	import {
+		Activity,
 		AlertCircle,
 		ArrowLeft,
 		Check,
-		ChevronDown,
-		Database,
 		Eye,
 		EyeOff,
 		FilePlus2,
 		FolderOpen,
 		Link2,
 		Loader2,
-		Lock,
 		Network,
 		Play,
-		Plus,
 		Save,
-		Search,
-		Server,
 		ShieldCheck,
 		Trash2,
 		Unplug,
 		X
 	} from 'lucide-svelte';
+
+	type FormTab = 'general' | 'ssh' | 'tls' | 'safety';
 
 	interface Props {
 		open: boolean;
@@ -87,6 +86,8 @@
 		onConnected?: () => void;
 		initialProfileId?: string | null;
 		startNew?: boolean;
+		initialDriver?: ProviderId | null;
+		initialShowUrlImport?: boolean;
 	}
 
 	let {
@@ -94,19 +95,13 @@
 		onClose,
 		onConnected = () => {},
 		initialProfileId = null,
-		startNew = false
+		startNew = false,
+		initialDriver = null,
+		initialShowUrlImport = false
 	}: Props = $props();
 
 	const providers = DATABASE_PROVIDERS;
 	const sshAuthOptions = SSH_AUTH_OPTIONS.map((option) => ({ ...option }));
-	const environmentOptions = CONNECTION_ENVIRONMENTS.map(({ value, label }) => ({
-		value,
-		label
-	}));
-	const accessModeOptions = CONNECTION_ACCESS_MODES.map(({ value, label }) => ({
-		value,
-		label
-	}));
 	const oracleConnectionModeOptions = ORACLE_CONNECTION_MODES.map((option) => ({ ...option }));
 	const sqlServerAuthModeOptions = SQL_SERVER_AUTH_MODES.map(({ value, label }) => ({
 		value,
@@ -114,17 +109,15 @@
 	}));
 
 	let profiles = $state<db.SavedConnection[]>([]);
-	let searchQuery = $state('');
-	let loadingProfiles = $state(false);
 	let editingId = $state<string | null>(null);
-	let action = $state<'save' | 'connect' | 'delete' | null>(null);
+	let activeTab = $state<FormTab>('general');
+	let action = $state<'save' | 'test' | 'connect' | 'delete' | null>(null);
 	let message = $state('');
 	let messageLevel = $state<'info' | 'error' | 'success'>('info');
 	let deleteConfirm = $state(false);
 	let showPassword = $state(false);
 	let hasStoredPassword = $state(false);
 	let clearPasswordConfirm = $state(false);
-	let sshExpanded = $state(false);
 	let sshEnabled = $state(false);
 	let sshHost = $state('');
 	let sshPort = $state(CONNECTION_DEFAULTS.sshPort);
@@ -168,7 +161,7 @@
 	let accessMode = $state<ConnectionAccessMode>(CONNECTION_DEFAULTS.accessMode);
 	let accessModeTouched = $state(false);
 	let folder = $state('');
-	let tagsText = $state('');
+	let tags = $state<string[]>([]);
 	let host = $state(CONNECTION_DEFAULTS.host);
 	let port = $state(
 		DATABASE_PROVIDERS.find((item) => item.id === CONNECTION_DEFAULTS.provider)?.defaultPort ?? ''
@@ -184,29 +177,22 @@
 	let importUrlText = $state('');
 	let showUrlImport = $state(false);
 
-	const filteredProfiles = $derived(
-		searchQuery.trim()
-			? profiles.filter((profile) => {
-					const config = profile.config;
-					return `${config.name} ${config.driver || CONNECTION_DEFAULTS.provider} ${config.host} ${config.db} ${config.folder || ''} ${(config.tags || []).join(' ')}`
-						.toLowerCase()
-						.includes(searchQuery.trim().toLowerCase());
-				})
-			: profiles
-	);
-	const groupedProfiles = $derived.by(() => {
-		const groups = new Map<string, db.SavedConnection[]>();
-		for (const profile of filteredProfiles) {
-			const group = profile.config.folder?.trim() || 'Ungrouped';
-			groups.set(group, [...(groups.get(group) || []), profile]);
+	const existingFolders = $derived.by(() => {
+		const list: string[] = [];
+		for (const p of profiles) {
+			if (p.config.folder?.trim()) list.push(p.config.folder.trim());
 		}
-		return [...groups.entries()]
-			.sort(([left], [right]) => {
-				if (left === 'Ungrouped') return 1;
-				if (right === 'Ungrouped') return -1;
-				return left.localeCompare(right);
-			})
-			.map(([name, items]) => ({ name, items }));
+		return list;
+	});
+
+	const existingTags = $derived.by(() => {
+		const list: string[] = [];
+		for (const p of profiles) {
+			for (const tag of p.config.tags || []) {
+				if (tag.trim()) list.push(tag.trim());
+			}
+		}
+		return list;
 	});
 
 	const oracleUsesTNS = $derived(provider === 'oracle' && oracleConnectionMode === 'tns');
@@ -284,10 +270,55 @@
 		return `${host || 'host'}:${port || 'port'} / ${databaseName || 'database'}`;
 	});
 	const selectedProvider = $derived(providers.find((item) => item.id === provider) ?? null);
+	const sshUnavailableReason = $derived.by(() => {
+		if (sqlServerIntegrated) {
+			return 'Windows Integrated authentication must preserve the SQL Server identity for SSPI and cannot be routed through an SSH tunnel.';
+		}
+		if (oracleUsesTNS) {
+			return 'TNS descriptors define their own endpoints. Switch Oracle to Direct mode to route through an SSH tunnel.';
+		}
+		if (oracleUsesWallet) {
+			return 'Oracle Wallet certificate verification targets the configured Oracle endpoint directly.';
+		}
+		return '';
+	});
+	const visibleTabs = $derived.by<{ id: FormTab; label: string; hint?: string }[]>(() => {
+		const envHint =
+			connectionEnvironment === 'production'
+				? 'Prod'
+				: connectionEnvironment === 'staging'
+					? 'Staging'
+					: connectionEnvironment === 'development'
+						? 'Dev'
+						: '';
+		if (provider === 'sqlite') {
+			return [
+				{ id: 'general', label: 'General' },
+				{ id: 'safety', label: 'Safety & Tags', hint: envHint || undefined }
+			];
+		}
+		return [
+			{ id: 'general', label: 'General' },
+			{ id: 'ssh', label: 'SSH Tunnel', hint: sshEnabled ? 'On' : undefined },
+			{
+				id: 'tls',
+				label: 'TLS / SSL',
+				hint: sslMode !== 'disable' ? sslMode : oracleUsesWallet ? 'Wallet' : undefined
+			},
+			{ id: 'safety', label: 'Safety & Tags', hint: envHint || undefined }
+		];
+	});
+
+	$effect(() => {
+		if (!visibleTabs.some((t) => t.id === activeTab)) {
+			activeTab = 'general';
+		}
+	});
 
 	$effect(() => {
 		if (open && !loadedForOpen) {
 			loadedForOpen = true;
+			activeTab = 'general';
 			void loadProfiles(initialProfileId, startNew);
 			void loadSSHConfigHosts();
 		} else if (!open) {
@@ -312,7 +343,6 @@
 	});
 
 	async function loadProfiles(selectId?: string | null, createNew = false) {
-		loadingProfiles = true;
 		try {
 			const response = await GetSavedConnections();
 			if (response.errors?.length) {
@@ -322,6 +352,13 @@
 
 			if (createNew) {
 				newProfile();
+				if (initialDriver) {
+					const found = providers.find((item) => item.id === initialDriver);
+					if (found) selectProvider(found);
+				}
+				if (initialShowUrlImport) {
+					showUrlImport = true;
+				}
 				return;
 			}
 
@@ -333,11 +370,11 @@
 				selectProfile(currentProfile);
 			} else if (profiles.length > 0 && editingId === null && !connectionName) {
 				selectProfile(profiles[0]);
+			} else if (profiles.length === 0) {
+				newProfile();
 			}
 		} catch (error: any) {
 			showMessage(error?.message || 'Could not load saved connections', 'error');
-		} finally {
-			loadingProfiles = false;
 		}
 	}
 
@@ -358,35 +395,25 @@
 		accessMode = normalizeConnectionAccessMode(config.accessMode, config.environment);
 		accessModeTouched = true;
 		folder = config.folder || '';
-		tagsText = (config.tags || []).join(', ');
-		const profileProvider = (config.driver as ProviderId) || CONNECTION_DEFAULTS.provider;
-		host =
-			profileProvider === 'sqlite'
-				? ''
-				: profileProvider === 'dynamodb'
-					? config.host || ''
-					: config.host || CONNECTION_DEFAULTS.host;
-		port =
-			profileProvider === 'sqlite'
-				? ''
-				: profileProvider === 'dynamodb'
-					? config.port || ''
-					: config.port ||
-						providers.find((item) => item.id === profileProvider)?.defaultPort ||
-						DATABASE_PROVIDERS.find((item) => item.id === CONNECTION_DEFAULTS.provider)
-							?.defaultPort ||
-						'';
+		tags = [...(config.tags || [])];
+		host = config.host || '';
+		port = config.port || '';
 		username = config.user || '';
 		password = '';
 		hasStoredPassword = Boolean(profile.hasPassword);
 		clearPasswordConfirm = false;
+		showPassword = false;
 		databaseName = config.db || '';
-		sslMode = normalizeTLSModeForProvider(config.sslMode, profileProvider);
+		const rawDriver = (config.driver || CONNECTION_DEFAULTS.provider).toLowerCase();
+		const profileProvider = (rawDriver === 'mariadb' ? 'mysql' : rawDriver) as ProviderId;
+		sslMode = normalizeTLSModeForProvider(
+			config.sslMode || CONNECTION_DEFAULTS.sslMode,
+			profileProvider
+		);
 		sslRootCert = config.sslRootCert || '';
 		sslCert = config.sslCert || '';
 		sslKey = config.sslKey || '';
 		sshEnabled = Boolean(config.sshEnabled);
-		sshExpanded = Boolean(config.sshEnabled);
 		sshHost = config.sshHost || '';
 		sshPort = config.sshPort || CONNECTION_DEFAULTS.sshPort;
 		sshUser = config.sshUser || '';
@@ -424,7 +451,9 @@
 		sqlServerEntraClientId = config.sqlServerEntraClientId || '';
 		sqlServerEntraTenantId = config.sqlServerEntraTenantId || '';
 		provider = profileProvider;
+		activeTab = 'general';
 		deleteConfirm = false;
+		showUrlImport = false;
 		message = '';
 	}
 
@@ -435,7 +464,7 @@
 		accessMode = CONNECTION_DEFAULTS.accessMode;
 		accessModeTouched = false;
 		folder = '';
-		tagsText = '';
+		tags = [];
 		host = CONNECTION_DEFAULTS.host;
 		port =
 			DATABASE_PROVIDERS.find((item) => item.id === CONNECTION_DEFAULTS.provider)?.defaultPort ??
@@ -449,7 +478,6 @@
 		sslRootCert = '';
 		sslCert = '';
 		sslKey = '';
-		sshExpanded = false;
 		sshEnabled = false;
 		sshHost = '';
 		sshPort = CONNECTION_DEFAULTS.sshPort;
@@ -482,6 +510,7 @@
 		sqlServerEntraClientId = '';
 		sqlServerEntraTenantId = '';
 		provider = '';
+		activeTab = 'general';
 		deleteConfirm = false;
 		showPassword = false;
 		importUrlText = '';
@@ -503,10 +532,14 @@
 				oracleConnectionMode = 'direct';
 			}
 			if (!connectionName.trim()) {
-				connectionName = parsed.suggestedName;
+				connectionName =
+					parsed.provider === 'sqlite'
+						? parsed.database.split(/[\\/]/).pop() || 'SQLite'
+						: parsed.database || parsed.host || 'Imported connection';
 			}
-			importUrlText = '';
 			showUrlImport = false;
+			importUrlText = '';
+			activeTab = 'general';
 			const providerLabel =
 				providers.find((item) => item.id === parsed.provider)?.name || parsed.provider;
 			showMessage(`Imported ${providerLabel} connection details from URL.`, 'success');
@@ -540,7 +573,7 @@
 			tabsStore.closeConnectionTabs(activeEditingSession.id);
 			window.dispatchEvent(new CustomEvent('connection-switched'));
 			showMessage(
-				`Disconnected from “${editingProfile.config.name || editingProfile.config.db}”.`,
+				`Disconnected from "${editingProfile.config.name || editingProfile.config.db}".`,
 				'info'
 			);
 		}
@@ -558,10 +591,7 @@
 			environment: connectionEnvironment,
 			accessMode,
 			folder: folder.trim(),
-			tags: tagsText
-				.split(',')
-				.map((tag) => tag.trim())
-				.filter(Boolean),
+			tags: tags.map((tag) => tag.trim()).filter(Boolean),
 			driver: provider || CONNECTION_DEFAULTS.provider,
 			host: sqlite || oracleTNS ? '' : host.trim(),
 			port: sqlite || oracleTNS ? '' : port.trim(),
@@ -599,6 +629,7 @@
 
 	function validate(requireName = true) {
 		if (requireName && !connectionName.trim()) {
+			activeTab = 'general';
 			showMessage('Add a profile name before saving.', 'error');
 			return false;
 		}
@@ -607,10 +638,12 @@
 			return false;
 		}
 		if (!tlsModeAvailableForProvider(sslMode, provider)) {
+			activeTab = 'tls';
 			showMessage('Strict (TDS 8.0) TLS is available only for SQL Server.', 'error');
 			return false;
 		}
 		if (provider === 'sqlite' && !databaseName.trim()) {
+			activeTab = 'general';
 			showMessage('Choose an existing SQLite file or a path for a new database.', 'error');
 			return false;
 		}
@@ -619,11 +652,13 @@
 			oracleConnectionMode === 'tns' &&
 			(!oracleTnsConfigPath.trim() || !oracleTnsAlias.trim())
 		) {
+			activeTab = 'general';
 			showMessage('Choose a tnsnames.ora file and TNS alias.', 'error');
 			return false;
 		}
 		if (provider === 'dynamodb') {
 			if (!databaseName.trim()) {
+				activeTab = 'general';
 				showMessage('Enter an AWS region (for example us-east-1 or ap-southeast-1).', 'error');
 				return false;
 			}
@@ -632,6 +667,7 @@
 			(host.trim().startsWith('mongodb://') || host.trim().startsWith('mongodb+srv://'))
 		) {
 			if (!databaseName.trim()) {
+				activeTab = 'general';
 				showMessage('Database name is required.', 'error');
 				return false;
 			}
@@ -640,6 +676,7 @@
 			!(provider === 'oracle' && oracleConnectionMode === 'tns') &&
 			(!host.trim() || !port.trim() || !databaseName.trim())
 		) {
+			activeTab = 'general';
 			showMessage(
 				`Host, port, and ${selectedProvider?.databaseLabel.toLowerCase() || 'database'} are required.`,
 				'error'
@@ -651,6 +688,7 @@
 				(sqlServerAuthMode === 'sql' || sqlServerAuthMode === 'entra-password') &&
 				!username.trim()
 			) {
+				activeTab = 'general';
 				showMessage(
 					'Enter the username required by the selected SQL Server authentication.',
 					'error'
@@ -658,6 +696,7 @@
 				return false;
 			}
 			if (sqlServerUsesPassword && !password && !(editingId && storedPasswordMatchesAuth)) {
+				activeTab = 'general';
 				showMessage(
 					sqlServerAuthMode === 'entra-service-principal'
 						? 'Enter the Microsoft Entra client secret.'
@@ -671,14 +710,17 @@
 				sqlServerAuthMode !== 'entra-managed-identity' &&
 				!sqlServerEntraClientId.trim()
 			) {
+				activeTab = 'general';
 				showMessage('Enter the Microsoft Entra application client ID.', 'error');
 				return false;
 			}
 			if (sqlServerUsesTenantId && !sqlServerEntraTenantId.trim()) {
+				activeTab = 'general';
 				showMessage('Enter the Microsoft Entra tenant ID.', 'error');
 				return false;
 			}
 			if (sqlServerAuthMode.startsWith('entra-') && sslMode === 'disable') {
+				activeTab = 'tls';
 				showMessage('Microsoft Entra authentication requires encrypted SQL Server TLS.', 'error');
 				return false;
 			}
@@ -689,23 +731,24 @@
 			!oracleWalletPassword &&
 			!(editingId && hasStoredOracleWalletPassword)
 		) {
+			activeTab = 'tls';
 			showMessage('Enter the password for the selected Oracle Wallet.', 'error');
 			return false;
 		}
 		if (provider !== 'sqlite' && sshEnabled) {
 			if (!sshHost.trim() || !sshUser.trim()) {
+				activeTab = 'ssh';
 				showMessage('SSH host and username are required when the tunnel is enabled.', 'error');
-				sshExpanded = true;
 				return false;
 			}
 			if (sshAuthMode === 'password' && !sshPassword && !(editingId && hasStoredSSHPassword)) {
+				activeTab = 'ssh';
 				showMessage('Enter the SSH password or choose another authentication method.', 'error');
-				sshExpanded = true;
 				return false;
 			}
 			if (sshAuthMode === 'private-key' && !sshPrivateKeyPath.trim()) {
+				activeTab = 'ssh';
 				showMessage('Choose an SSH private key for private-key authentication.', 'error');
-				sshExpanded = true;
 				return false;
 			}
 		}
@@ -734,6 +777,7 @@
 		}
 		sslMode = normalizeTLSModeForProvider(sslMode, nextProvider.id);
 		provider = nextProvider.id;
+		activeTab = 'general';
 		if (nextProvider.id !== 'oracle') {
 			oracleConnectionMode = CONNECTION_DEFAULTS.oracleConnectionMode;
 			oracleTnsConfigPath = '';
@@ -763,7 +807,6 @@
 			password = '';
 			sslMode = CONNECTION_DEFAULTS.sslMode;
 			sshEnabled = false;
-			sshExpanded = false;
 		} else if (nextProvider.id === 'dynamodb') {
 			if (host === CONNECTION_DEFAULTS.host) host = '';
 			if (
@@ -818,36 +861,8 @@
 		}
 		if (nextMode === 'integrated') {
 			sshEnabled = false;
-			sshExpanded = false;
 		}
 		message = '';
-	}
-
-	function profileEndpoint(profile: db.SavedConnection): string {
-		const config = profile.config;
-		if ((config.driver || CONNECTION_DEFAULTS.provider) === 'sqlite') return config.db;
-		if ((config.driver || CONNECTION_DEFAULTS.provider) === 'redis') {
-			return `${config.host}:${config.port || '6379'} / db ${config.db || '0'}`;
-		}
-		if ((config.driver || CONNECTION_DEFAULTS.provider) === 'dynamodb') {
-			return config.host
-				? `${config.host}${config.port ? `:${config.port}` : ''} · ${config.db || 'us-east-1'}`
-				: `AWS · ${config.db || 'us-east-1'}`;
-		}
-		if (
-			(config.driver || CONNECTION_DEFAULTS.provider) === 'mongodb' &&
-			config.host?.startsWith('mongodb')
-		) {
-			return config.host;
-		}
-		if (
-			(config.driver || CONNECTION_DEFAULTS.provider) === 'oracle' &&
-			config.oracleConnectionMode === 'tns'
-		) {
-			const file = config.oracleTnsConfigPath?.split(/[\\/]/).pop() || 'tnsnames.ora';
-			return `${config.oracleTnsAlias || config.db} · ${file}`;
-		}
-		return `${config.host}:${config.port}/${config.db}`;
 	}
 
 	async function loadSSHConfigHosts() {
@@ -867,7 +882,6 @@
 		if (!entry) return;
 		selectedSSHConfigAlias = alias;
 		sshEnabled = true;
-		sshExpanded = true;
 		sshHost = entry.hostName || entry.alias;
 		sshPort = entry.port || CONNECTION_DEFAULTS.sshPort;
 		if (entry.user) sshUser = entry.user;
@@ -964,7 +978,6 @@
 				oracleTnsAlias = oracleTnsAliases[0] || '';
 			}
 			sshEnabled = false;
-			sshExpanded = false;
 			if (!connectionName.trim() && oracleTnsAlias) connectionName = oracleTnsAlias;
 			showMessage(
 				`Loaded ${oracleTnsAliases.length} TNS ${oracleTnsAliases.length === 1 ? 'alias' : 'aliases'}.`,
@@ -996,7 +1009,6 @@
 			sslCert = '';
 			sslKey = '';
 			sshEnabled = false;
-			sshExpanded = false;
 			showMessage(
 				oracleWalletHasAutoLogin
 					? 'Oracle Wallet selected. Auto-login credentials are available.'
@@ -1018,6 +1030,55 @@
 		clearOracleWalletPasswordConfirm = false;
 	}
 
+	async function testProfileConnection() {
+		if (!validate(false)) return;
+		const attemptID = createConnectionAttemptID();
+		action = 'test';
+		connectionAttemptID = attemptID;
+		connectionElapsedSeconds = 0;
+		cancellingConnection = false;
+		stopConnectionElapsedTimer?.();
+		stopConnectionElapsedTimer = startConnectionElapsedTimer((seconds) => {
+			connectionElapsedSeconds = seconds;
+		});
+		showMessage(`Testing connection to ${endpoint}…`, 'info');
+
+		try {
+			const response = await TestConnection(
+				new db.TestConnectionRequest({
+					profileId: editingId || '',
+					driver: provider || CONNECTION_DEFAULTS.provider,
+					config: buildConfig(),
+					attemptId: attemptID
+				})
+			);
+			if (response.errors?.length || !response.data?.reachable) {
+				throw createServiceError(response.errors?.[0], 'Connection test failed');
+			}
+			const engineInfo = [response.data.engine, response.data.version].filter(Boolean).join(' ');
+			const summary = engineInfo
+				? `Connection verified · ${engineInfo} · ${response.data.latencyMs}ms`
+				: `Connection verified · ${response.data.latencyMs}ms`;
+			showMessage(summary, 'success');
+		} catch (error: any) {
+			const detail = error?.message || 'Connection test failed';
+			showMessage(
+				detail,
+				error?.code === 'CONNECTION_CANCELLED' || detail.toLowerCase().includes('cancelled')
+					? 'info'
+					: 'error'
+			);
+		} finally {
+			if (connectionAttemptID === attemptID) {
+				connectionAttemptID = null;
+				stopConnectionElapsedTimer?.();
+				stopConnectionElapsedTimer = null;
+			}
+			cancellingConnection = false;
+			action = null;
+		}
+	}
+
 	async function saveProfile() {
 		if (!validate()) return;
 		action = 'save';
@@ -1034,7 +1095,7 @@
 			const savedId = response.data?.id || editingId;
 			await loadProfiles(savedId);
 			showMessage('Connection profile saved.', 'success');
-			updateStatus(`Saved connection profile “${connectionName}”`, 'success');
+			updateStatus(`Saved connection profile "${connectionName}"`, 'success');
 		} catch (error: any) {
 			showMessage(error?.message || 'Could not save connection profile', 'error');
 		} finally {
@@ -1132,7 +1193,7 @@
 		if (!editingId || !hasStoredPassword || action !== null) return;
 		if (!clearPasswordConfirm) {
 			clearPasswordConfirm = true;
-			showMessage('Press “Remove stored password” again to confirm.', 'info');
+			showMessage('Press "Remove stored password" again to confirm.', 'info');
 			return;
 		}
 		action = 'save';
@@ -1158,7 +1219,7 @@
 			return;
 		if (!clearSSHCredentialsConfirm) {
 			clearSSHCredentialsConfirm = true;
-			showMessage('Press “Remove stored SSH secret” again to confirm.', 'info');
+			showMessage('Press "Remove stored SSH secret" again to confirm.', 'info');
 			return;
 		}
 		action = 'save';
@@ -1188,7 +1249,7 @@
 		if (!editingId || !hasStoredOracleWalletPassword || action !== null) return;
 		if (!clearOracleWalletPasswordConfirm) {
 			clearOracleWalletPasswordConfirm = true;
-			showMessage('Press “Remove Wallet password” again to confirm.', 'info');
+			showMessage('Press "Remove Wallet password" again to confirm.', 'info');
 			return;
 		}
 		action = 'save';
@@ -1236,15 +1297,21 @@
 				throw createServiceError(response.errors[0], 'Could not delete connection profile');
 			}
 			const deletedName = connectionName;
-			newProfile();
-			await loadProfiles();
-			showMessage(`Deleted “${deletedName}”.`, 'success');
+			updateStatus(`Deleted connection profile "${deletedName}"`, 'info');
+			onClose();
 		} catch (error: any) {
 			showMessage(error?.message || 'Could not delete connection profile', 'error');
 		} finally {
 			action = null;
 			deleteConfirm = false;
 		}
+	}
+
+	function shortEnvLabel(value: string, fallback: string): string {
+		if (value === 'production') return 'Prod';
+		if (value === 'development') return 'Dev';
+		if (value === 'unclassified') return 'None';
+		return fallback;
 	}
 </script>
 
@@ -1259,145 +1326,26 @@
 
 		<div
 			use:focusTrap
-			class="rt-popover relative flex h-[min(660px,calc(100vh-40px))] w-[min(940px,calc(100vw-40px))] flex-col overflow-hidden rounded-xl"
+			class="rt-popover relative flex max-h-[min(640px,calc(100vh-40px))] w-[min(640px,calc(100vw-40px))] flex-col overflow-hidden rounded-xl bg-[var(--surface-raised)]"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="connection-manager-title"
 		>
-			<div class="grid min-h-0 flex-1 grid-cols-[252px_minmax(0,1fr)]">
-				<aside class="flex min-h-0 flex-col border-r bg-[var(--sidebar)]">
-					<div class="flex h-12 shrink-0 items-center justify-between border-b px-3.5">
-						<h2 id="connection-manager-title" class="text-[13px] font-bold tracking-[-0.01em]">
-							Connections
-						</h2>
-						<span class="text-muted-foreground font-mono text-[11px] tabular-nums">
-							{filteredProfiles.length}
-						</span>
-					</div>
-
-					<div class="flex shrink-0 items-center gap-1.5 border-b p-2">
-						<div class="relative min-w-0 flex-1">
-							<Search
-								class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
-								aria-hidden="true"
-							/>
-							<input
-								type="search"
-								aria-label="Search saved profiles"
-								class="rt-input h-8 w-full pr-2.5 pl-8 text-[12px]"
-								placeholder="Filter profiles…"
-								bind:value={searchQuery}
-							/>
-						</div>
-						<button
-							type="button"
-							class="rt-primary-button inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md"
-							onclick={newProfile}
-							title="New connection"
-							aria-label="New connection"
-						>
-							<Plus class="h-4 w-4" aria-hidden="true" />
-						</button>
-					</div>
-
-					<div class="min-h-0 flex-1 overflow-auto p-2">
-						{#if loadingProfiles}
-							<div
-								class="text-muted-foreground flex items-center justify-center gap-2 py-10 text-[12px]"
-							>
-								<Loader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-								Loading profiles
-							</div>
-						{:else if filteredProfiles.length === 0}
-							<div class="text-muted-foreground px-4 py-10 text-center">
-								<Database class="mx-auto h-5 w-5 opacity-60" aria-hidden="true" />
-								<p class="mt-2 text-[12px] font-semibold">
-									{searchQuery ? 'No matching profiles' : 'No saved profiles'}
-								</p>
-							</div>
-						{:else}
-							<div class="space-y-3">
-								{#each groupedProfiles as group (group.name)}
-									<div>
-										<div
-											class="text-muted-foreground flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold"
-										>
-											<FolderOpen class="h-3 w-3" aria-hidden="true" />
-											<span class="min-w-0 flex-1 truncate">{group.name}</span>
-											<span class="font-mono text-[10px] tabular-nums">{group.items.length}</span>
-										</div>
-										<div class="space-y-1">
-											{#each group.items as profile (profile.id)}
-												{@const profileProvider =
-													providers.find(
-														(item) =>
-															item.id === (profile.config.driver || CONNECTION_DEFAULTS.provider)
-													) ?? providers[0]}
-												{@const profileEnvironment = connectionEnvironmentOption(
-													profile.config.environment
-												)}
-												{@const activeSession = findActiveConnection(profile)}
-												<button
-													type="button"
-													class="group relative flex w-full cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-2 text-left transition-colors {editingId ===
-													profile.id
-														? 'text-foreground border-border bg-[var(--surface-raised)]'
-														: 'text-muted-foreground hover:text-foreground border-transparent hover:bg-[var(--surface-hover)]'}"
-													onclick={() => selectProfile(profile)}
-												>
-													{#if editingId === profile.id}
-														<span
-															class="bg-primary absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r"
-															aria-hidden="true"
-														></span>
-													{/if}
-													<DatabaseIcon
-														driver={profileProvider.id}
-														framed
-														frameClass="h-7 w-7 rounded"
-														class="h-4 w-4"
-													/>
-													<span class="min-w-0 flex-1">
-														<span class="block truncate text-[12px] font-semibold">
-															{profile.config.name || 'Unnamed profile'}
-														</span>
-														<span class="mt-0.5 block truncate font-mono text-[10px]">
-															{profile.config.tags?.[0]
-																? `${profile.config.tags[0]} · ${profileEndpoint(profile)}`
-																: profileEndpoint(profile)}
-														</span>
-													</span>
-													<span
-														class="h-2 w-2 shrink-0 rounded-full {profileEnvironment.dotClass}"
-														title={profileEnvironment.label}
-													></span>
-													{#if activeSession}
-														<span class="bg-success h-2 w-2 shrink-0 rounded-full" title="Connected"
-														></span>
-													{/if}
-												</button>
-											{/each}
-										</div>
-									</div>
-								{/each}
-							</div>
-						{/if}
-					</div>
-				</aside>
-
-				<form
-					class="rt-connection-form flex min-h-0 min-w-0 flex-col bg-[var(--surface-raised)]"
-					onsubmit={(event) => {
-						event.preventDefault();
-						void connectProfile();
-					}}
-				>
-					<div class="flex h-12 shrink-0 items-center justify-between gap-3 border-b px-5">
-						<div class="flex min-w-0 items-center gap-2.5">
-							{#if selectedProvider}
+			<form
+				class="flex min-h-0 flex-1 flex-col"
+				onsubmit={(event) => {
+					event.preventDefault();
+					void connectProfile();
+				}}
+			>
+				<!-- Header -->
+				<header class="flex h-12 shrink-0 items-center justify-between gap-3 border-b px-5">
+					<div class="flex min-w-0 items-center gap-2.5">
+						{#if selectedProvider}
+							{#if !editingId}
 								<button
 									type="button"
-									class="rt-toolbar-button h-7 shrink-0 cursor-pointer gap-1 px-2 text-[11px] font-medium"
+									class="rt-toolbar-button h-7 shrink-0 cursor-pointer gap-1 px-2 text-[11.5px] font-medium"
 									onclick={() => {
 										provider = '';
 										message = '';
@@ -1406,1065 +1354,1243 @@
 									aria-label="Back to database providers"
 								>
 									<ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
-									Engines
+									<span>Engines</span>
 								</button>
-								<DatabaseIcon
-									driver={selectedProvider.id}
-									framed
-									frameClass="h-7 w-7 rounded-md"
-									class="h-4 w-4"
-								/>
-								<div class="min-w-0">
-									<h3 class="truncate text-[13px] font-bold">
-										{connectionName || `New ${selectedProvider.name}`}
-									</h3>
-									<p class="text-muted-foreground truncate font-mono text-[10.5px]">{endpoint}</p>
-								</div>
-							{:else}
-								<h3 class="truncate text-[13px] font-bold">New connection</h3>
 							{/if}
-						</div>
-
-						<div class="flex shrink-0 items-center gap-1.5">
-							{#if selectedProvider}
-								<button
-									type="button"
-									class="rt-toolbar-button h-7 shrink-0 cursor-pointer gap-1.5 px-2.5 text-[11px] font-medium"
-									onclick={() => (showUrlImport = !showUrlImport)}
-									disabled={action !== null}
+							<DatabaseIcon driver={selectedProvider.id} class="h-4.5 w-4.5 shrink-0" />
+							<div class="min-w-0">
+								<h2
+									id="connection-manager-title"
+									class="truncate text-[13px] font-bold tracking-[-0.01em]"
 								>
-									<Link2 class="h-3.5 w-3.5" aria-hidden="true" />
-									Paste URL
-								</button>
-							{/if}
-							<button
-								type="button"
-								class="rt-toolbar-button h-7 w-7 cursor-pointer"
-								onclick={closeModal}
-								disabled={action !== null}
-								aria-label="Close connection manager"
-							>
-								<X class="h-4 w-4" aria-hidden="true" />
-							</button>
-						</div>
-					</div>
-
-					{#if message}
-						<div
-							role="status"
-							aria-live="polite"
-							class="flex shrink-0 items-center gap-2 border-b px-5 py-2.5 text-[12px] font-medium {messageLevel ===
-							'error'
-								? 'border-danger-border bg-danger-soft text-danger-foreground'
-								: messageLevel === 'success'
-									? 'border-success-border bg-success-soft text-success-foreground'
-									: 'text-muted-foreground bg-[var(--surface-sunken)]'}"
-						>
-							{#if action}
-								<Loader2 class="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
-							{:else if messageLevel === 'success'}
-								<Check class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-							{:else}
-								<AlertCircle class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-							{/if}
-							<span class="min-w-0 flex-1 break-words">{message}</span>
-							{#if action === 'connect'}
-								<span class="shrink-0 font-mono text-[11px] tabular-nums">
-									{connectionElapsedSeconds}s / {CONNECTION_TIMEOUT_SECONDS}s
-								</span>
-							{/if}
-						</div>
-					{/if}
-
-					<div class="min-h-0 flex-1 overflow-auto p-5">
-						{#if !selectedProvider}
-							<div class="mx-auto max-w-[580px] space-y-5 py-1">
-								<div>
-									<label
-										for="modal-import-url-step1"
-										class="text-muted-foreground !mb-1.5 !flex items-center gap-1.5 text-[11px] font-semibold"
-									>
-										<Link2 class="text-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-										<span>Quick import from connection URL or .env</span>
-									</label>
-									<div class="flex gap-2">
-										<input
-											id="modal-import-url-step1"
-											type="text"
-											class="rt-input h-9 min-w-0 flex-1 font-mono text-[12px]"
-											placeholder="postgres://, mysql://, redis://, mongodb://, dynamodb://, sqlite://"
-											bind:value={importUrlText}
-											disabled={action !== null}
-											onkeydown={(event) => {
-												if (event.key === 'Enter') {
-													event.preventDefault();
-													applyConnectionURL();
-												}
-											}}
-										/>
-										<button
-											type="button"
-											class="rt-primary-button h-9 shrink-0 cursor-pointer rounded-md px-3.5 text-[12px] font-semibold"
-											onclick={applyConnectionURL}
-											disabled={action !== null || !importUrlText.trim()}
-										>
-											Import
-										</button>
-									</div>
-								</div>
-
-								<div>
-									<div class="mb-2.5 flex items-center justify-between">
-										<span class="text-muted-foreground text-[11px] font-semibold">
-											Select database engine
-										</span>
-										<span class="text-muted-foreground font-mono text-[11px] tabular-nums">
-											{providers.length} engines
-										</span>
-									</div>
-
-									<div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-										{#each providers as item (item.id)}
-											<button
-												type="button"
-												class="group flex flex-col items-start gap-2.5 rounded-xl border p-3 text-left transition-colors {item.available
-													? 'cursor-pointer bg-[var(--surface-sunken)] hover:border-[var(--brand-border)] hover:bg-[var(--brand-soft)]'
-													: 'cursor-not-allowed bg-[var(--surface-sunken)] opacity-55'}"
-												onclick={() => selectProvider(item)}
-												disabled={!item.available}
-											>
-												<div class="flex w-full items-center justify-between">
-													<DatabaseIcon
-														driver={item.id}
-														framed
-														frameClass="h-9 w-9 rounded-lg bg-[var(--surface-raised)]"
-														class="h-5 w-5"
-													/>
-													<span class="text-muted-foreground font-mono text-[10.5px]">
-														{item.id === 'dynamodb'
-															? 'AWS'
-															: item.defaultPort
-																? `:${item.defaultPort}`
-																: 'File'}
-													</span>
-												</div>
-												<div class="min-w-0">
-													<div class="truncate text-[13px] font-semibold">{item.name}</div>
-													<div
-														class="text-muted-foreground mt-0.5 line-clamp-2 text-[11px] leading-snug"
-													>
-														{item.description}
-													</div>
-												</div>
-											</button>
-										{/each}
-									</div>
-								</div>
+									{connectionName || `New ${selectedProvider.name}`}
+								</h2>
+								<p class="text-muted-foreground truncate font-mono text-[11px]">{endpoint}</p>
 							</div>
 						{:else}
-							{#if showUrlImport}
-								<div class="mb-4 rounded-lg border bg-[var(--surface-sunken)] p-3">
-									<div class="flex items-center justify-between gap-2">
-										<label
-											for="modal-import-url-step2"
-											class="!mb-0 !flex items-center gap-1.5 text-[11px] font-semibold"
-										>
-											<Link2 class="text-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-											<span>Autofill from connection URL</span>
-										</label>
-										<button
-											type="button"
-											class="rt-toolbar-button h-6 w-6 cursor-pointer"
-											onclick={() => (showUrlImport = false)}
-											aria-label="Close URL import"
-										>
-											<X class="h-3.5 w-3.5" />
-										</button>
-									</div>
-									<div class="mt-2 flex gap-2">
-										<input
-											id="modal-import-url-step2"
-											type="text"
-											class="rt-input h-8 min-w-0 flex-1 font-mono text-[12px]"
-											placeholder="postgres://user:pass@host:5432/dbname?sslmode=require"
-											bind:value={importUrlText}
-											disabled={action !== null}
-											onkeydown={(event) => {
-												if (event.key === 'Enter') {
-													event.preventDefault();
-													applyConnectionURL();
-												}
-											}}
-										/>
-										<button
-											type="button"
-											class="rt-primary-button h-8 shrink-0 cursor-pointer rounded-md px-3 text-[12px] font-semibold"
-											onclick={applyConnectionURL}
-											disabled={action !== null || !importUrlText.trim()}
-										>
-											Apply
-										</button>
-									</div>
+							<h2
+								id="connection-manager-title"
+								class="truncate text-[13.5px] font-bold tracking-[-0.01em]"
+							>
+								New connection
+							</h2>
+						{/if}
+					</div>
+
+					<div class="flex shrink-0 items-center gap-1.5">
+						{#if selectedProvider}
+							<button
+								type="button"
+								class="rt-secondary-button inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[11.5px] font-medium"
+								onclick={() => (showUrlImport = !showUrlImport)}
+								disabled={action !== null}
+							>
+								<Link2 class="h-3.5 w-3.5" aria-hidden="true" />
+								<span>Paste URL</span>
+							</button>
+						{/if}
+						<button
+							type="button"
+							class="rt-toolbar-button h-7 w-7 cursor-pointer"
+							onclick={closeModal}
+							disabled={action !== null}
+							aria-label="Close connection manager"
+						>
+							<X class="h-4 w-4" aria-hidden="true" />
+						</button>
+					</div>
+				</header>
+
+				<!-- Tab Bar (when an engine is selected) -->
+				{#if selectedProvider}
+					<div
+						class="flex h-10 shrink-0 items-center gap-1 border-b bg-[var(--surface-sunken)] px-5"
+						role="tablist"
+						aria-label="Connection configuration sections"
+					>
+						{#each visibleTabs as tab (tab.id)}
+							{@const selected = activeTab === tab.id}
+							<button
+								type="button"
+								role="tab"
+								aria-selected={selected}
+								class="relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[12px] transition-colors {selected
+									? 'text-foreground bg-[var(--surface-raised)] font-semibold shadow-xs'
+									: 'text-muted-foreground hover:text-foreground font-medium'}"
+								onclick={() => (activeTab = tab.id)}
+							>
+								<span>{tab.label}</span>
+								{#if tab.hint}
+									<span
+										class="bg-muted text-muted-foreground rounded px-1 py-0.5 font-mono text-[10px] leading-none font-medium"
+									>
+										{tab.hint}
+									</span>
+								{/if}
+							</button>
+						{/each}
+					</div>
+				{/if}
+
+				<!-- Status / Test Result Banner -->
+				{#if message}
+					<div
+						role="status"
+						aria-live="polite"
+						class="flex shrink-0 items-center gap-2 border-b px-5 py-2.5 text-[12px] font-medium {messageLevel ===
+						'error'
+							? 'border-danger-border bg-danger-soft text-danger-foreground'
+							: messageLevel === 'success'
+								? 'border-success-border bg-success-soft text-success-foreground'
+								: 'text-muted-foreground bg-[var(--surface-sunken)]'}"
+					>
+						{#if action === 'connect' || action === 'test' || action === 'save'}
+							<Loader2 class="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+						{:else if messageLevel === 'success'}
+							<Check class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+						{:else}
+							<AlertCircle class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+						{/if}
+						<span class="min-w-0 flex-1 break-words">{message}</span>
+						{#if action === 'connect' || action === 'test'}
+							<span class="shrink-0 font-mono text-[11px] tabular-nums">
+								{connectionElapsedSeconds}s / {CONNECTION_TIMEOUT_SECONDS}s
+							</span>
+						{/if}
+					</div>
+				{/if}
+
+				<!-- Body -->
+				<div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+					{#if !selectedProvider}
+						<div class="space-y-5">
+							<div>
+								<label
+									for="modal-import-url-step1"
+									class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+								>
+									Import from connection URL or DSN
+								</label>
+								<div class="flex gap-2">
+									<input
+										id="modal-import-url-step1"
+										type="text"
+										class="rt-input h-8 min-w-0 flex-1 font-mono text-[12.5px]"
+										placeholder="postgres://, mysql://, redis://, mongodb://, dynamodb://, sqlite://"
+										bind:value={importUrlText}
+										disabled={action !== null}
+										onkeydown={(event) => {
+											if (event.key === 'Enter') {
+												event.preventDefault();
+												applyConnectionURL();
+											}
+										}}
+									/>
+									<button
+										type="button"
+										class="rt-secondary-button h-8 shrink-0 cursor-pointer px-3 text-[12px] font-semibold disabled:opacity-50"
+										onclick={applyConnectionURL}
+										disabled={action !== null || !importUrlText.trim()}
+									>
+										Import
+									</button>
 								</div>
-							{/if}
-							<div class="grid grid-cols-2 gap-x-4 gap-y-3.5">
-								<div class="col-span-2 grid grid-cols-[minmax(0,1fr)_156px_156px] gap-3">
+							</div>
+
+							<div>
+								<div class="mb-2 flex items-center justify-between">
+									<span class="text-muted-foreground text-[11.5px] font-medium">
+										Choose database engine
+									</span>
+									<span class="text-muted-foreground font-mono text-[11px] tabular-nums">
+										{providers.length} engines
+									</span>
+								</div>
+
+								<div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+									{#each providers as item (item.id)}
+										<button
+											type="button"
+											class="hover:border-border flex flex-col items-start gap-2 rounded-lg border border-transparent bg-[var(--surface-sunken)] p-3 text-left transition-colors {item.available
+												? 'cursor-pointer hover:bg-[var(--surface-hover)]'
+												: 'cursor-not-allowed opacity-50'}"
+											onclick={() => selectProvider(item)}
+											disabled={!item.available}
+										>
+											<div class="flex w-full items-center justify-between">
+												<DatabaseIcon driver={item.id} class="h-5 w-5" />
+												<span class="text-muted-foreground font-mono text-[10.5px]">
+													{item.id === 'dynamodb'
+														? 'AWS'
+														: item.defaultPort
+															? `:${item.defaultPort}`
+															: 'File'}
+												</span>
+											</div>
+											<div class="min-w-0">
+												<div class="text-foreground truncate text-[12.5px] font-semibold">
+													{item.name}
+												</div>
+												<div
+													class="text-muted-foreground mt-0.5 line-clamp-2 text-[11px] leading-snug"
+												>
+													{item.description}
+												</div>
+											</div>
+										</button>
+									{/each}
+								</div>
+							</div>
+						</div>
+					{:else}
+						{#if showUrlImport}
+							<div class="mb-4 rounded-lg border bg-[var(--surface-sunken)] p-3">
+								<div class="flex items-center justify-between gap-2">
+									<label
+										for="modal-import-url-step2"
+										class="text-muted-foreground text-[11.5px] font-medium"
+									>
+										Autofill from connection URL
+									</label>
+									<button
+										type="button"
+										class="rt-toolbar-button h-6 w-6 cursor-pointer"
+										onclick={() => (showUrlImport = false)}
+										aria-label="Close URL import"
+									>
+										<X class="h-3.5 w-3.5" aria-hidden="true" />
+									</button>
+								</div>
+								<div class="mt-2 flex gap-2">
+									<input
+										id="modal-import-url-step2"
+										type="text"
+										class="rt-input h-8 min-w-0 flex-1 font-mono text-[12.5px]"
+										placeholder="postgres://user:pass@host:5432/dbname?sslmode=require"
+										bind:value={importUrlText}
+										disabled={action !== null}
+										onkeydown={(event) => {
+											if (event.key === 'Enter') {
+												event.preventDefault();
+												applyConnectionURL();
+											}
+										}}
+									/>
+									<button
+										type="button"
+										class="rt-secondary-button h-8 shrink-0 cursor-pointer px-3 text-[12px] font-semibold disabled:opacity-50"
+										onclick={applyConnectionURL}
+										disabled={action !== null || !importUrlText.trim()}
+									>
+										Apply
+									</button>
+								</div>
+							</div>
+						{/if}
+
+						{#if activeTab === 'general'}
+							<div class="space-y-4">
+								<!-- Identity Row -->
+								<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 									<div>
-										<label for="modal-connection-name">Profile name</label>
+										<label
+											for="modal-connection-name"
+											class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+										>
+											Profile name
+										</label>
 										<input
 											id="modal-connection-name"
+											class="rt-input h-8 w-full text-[12.5px]"
 											bind:value={connectionName}
 											placeholder="Production API"
 											disabled={action !== null}
 										/>
 									</div>
 									<div>
-										<label for="modal-environment">Environment</label>
-										<FilterCombobox
-											id="modal-environment"
-											options={environmentOptions}
-											value={connectionEnvironment}
-											onChange={selectEnvironment}
-											searchable={false}
-											disabled={action !== null}
-											triggerClass="h-9 px-3 text-xs"
-										/>
-									</div>
-									<div>
-										<label for="modal-access-mode">Access mode</label>
-										<FilterCombobox
-											id="modal-access-mode"
-											options={accessModeOptions}
-											value={accessMode}
-											onChange={(value) => {
-												accessMode = normalizeConnectionAccessMode(value, connectionEnvironment);
-												accessModeTouched = true;
-											}}
-											searchable={false}
-											disabled={action !== null}
-											triggerClass="h-9 px-3 text-xs"
-										/>
-									</div>
-								</div>
-								<div class="col-span-2 grid grid-cols-2 gap-3">
-									<div>
-										<label for="modal-folder">Folder</label>
-										<input
+										<label
+											for="modal-folder"
+											class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+										>
+											Folder
+										</label>
+										<FolderCombobox
 											id="modal-folder"
-											bind:value={folder}
-											placeholder="Team or project (optional)"
-											disabled={action !== null}
-										/>
-									</div>
-									<div>
-										<label for="modal-tags">Tags</label>
-										<input
-											id="modal-tags"
-											bind:value={tagsText}
-											placeholder="billing, cache (optional)"
+											value={folder}
+											folders={existingFolders}
+											onChange={(next) => (folder = next)}
 											disabled={action !== null}
 										/>
 									</div>
 								</div>
 
 								{#if provider === 'sqlite'}
-									<div class="col-span-2">
-										<div class="mt-1 flex items-center gap-2 border-b pb-2">
-											<Database class="text-muted-foreground h-3.5 w-3.5" />
-											<span class="text-[12px] font-semibold">Local database file</span>
-										</div>
-									</div>
-									<div class="col-span-2">
-										<label for="modal-database">SQLite file path</label>
-										<input
-											id="modal-database"
-											bind:value={databaseName}
-											placeholder="/path/to/database.sqlite3"
-											disabled={action !== null}
-										/>
-									</div>
-									<div class="col-span-2 grid grid-cols-2 gap-3">
-										<button
-											type="button"
-											class="rt-toolbar-button h-9 gap-2 px-3 text-[12px] font-semibold"
-											onclick={() => void chooseSQLiteFile(false)}
-											disabled={action !== null}
-										>
-											<FolderOpen class="h-3.5 w-3.5" />
-											Open existing file
-										</button>
-										<button
-											type="button"
-											class="rt-toolbar-button h-9 gap-2 px-3 text-[12px] font-semibold"
-											onclick={() => void chooseSQLiteFile(true)}
-											disabled={action !== null}
-										>
-											<FilePlus2 class="h-3.5 w-3.5" />
-											Create new file
-										</button>
-									</div>
-									<div class="col-span-2 rounded-md border bg-[var(--surface-sunken)] px-3.5 py-3">
-										<div class="text-[12px] font-semibold">Safe local defaults</div>
-										<div class="text-muted-foreground mt-1.5 grid gap-1 text-[11px]">
-											<span>• Foreign-key enforcement is enabled for every session.</span>
-											<span>• WAL mode improves reader/writer concurrency.</span>
-											<span
-												>• Locked files wait up to five seconds and return an actionable error.</span
+									<div class="space-y-3 border-t pt-4">
+										<div>
+											<label
+												for="modal-database"
+												class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
 											>
+												SQLite file path
+											</label>
+											<input
+												id="modal-database"
+												class="rt-input h-8 w-full font-mono text-[12.5px]"
+												bind:value={databaseName}
+												placeholder="/path/to/database.sqlite3"
+												disabled={action !== null}
+											/>
 										</div>
+										<div class="flex flex-wrap gap-2">
+											<button
+												type="button"
+												class="rt-secondary-button inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-medium"
+												onclick={() => void chooseSQLiteFile(false)}
+												disabled={action !== null}
+											>
+												<FolderOpen class="h-3.5 w-3.5" aria-hidden="true" />
+												<span>Open existing file</span>
+											</button>
+											<button
+												type="button"
+												class="rt-secondary-button inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-medium"
+												onclick={() => void chooseSQLiteFile(true)}
+												disabled={action !== null}
+											>
+												<FilePlus2 class="h-3.5 w-3.5" aria-hidden="true" />
+												<span>Create new file</span>
+											</button>
+										</div>
+										<p class="text-muted-foreground text-[11.5px] leading-relaxed">
+											Foreign-key enforcement, WAL mode, and a 5s busy timeout are applied
+											automatically on every session.
+										</p>
 									</div>
 								{:else}
-									<div class="col-span-2 mt-1 flex items-center gap-2 border-b pb-2">
-										<Server class="text-muted-foreground h-3.5 w-3.5" />
-										<span class="text-[12px] font-semibold">{selectedProvider.name} connection</span
-										>
-									</div>
-									{#if provider === 'oracle'}
-										<div class="col-span-2">
-											<label for="modal-oracle-connection-mode">Connection method</label>
-											<FilterCombobox
-												id="modal-oracle-connection-mode"
-												options={oracleConnectionModeOptions}
-												value={oracleConnectionMode}
-												onChange={(value) => {
-													oracleConnectionMode = value as OracleConnectionMode;
-													if (value === 'tns') {
-														sshEnabled = false;
-														sshExpanded = false;
-													}
-												}}
-												searchable={false}
-												disabled={action !== null}
-												triggerClass="h-9 px-3 text-xs"
-											/>
-										</div>
-									{/if}
-									{#if oracleUsesTNS}
-										<div class="col-span-2">
-											<label for="modal-oracle-tns-path">tnsnames.ora</label>
-											<div class="flex gap-2">
-												<input
-													id="modal-oracle-tns-path"
-													value={oracleTnsConfigPath}
-													placeholder="Choose an Oracle Net configuration file"
-													readonly
-													disabled={action !== null}
-												/>
-												<button
-													type="button"
-													class="rt-toolbar-button border-border h-9 shrink-0 gap-1.5 px-3 text-[12px] font-semibold"
-													onclick={() => void chooseOracleTNSFile()}
-													disabled={action !== null}
+									<!-- Endpoint Section -->
+									<div class="space-y-3 border-t pt-4">
+										{#if provider === 'oracle'}
+											<div>
+												<label
+													for="modal-oracle-connection-mode"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
 												>
-													<FolderOpen class="h-3.5 w-3.5" />
-													Choose file
-												</button>
-											</div>
-										</div>
-										<div class="col-span-2">
-											<label for="modal-oracle-tns-alias">TNS alias</label>
-											<FilterCombobox
-												id="modal-oracle-tns-alias"
-												options={oracleTnsAliasOptions}
-												value={oracleTnsAlias}
-												onChange={(value) => (oracleTnsAlias = value)}
-												searchable={oracleTnsAliasOptions.length > 6}
-												disabled={action !== null || oracleTnsAliasOptions.length === 0}
-												triggerClass="h-9 px-3 text-xs"
-												placeholder="Choose a TNS alias"
-											/>
-											<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
-												The reviewed descriptor supplies host, port, protocol, and service name.
-												Included files are not followed automatically.
-											</p>
-										</div>
-									{:else}
-										<div>
-											<label for="modal-host">
-												{provider === 'dynamodb'
-													? 'Custom endpoint (optional)'
-													: provider === 'mongodb'
-														? 'Host or URI'
-														: 'Host'}
-											</label>
-											<input
-												id="modal-host"
-												bind:value={host}
-												placeholder={provider === 'dynamodb'
-													? 'Blank for AWS Cloud, or http://localhost:8000'
-													: provider === 'mongodb'
-														? '127.0.0.1 or mongodb+srv://cluster.mongodb.net'
-														: CONNECTION_DEFAULTS.host}
-												disabled={action !== null}
-											/>
-										</div>
-										<div class="grid grid-cols-[112px_minmax(0,1fr)] gap-3">
-											<div>
-												<label for="modal-port">
-													{provider === 'dynamodb' ? 'Port (optional)' : 'Port'}
+													Connection method
 												</label>
-												<input
-													id="modal-port"
-													bind:value={port}
-													placeholder={provider === 'dynamodb'
-														? '8000'
-														: selectedProvider.defaultPort}
+												<FilterCombobox
+													id="modal-oracle-connection-mode"
+													options={oracleConnectionModeOptions}
+													value={oracleConnectionMode}
+													onChange={(value) => {
+														oracleConnectionMode = value as OracleConnectionMode;
+														if (value === 'tns') sshEnabled = false;
+													}}
+													searchable={false}
 													disabled={action !== null}
+													triggerClass="h-8 px-2.5 text-[12.5px]"
 												/>
 											</div>
-											<div>
-												<label for="modal-database">{selectedProvider.databaseLabel}</label>
-												<input
-													id="modal-database"
-													bind:value={databaseName}
-													placeholder={selectedProvider.defaultDatabase}
-													disabled={action !== null}
-												/>
-											</div>
-										</div>
-									{/if}
+										{/if}
 
-									<div class="col-span-2 mt-1 flex items-center gap-2 border-b pb-2">
-										<Lock class="text-muted-foreground h-3.5 w-3.5" />
-										<span class="text-[12px] font-semibold">Authentication & TLS</span>
-									</div>
-									{#if provider === 'sqlserver'}
-										<div class="col-span-2">
-											<label for="modal-sqlserver-auth">Authentication method</label>
-											<FilterCombobox
-												id="modal-sqlserver-auth"
-												options={sqlServerAuthModeOptions}
-												value={sqlServerAuthMode}
-												onChange={selectSQLServerAuthMode}
-												searchable={false}
-												disabled={action !== null}
-												triggerClass="h-9 px-3 text-xs"
-											/>
-											<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
-												{selectedSQLServerAuth.description}
-												{#if sqlServerAuthMode === 'integrated'}
-													This mode is available in the Windows desktop build.
-												{/if}
-												{#if hasStoredPassword && !storedPasswordMatchesAuth}
-													The previous authentication secret will be removed when this profile is
-													saved.
-												{/if}
-											</p>
-										</div>
-									{/if}
-									{#if sqlServerUsesUsername}
-										<div class={sqlServerUsesPassword ? '' : 'col-span-2'}>
-											<label for="modal-username">
-												{provider === 'sqlserver' && sqlServerAuthMode === 'entra-password'
-													? 'Microsoft Entra username'
-													: provider === 'dynamodb'
-														? 'AWS Access Key ID (optional)'
-														: 'Username'}
-											</label>
-											<input
-												id="modal-username"
-												bind:value={username}
-												placeholder={provider === 'sqlserver' &&
-												sqlServerAuthMode === 'entra-password'
-													? 'user@example.com'
-													: provider === 'dynamodb'
-														? 'Blank uses ~/.aws/credentials'
-														: selectedProvider.defaultUser}
-												disabled={action !== null}
-											/>
-										</div>
-									{/if}
-									{#if sqlServerUsesPassword}
-										<div class={!sqlServerUsesUsername ? 'col-span-2' : ''}>
-											<div class="mb-1.5 flex items-center justify-between gap-2">
-												<label for="modal-password" class="!mb-0">
-													{provider === 'sqlserver' &&
-													sqlServerAuthMode === 'entra-service-principal'
-														? 'Client secret'
-														: provider === 'dynamodb'
-															? 'AWS Secret Access Key (optional)'
-															: 'Password'}
+										{#if oracleUsesTNS}
+											<div>
+												<label
+													for="modal-oracle-tns-path"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+												>
+													tnsnames.ora
 												</label>
-												{#if hasStoredPassword && storedPasswordMatchesAuth}
+												<div class="flex gap-2">
+													<input
+														id="modal-oracle-tns-path"
+														class="rt-input h-8 min-w-0 flex-1 font-mono text-[12.5px]"
+														value={oracleTnsConfigPath}
+														placeholder="Choose an Oracle Net configuration file"
+														readonly
+														disabled={action !== null}
+													/>
 													<button
 														type="button"
-														class="text-muted-foreground hover:text-destructive cursor-pointer text-[11px] font-semibold"
-														onclick={clearStoredPassword}
+														class="rt-secondary-button inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-medium"
+														onclick={() => void chooseOracleTNSFile()}
 														disabled={action !== null}
 													>
-														{clearPasswordConfirm
-															? 'Remove stored password'
-															: 'Stored securely · remove'}
+														<FolderOpen class="h-3.5 w-3.5" aria-hidden="true" />
+														<span>Choose file</span>
 													</button>
-												{/if}
+												</div>
 											</div>
-											<div class="relative">
-												<input
-													id="modal-password"
-													type={showPassword ? 'text' : 'password'}
-													bind:value={password}
-													placeholder={storedPasswordMatchesAuth
-														? 'Stored by the operating system - leave blank to keep'
-														: provider === 'sqlserver' &&
-															  sqlServerAuthMode === 'entra-service-principal'
-															? 'Enter client secret'
-															: provider === 'dynamodb'
-																? 'Blank uses default AWS chain'
-																: 'Enter password'}
-													class="!pr-10"
-													disabled={action !== null}
-												/>
-												<button
-													type="button"
-													class="rt-toolbar-button absolute top-1/2 right-1.5 h-7 w-7 -translate-y-1/2"
-													onclick={() => (showPassword = !showPassword)}
-													aria-label={showPassword ? 'Hide password' : 'Show password'}
+											<div>
+												<label
+													for="modal-oracle-tns-alias"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
 												>
-													{#if showPassword}
-														<EyeOff class="h-3.5 w-3.5" />
-													{:else}
-														<Eye class="h-3.5 w-3.5" />
-													{/if}
-												</button>
+													TNS alias
+												</label>
+												<FilterCombobox
+													id="modal-oracle-tns-alias"
+													options={oracleTnsAliasOptions}
+													value={oracleTnsAlias}
+													onChange={(value) => (oracleTnsAlias = value)}
+													searchable={oracleTnsAliasOptions.length > 6}
+													disabled={action !== null || oracleTnsAliasOptions.length === 0}
+													triggerClass="h-8 px-2.5 text-[12.5px]"
+													placeholder="Choose a TNS alias"
+												/>
 											</div>
-										</div>
-									{/if}
-									{#if sqlServerUsesClientId}
-										<div class={sqlServerUsesTenantId ? '' : 'col-span-2'}>
-											<label for="modal-sqlserver-client-id">
-												{sqlServerAuthMode === 'entra-managed-identity'
-													? 'User-assigned client ID (optional)'
-													: 'Application client ID'}
-											</label>
-											<input
-												id="modal-sqlserver-client-id"
-												bind:value={sqlServerEntraClientId}
-												placeholder={sqlServerAuthMode === 'entra-managed-identity'
-													? 'Empty uses system-assigned identity'
-													: '00000000-0000-0000-0000-000000000000'}
-												disabled={action !== null}
-											/>
-										</div>
-									{/if}
-									{#if sqlServerUsesTenantId}
-										<div>
-											<label for="modal-sqlserver-tenant-id">Tenant ID</label>
-											<input
-												id="modal-sqlserver-tenant-id"
-												bind:value={sqlServerEntraTenantId}
-												placeholder="00000000-0000-0000-0000-000000000000"
-												disabled={action !== null}
-											/>
-										</div>
-									{/if}
-									<div class="col-span-2">
-										<label for="modal-ssl">TLS mode</label>
-										<FilterCombobox
-											id="modal-ssl"
-											options={sslOptions}
-											value={sslMode}
-											onChange={(value) => (sslMode = normalizeTLSModeForProvider(value, provider))}
-											searchable={false}
-											disabled={action !== null}
-											triggerClass="h-9 px-3 text-xs"
-											placeholder="Select TLS mode"
-										/>
-										{#if provider === 'sqlserver' && sslMode === 'strict'}
-											<p class="text-muted-foreground mt-1.5 text-[11px] leading-relaxed">
-												TDS 8.0 verifies both the server certificate and connection hostname. Use
-												SQL Server 2025+ on Linux; SQL Server 2022 Linux accepts Verify full (TDS
-												7.4), while 2022 Windows and Azure SQL can support Strict. Add a CA path
-												below only when the issuer is not in the system trust store.
-											</p>
+										{:else}
+											<div class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_96px_168px]">
+												<div>
+													<label
+														for="modal-host"
+														class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+													>
+														{provider === 'dynamodb'
+															? 'Custom endpoint (optional)'
+															: provider === 'mongodb'
+																? 'Host or URI'
+																: 'Host'}
+													</label>
+													<input
+														id="modal-host"
+														class="rt-input h-8 w-full font-mono text-[12.5px]"
+														bind:value={host}
+														placeholder={provider === 'dynamodb'
+															? 'Blank for AWS Cloud'
+															: provider === 'mongodb'
+																? '127.0.0.1 or mongodb+srv://…'
+																: CONNECTION_DEFAULTS.host}
+														disabled={action !== null}
+													/>
+												</div>
+												<div>
+													<label
+														for="modal-port"
+														class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+													>
+														Port
+													</label>
+													<input
+														id="modal-port"
+														class="rt-input h-8 w-full font-mono text-[12.5px]"
+														bind:value={port}
+														placeholder={provider === 'dynamodb'
+															? '8000'
+															: selectedProvider.defaultPort}
+														disabled={action !== null}
+													/>
+												</div>
+												<div>
+													<label
+														for="modal-database"
+														class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+													>
+														{selectedProvider.databaseLabel}
+													</label>
+													<input
+														id="modal-database"
+														class="rt-input h-8 w-full font-mono text-[12.5px]"
+														bind:value={databaseName}
+														placeholder={selectedProvider.defaultDatabase}
+														disabled={action !== null}
+													/>
+												</div>
+											</div>
 										{/if}
 									</div>
 
-									{#if provider === 'oracle'}
-										<div
-											class="col-span-2 overflow-hidden rounded-md border bg-[var(--surface-sunken)]"
-										>
-											<div class="flex items-center gap-3 px-3.5 py-3">
-												<ShieldCheck class="text-muted-foreground h-4 w-4 shrink-0" />
-												<div class="min-w-0 flex-1">
-													<p class="text-[12px] font-semibold">Oracle Wallet</p>
-													<p class="text-muted-foreground mt-0.5 text-[11px] leading-relaxed">
-														Optional TCPS trust material from
-														<code>ewallet.p12</code> or <code>cwallet.sso</code>.
-													</p>
-												</div>
-												<button
-													type="button"
-													class="rt-toolbar-button border-border h-8 shrink-0 gap-1.5 px-2.5 text-[11px] font-semibold"
-													onclick={() => void chooseOracleWallet()}
+									<!-- Credentials Section -->
+									<div class="space-y-3 border-t pt-4">
+										{#if provider === 'sqlserver'}
+											<div>
+												<label
+													for="modal-sqlserver-auth"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+												>
+													Authentication method
+												</label>
+												<FilterCombobox
+													id="modal-sqlserver-auth"
+													options={sqlServerAuthModeOptions}
+													value={sqlServerAuthMode}
+													onChange={selectSQLServerAuthMode}
+													searchable={false}
 													disabled={action !== null}
-												>
-													<FolderOpen class="h-3.5 w-3.5" />
-													{oracleWalletPath ? 'Change' : 'Choose directory'}
-												</button>
+													triggerClass="h-8 px-2.5 text-[12.5px]"
+												/>
+												<p class="text-muted-foreground mt-1.5 text-[11.5px] leading-relaxed">
+													{selectedSQLServerAuth.description}
+													{#if sqlServerAuthMode === 'integrated'}
+														Available in the Windows desktop build.
+													{/if}
+												</p>
 											</div>
-											{#if oracleWalletPath}
-												<div
-													class="grid grid-cols-2 gap-3 border-t bg-[var(--surface-raised)] p-3.5"
-												>
-													<div class="col-span-2">
-														<div class="mb-1.5 flex items-center justify-between gap-2">
-															<label for="modal-oracle-wallet-path" class="!mb-0">
-																Wallet directory
-															</label>
+										{/if}
+
+										<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+											{#if sqlServerUsesUsername}
+												<div class={sqlServerUsesPassword ? '' : 'sm:col-span-2'}>
+													<label
+														for="modal-username"
+														class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+													>
+														{provider === 'sqlserver' && sqlServerAuthMode === 'entra-password'
+															? 'Microsoft Entra username'
+															: provider === 'dynamodb'
+																? 'AWS Access Key ID (optional)'
+																: 'Username'}
+													</label>
+													<input
+														id="modal-username"
+														class="rt-input h-8 w-full text-[12.5px]"
+														bind:value={username}
+														placeholder={provider === 'sqlserver' &&
+														sqlServerAuthMode === 'entra-password'
+															? 'user@example.com'
+															: provider === 'dynamodb'
+																? 'Uses ~/.aws/credentials'
+																: selectedProvider.defaultUser}
+														disabled={action !== null}
+													/>
+												</div>
+											{/if}
+
+											{#if sqlServerUsesPassword}
+												<div class={!sqlServerUsesUsername ? 'sm:col-span-2' : ''}>
+													<div class="mb-1.5 flex items-center justify-between gap-2">
+														<label
+															for="modal-password"
+															class="text-muted-foreground text-[11.5px] font-medium"
+														>
+															{provider === 'sqlserver' &&
+															sqlServerAuthMode === 'entra-service-principal'
+																? 'Client secret'
+																: provider === 'dynamodb'
+																	? 'AWS Secret Access Key'
+																	: 'Password'}
+														</label>
+														{#if hasStoredPassword && storedPasswordMatchesAuth}
 															<button
 																type="button"
-																class="text-muted-foreground hover:text-destructive text-[11px] font-semibold"
-																onclick={removeOracleWallet}
+																class="text-muted-foreground hover:text-destructive cursor-pointer text-[11px] font-medium"
+																onclick={clearStoredPassword}
 																disabled={action !== null}
 															>
-																Remove
+																{clearPasswordConfirm
+																	? 'Remove stored password'
+																	: 'Keychain · clear'}
 															</button>
-														</div>
+														{/if}
+													</div>
+													<div class="relative">
 														<input
-															id="modal-oracle-wallet-path"
-															value={oracleWalletPath}
-															readonly
+															id="modal-password"
+															type={showPassword ? 'text' : 'password'}
+															class="rt-input h-8 w-full pr-9 text-[12.5px]"
+															bind:value={password}
+															placeholder={storedPasswordMatchesAuth
+																? 'Stored in OS keychain (blank to keep)'
+																: provider === 'dynamodb'
+																	? 'Default AWS chain'
+																	: 'Enter password'}
 															disabled={action !== null}
 														/>
-														<p class="text-muted-foreground mt-1 text-[11px]">
-															{oracleWalletHasAutoLogin
-																? 'Auto-login wallet detected; a password is not required.'
-																: 'Password-protected wallet detected.'}
-														</p>
-													</div>
-													<div class="col-span-2">
-														<div class="mb-1.5 flex items-center justify-between gap-2">
-															<label for="modal-oracle-wallet-password" class="!mb-0">
-																Wallet password
-															</label>
-															{#if hasStoredOracleWalletPassword}
-																<button
-																	type="button"
-																	class="text-muted-foreground hover:text-destructive text-[11px] font-semibold"
-																	onclick={clearStoredOracleWalletPassword}
-																	disabled={action !== null}
-																>
-																	{clearOracleWalletPasswordConfirm
-																		? 'Remove Wallet password'
-																		: 'Stored securely · remove'}
-																</button>
-															{:else if oracleWalletHasAutoLogin}
-																<span class="text-muted-foreground text-[11px] font-medium">
-																	Optional
-																</span>
+														<button
+															type="button"
+															class="rt-toolbar-button absolute top-1/2 right-1 h-6 w-6 -translate-y-1/2 cursor-pointer"
+															onclick={() => (showPassword = !showPassword)}
+															aria-label={showPassword ? 'Hide password' : 'Show password'}
+														>
+															{#if showPassword}
+																<EyeOff class="h-3.5 w-3.5" aria-hidden="true" />
+															{:else}
+																<Eye class="h-3.5 w-3.5" aria-hidden="true" />
 															{/if}
-														</div>
-														<div class="relative">
-															<input
-																id="modal-oracle-wallet-password"
-																type={showOracleWalletPassword ? 'text' : 'password'}
-																bind:value={oracleWalletPassword}
-																placeholder={hasStoredOracleWalletPassword
-																	? 'Stored by the operating system - leave blank to keep'
-																	: oracleWalletPasswordRequired
-																		? 'Enter Wallet password'
-																		: 'Not required for auto-login'}
-																class="!pr-10"
-																disabled={action !== null}
-															/>
-															<button
-																type="button"
-																class="rt-toolbar-button absolute top-1/2 right-1.5 h-7 w-7 -translate-y-1/2"
-																onclick={() =>
-																	(showOracleWalletPassword = !showOracleWalletPassword)}
-																aria-label={showOracleWalletPassword
-																	? 'Hide Oracle Wallet password'
-																	: 'Show Oracle Wallet password'}
-															>
-																{#if showOracleWalletPassword}
-																	<EyeOff class="h-3.5 w-3.5" />
-																{:else}
-																	<Eye class="h-3.5 w-3.5" />
-																{/if}
-															</button>
-														</div>
+														</button>
 													</div>
-													<p class="text-muted-foreground col-span-2 text-[11px] leading-relaxed">
-														Wallet passwords are stored only in the operating system credential
-														store. Selecting a Wallet disables separate certificate paths and SSH
-														tunnelling.
-													</p>
 												</div>
 											{/if}
 										</div>
-									{/if}
 
-									{#if !oracleUsesWallet && tlsModeVerifiesServerCertificate(sslMode)}
-										<div class="col-span-2">
-											<label for="modal-root-cert">CA certificate path</label>
+										{#if sqlServerUsesClientId || sqlServerUsesTenantId}
+											<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+												{#if sqlServerUsesClientId}
+													<div class={sqlServerUsesTenantId ? '' : 'sm:col-span-2'}>
+														<label
+															for="modal-sqlserver-client-id"
+															class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+														>
+															{sqlServerAuthMode === 'entra-managed-identity'
+																? 'User-assigned client ID (optional)'
+																: 'Application client ID'}
+														</label>
+														<input
+															id="modal-sqlserver-client-id"
+															class="rt-input h-8 w-full font-mono text-[12.5px]"
+															bind:value={sqlServerEntraClientId}
+															placeholder="00000000-0000-0000-0000-000000000000"
+															disabled={action !== null}
+														/>
+													</div>
+												{/if}
+												{#if sqlServerUsesTenantId}
+													<div>
+														<label
+															for="modal-sqlserver-tenant-id"
+															class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+														>
+															Tenant ID
+														</label>
+														<input
+															id="modal-sqlserver-tenant-id"
+															class="rt-input h-8 w-full font-mono text-[12.5px]"
+															bind:value={sqlServerEntraTenantId}
+															placeholder="00000000-0000-0000-0000-000000000000"
+															disabled={action !== null}
+														/>
+													</div>
+												{/if}
+											</div>
+										{/if}
+									</div>
+								{/if}
+							</div>
+						{:else if activeTab === 'ssh'}
+							<div class="space-y-4">
+								{#if sshUnavailableReason}
+									<div
+										class="flex items-start gap-2.5 rounded-lg border bg-[var(--surface-sunken)] p-3.5"
+									>
+										<Network
+											class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0"
+											aria-hidden="true"
+										/>
+										<div>
+											<p class="text-[12.5px] font-semibold">SSH tunnel unavailable</p>
+											<p class="text-muted-foreground mt-1 text-[11.5px] leading-relaxed">
+												{sshUnavailableReason}
+											</p>
+										</div>
+									</div>
+								{:else}
+									<label class="flex cursor-pointer items-center gap-2.5 select-none">
+										<input type="checkbox" bind:checked={sshEnabled} disabled={action !== null} />
+										<span>
+											<span class="text-foreground block text-[12.5px] font-semibold">
+												Enable SSH tunnel
+											</span>
+											<span class="text-muted-foreground block text-[11.5px]">
+												Forward database traffic through a bastion host.
+											</span>
+										</span>
+									</label>
+
+									<div class="space-y-3.5 border-t pt-4 {!sshEnabled ? 'opacity-50' : ''}">
+										{#if sshConfigHostOptions.length > 0}
+											<div>
+												<label
+													for="modal-ssh-config-host"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+												>
+													Import from ~/.ssh/config
+												</label>
+												<FilterCombobox
+													id="modal-ssh-config-host"
+													options={sshConfigHostOptions}
+													value={selectedSSHConfigAlias}
+													onChange={applySSHConfigHost}
+													disabled={action !== null}
+													triggerClass="h-8 px-2.5 text-[12.5px]"
+													placeholder="Select an SSH alias to autofill host, user, and key"
+												/>
+											</div>
+										{/if}
+
+										<div class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_88px_156px]">
+											<div>
+												<label
+													for="modal-ssh-host"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+												>
+													SSH host
+												</label>
+												<input
+													id="modal-ssh-host"
+													class="rt-input h-8 w-full font-mono text-[12.5px]"
+													bind:value={sshHost}
+													placeholder="bastion.example.com"
+													disabled={action !== null || !sshEnabled}
+												/>
+											</div>
+											<div>
+												<label
+													for="modal-ssh-port"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+												>
+													Port
+												</label>
+												<input
+													id="modal-ssh-port"
+													class="rt-input h-8 w-full font-mono text-[12.5px]"
+													bind:value={sshPort}
+													placeholder={CONNECTION_DEFAULTS.sshPort}
+													disabled={action !== null || !sshEnabled}
+												/>
+											</div>
+											<div>
+												<label
+													for="modal-ssh-user"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+												>
+													Username
+												</label>
+												<input
+													id="modal-ssh-user"
+													class="rt-input h-8 w-full text-[12.5px]"
+													bind:value={sshUser}
+													placeholder="ubuntu"
+													disabled={action !== null || !sshEnabled}
+												/>
+											</div>
+										</div>
+
+										<div>
+											<label
+												for="modal-ssh-auth"
+												class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+											>
+												Authentication
+											</label>
+											<FilterCombobox
+												id="modal-ssh-auth"
+												options={sshAuthOptions}
+												value={sshAuthMode}
+												onChange={(value) => {
+													sshAuthMode = value;
+													clearSSHCredentialsConfirm = false;
+												}}
+												searchable={false}
+												disabled={action !== null || !sshEnabled}
+												triggerClass="h-8 px-2.5 text-[12.5px]"
+												placeholder="Select SSH authentication"
+											/>
+										</div>
+
+										{#if sshAuthMode === 'private-key'}
+											<div>
+												<label
+													for="modal-ssh-key"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+												>
+													Private key path
+												</label>
+												<div class="flex items-center gap-2">
+													<input
+														id="modal-ssh-key"
+														class="rt-input h-8 min-w-0 flex-1 font-mono text-[12.5px]"
+														bind:value={sshPrivateKeyPath}
+														placeholder="~/.ssh/id_ed25519"
+														disabled={action !== null || !sshEnabled}
+													/>
+													<button
+														type="button"
+														class="rt-secondary-button inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[12px] font-medium"
+														onclick={chooseSSHPrivateKeyFile}
+														disabled={action !== null || !sshEnabled}
+														aria-label="Browse for SSH private key"
+													>
+														<FolderOpen class="h-3.5 w-3.5" aria-hidden="true" />
+														<span>Browse</span>
+													</button>
+												</div>
+											</div>
+											<div>
+												<div class="mb-1.5 flex items-center justify-between gap-2">
+													<label
+														for="modal-ssh-passphrase"
+														class="text-muted-foreground text-[11.5px] font-medium"
+													>
+														Key passphrase
+													</label>
+													{#if hasStoredSSHKeyPassphrase}
+														<span class="text-muted-foreground text-[11px]">Stored in keychain</span
+														>
+													{/if}
+												</div>
+												<div class="relative">
+													<input
+														id="modal-ssh-passphrase"
+														type={showSSHSecret ? 'text' : 'password'}
+														class="rt-input h-8 w-full pr-9 text-[12.5px]"
+														bind:value={sshKeyPassphrase}
+														placeholder={hasStoredSSHKeyPassphrase
+															? 'Stored in OS keychain (blank to keep)'
+															: 'Optional for encrypted keys'}
+														disabled={action !== null || !sshEnabled}
+													/>
+													<button
+														type="button"
+														class="rt-toolbar-button absolute top-1/2 right-1 h-6 w-6 -translate-y-1/2 cursor-pointer"
+														onclick={() => (showSSHSecret = !showSSHSecret)}
+														aria-label={showSSHSecret
+															? 'Hide SSH key passphrase'
+															: 'Show SSH key passphrase'}
+													>
+														{#if showSSHSecret}
+															<EyeOff class="h-3.5 w-3.5" aria-hidden="true" />
+														{:else}
+															<Eye class="h-3.5 w-3.5" aria-hidden="true" />
+														{/if}
+													</button>
+												</div>
+											</div>
+										{:else if sshAuthMode === 'password'}
+											<div>
+												<div class="mb-1.5 flex items-center justify-between gap-2">
+													<label
+														for="modal-ssh-password"
+														class="text-muted-foreground text-[11.5px] font-medium"
+													>
+														SSH password
+													</label>
+													{#if hasStoredSSHPassword}
+														<span class="text-muted-foreground text-[11px]">Stored in keychain</span
+														>
+													{/if}
+												</div>
+												<div class="relative">
+													<input
+														id="modal-ssh-password"
+														type={showSSHSecret ? 'text' : 'password'}
+														class="rt-input h-8 w-full pr-9 text-[12.5px]"
+														bind:value={sshPassword}
+														placeholder={hasStoredSSHPassword
+															? 'Stored in OS keychain (blank to keep)'
+															: 'Enter SSH password'}
+														disabled={action !== null || !sshEnabled}
+													/>
+													<button
+														type="button"
+														class="rt-toolbar-button absolute top-1/2 right-1 h-6 w-6 -translate-y-1/2 cursor-pointer"
+														onclick={() => (showSSHSecret = !showSSHSecret)}
+														aria-label={showSSHSecret ? 'Hide SSH password' : 'Show SSH password'}
+													>
+														{#if showSSHSecret}
+															<EyeOff class="h-3.5 w-3.5" aria-hidden="true" />
+														{:else}
+															<Eye class="h-3.5 w-3.5" aria-hidden="true" />
+														{/if}
+													</button>
+												</div>
+											</div>
+										{:else}
+											<p class="text-muted-foreground text-[11.5px] leading-relaxed">
+												{APPLICATION.name} uses your local SSH agent (<code>SSH_AUTH_SOCK</code>).
+												No private keys or passwords are stored in the profile.
+											</p>
+										{/if}
+
+										<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+											<div>
+												<label
+													for="modal-known-hosts"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+												>
+													Known hosts file
+												</label>
+												<div class="flex items-center gap-1.5">
+													<input
+														id="modal-known-hosts"
+														class="rt-input h-8 min-w-0 flex-1 font-mono text-[12.5px]"
+														bind:value={sshKnownHostsPath}
+														placeholder="~/.ssh/known_hosts"
+														disabled={action !== null || !sshEnabled}
+													/>
+													<button
+														type="button"
+														class="rt-secondary-button inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center"
+														onclick={chooseSSHKnownHostsFile}
+														disabled={action !== null || !sshEnabled}
+														title="Browse for known_hosts file"
+														aria-label="Browse for SSH known_hosts file"
+													>
+														<FolderOpen class="h-3.5 w-3.5" aria-hidden="true" />
+													</button>
+												</div>
+											</div>
+											<div>
+												<label
+													for="modal-host-fingerprint"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+												>
+													Pinned SHA256 fingerprint
+												</label>
+												<input
+													id="modal-host-fingerprint"
+													class="rt-input h-8 w-full font-mono text-[12.5px]"
+													bind:value={sshHostKeyFingerprint}
+													placeholder="SHA256:… (optional)"
+													disabled={action !== null || !sshEnabled}
+												/>
+											</div>
+										</div>
+
+										<div class="flex items-start justify-between gap-3 pt-1">
+											<p class="text-muted-foreground text-[11.5px] leading-relaxed">
+												Host keys are strictly verified via pinned fingerprint or
+												<code>known_hosts</code>. The database host in General resolves from the SSH
+												server.
+											</p>
+											{#if editingId && (hasStoredSSHPassword || hasStoredSSHKeyPassphrase)}
+												<button
+													type="button"
+													class="text-muted-foreground hover:text-destructive shrink-0 cursor-pointer text-[11.5px] font-medium"
+													onclick={clearStoredSSHCredentials}
+													disabled={action !== null}
+												>
+													{clearSSHCredentialsConfirm ? 'Confirm remove' : 'Clear SSH secret'}
+												</button>
+											{/if}
+										</div>
+									</div>
+								{/if}
+							</div>
+						{:else if activeTab === 'tls'}
+							<div class="space-y-4">
+								<div>
+									<label
+										for="modal-ssl"
+										class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+									>
+										TLS mode
+									</label>
+									<FilterCombobox
+										id="modal-ssl"
+										options={sslOptions}
+										value={sslMode}
+										onChange={(value) => (sslMode = normalizeTLSModeForProvider(value, provider))}
+										searchable={false}
+										disabled={action !== null}
+										triggerClass="h-8 px-2.5 text-[12.5px]"
+										placeholder="Select TLS mode"
+									/>
+									{#if provider === 'sqlserver' && sslMode === 'strict'}
+										<p class="text-muted-foreground mt-1.5 text-[11.5px] leading-relaxed">
+											TDS 8.0 verifies both the server certificate and hostname.
+											{'Use SQL Server 2025+ on Linux; SQL Server 2022 Linux accepts Verify full (TDS 7.4), while 2022 Windows and Azure SQL support Strict. Add a CA path below only when the issuer is not in the system trust store.'}
+										</p>
+									{/if}
+								</div>
+
+								{#if provider === 'oracle'}
+									<div class="space-y-3 border-t pt-4">
+										<div class="flex items-center justify-between gap-3">
+											<div>
+												<p class="text-[12.5px] font-semibold">Oracle Wallet</p>
+												<p class="text-muted-foreground mt-0.5 text-[11.5px]">
+													Optional TCPS trust store (<code>ewallet.p12</code> or
+													<code>cwallet.sso</code>).
+												</p>
+											</div>
+											<div class="flex items-center gap-1.5">
+												{#if oracleWalletPath}
+													<button
+														type="button"
+														class="text-muted-foreground hover:text-destructive cursor-pointer px-2 text-[11.5px] font-medium"
+														onclick={removeOracleWallet}
+														disabled={action !== null}
+													>
+														Remove
+													</button>
+												{/if}
+												<button
+													type="button"
+													class="rt-secondary-button inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[12px] font-medium"
+													onclick={() => void chooseOracleWallet()}
+													disabled={action !== null}
+												>
+													<FolderOpen class="h-3.5 w-3.5" aria-hidden="true" />
+													<span>{oracleWalletPath ? 'Change' : 'Choose directory'}</span>
+												</button>
+											</div>
+										</div>
+
+										{#if oracleWalletPath}
+											<div>
+												<label
+													for="modal-oracle-wallet-path"
+													class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+												>
+													Wallet directory
+												</label>
+												<input
+													id="modal-oracle-wallet-path"
+													class="rt-input h-8 w-full font-mono text-[12.5px]"
+													value={oracleWalletPath}
+													readonly
+													disabled={action !== null}
+												/>
+												<p class="text-muted-foreground mt-1 text-[11.5px]">
+													{oracleWalletHasAutoLogin
+														? 'Auto-login wallet detected; password is optional.'
+														: 'Password-protected wallet detected.'}
+												</p>
+											</div>
+											<div>
+												<div class="mb-1.5 flex items-center justify-between gap-2">
+													<label
+														for="modal-oracle-wallet-password"
+														class="text-muted-foreground text-[11.5px] font-medium"
+													>
+														Wallet password
+													</label>
+													{#if hasStoredOracleWalletPassword}
+														<button
+															type="button"
+															class="text-muted-foreground hover:text-destructive cursor-pointer text-[11px] font-medium"
+															onclick={clearStoredOracleWalletPassword}
+															disabled={action !== null}
+														>
+															{clearOracleWalletPasswordConfirm
+																? 'Confirm remove'
+																: 'Keychain · clear'}
+														</button>
+													{/if}
+												</div>
+												<div class="relative">
+													<input
+														id="modal-oracle-wallet-password"
+														type={showOracleWalletPassword ? 'text' : 'password'}
+														class="rt-input h-8 w-full pr-9 text-[12.5px]"
+														bind:value={oracleWalletPassword}
+														placeholder={hasStoredOracleWalletPassword
+															? 'Stored in OS keychain (blank to keep)'
+															: oracleWalletPasswordRequired
+																? 'Enter Wallet password'
+																: 'Optional for auto-login'}
+														disabled={action !== null}
+													/>
+													<button
+														type="button"
+														class="rt-toolbar-button absolute top-1/2 right-1 h-6 w-6 -translate-y-1/2 cursor-pointer"
+														onclick={() => (showOracleWalletPassword = !showOracleWalletPassword)}
+														aria-label={showOracleWalletPassword
+															? 'Hide Oracle Wallet password'
+															: 'Show Oracle Wallet password'}
+													>
+														{#if showOracleWalletPassword}
+															<EyeOff class="h-3.5 w-3.5" aria-hidden="true" />
+														{:else}
+															<Eye class="h-3.5 w-3.5" aria-hidden="true" />
+														{/if}
+													</button>
+												</div>
+											</div>
+										{/if}
+									</div>
+								{/if}
+
+								{#if !oracleUsesWallet && tlsModeVerifiesServerCertificate(sslMode)}
+									<div class="space-y-3 border-t pt-4">
+										<div>
+											<label
+												for="modal-root-cert"
+												class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+											>
+												CA certificate path
+											</label>
 											<input
 												id="modal-root-cert"
+												class="rt-input h-8 w-full font-mono text-[12.5px]"
 												bind:value={sslRootCert}
 												placeholder="/path/to/root.crt"
 												disabled={action !== null}
 											/>
 										</div>
 										{#if selectedProvider.supportsClientCertificates}
-											<div>
-												<label for="modal-client-cert">Client certificate path</label>
-												<input
-													id="modal-client-cert"
-													bind:value={sslCert}
-													placeholder="/path/to/client.crt"
-													disabled={action !== null}
-												/>
-											</div>
-											<div>
-												<label for="modal-client-key">Client key path</label>
-												<input
-													id="modal-client-key"
-													bind:value={sslKey}
-													placeholder="/path/to/client.key"
-													disabled={action !== null}
-												/>
+											<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+												<div>
+													<label
+														for="modal-client-cert"
+														class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+													>
+														Client certificate path
+													</label>
+													<input
+														id="modal-client-cert"
+														class="rt-input h-8 w-full font-mono text-[12.5px]"
+														bind:value={sslCert}
+														placeholder="/path/to/client.crt"
+														disabled={action !== null}
+													/>
+												</div>
+												<div>
+													<label
+														for="modal-client-key"
+														class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+													>
+														Client key path
+													</label>
+													<input
+														id="modal-client-key"
+														class="rt-input h-8 w-full font-mono text-[12.5px]"
+														bind:value={sslKey}
+														placeholder="/path/to/client.key"
+														disabled={action !== null}
+													/>
+												</div>
 											</div>
 										{/if}
-									{/if}
-
-									{#if (provider === 'oracle' && (oracleUsesTNS || oracleUsesWallet)) || sqlServerIntegrated}
-										<div
-											class="col-span-2 flex items-start gap-3 rounded-md border bg-[var(--surface-sunken)] px-3.5 py-3"
-										>
-											<Network class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
-											<div>
-												<p class="text-[12px] font-semibold">SSH tunnel unavailable</p>
-												<p class="text-muted-foreground mt-1 text-[11px] leading-relaxed">
-													{sqlServerIntegrated
-														? 'Windows Integrated authentication must preserve the reviewed SQL Server identity for SSPI and cannot be routed through an SSH endpoint.'
-														: oracleUsesTNS
-															? 'TNS descriptors control their own endpoints. Use Direct endpoint mode when Oracle must be reached through SSH.'
-															: 'Wallet certificate verification must target the reviewed Oracle endpoint directly.'}
-												</p>
-											</div>
-										</div>
-									{:else}
-										<div
-											class="col-span-2 overflow-hidden rounded-md border bg-[var(--surface-sunken)]"
-										>
-											<div class="flex min-h-12 items-center">
-												<button
-													type="button"
-													class="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-3 text-left"
-													onclick={() => (sshExpanded = !sshExpanded)}
-													disabled={action !== null}
-													aria-expanded={sshExpanded}
-												>
-													<Network class="text-muted-foreground h-4 w-4 shrink-0" />
-													<span class="min-w-0 flex-1">
-														<span class="block text-[12px] font-semibold">SSH tunnel</span>
-														<span class="text-muted-foreground mt-0.5 block text-[11px]">
-															{sshEnabled
-																? `Via ${sshHost || 'SSH host'}:${sshPort || CONNECTION_DEFAULTS.sshPort}`
-																: 'Optional secure forwarding through a bastion host'}
-														</span>
-													</span>
-													<ChevronDown
-														class="text-muted-foreground h-3.5 w-3.5 transition-transform {sshExpanded
-															? 'rotate-180'
-															: ''}"
-													/>
-												</button>
-												<button
-													type="button"
-													class="mr-3 inline-flex h-7 min-w-12 items-center justify-center rounded-md border px-2.5 text-[11px] font-semibold transition-colors {sshEnabled
-														? 'border-success-border bg-success-soft text-success-foreground'
-														: 'text-muted-foreground bg-[var(--surface-raised)]'}"
-													onclick={() => {
-														sshEnabled = !sshEnabled;
-														if (sshEnabled) sshExpanded = true;
-													}}
-													disabled={action !== null}
-													aria-pressed={sshEnabled}
-												>
-													{sshEnabled ? 'On' : 'Off'}
-												</button>
-											</div>
-
-											{#if sshExpanded}
-												<div
-													class="grid grid-cols-2 gap-3 border-t bg-[var(--surface-raised)] p-3.5"
-												>
-													{#if sshConfigHostOptions.length > 0}
-														<div class="col-span-2">
-															<label for="modal-ssh-config-host">Import from ~/.ssh/config</label>
-															<FilterCombobox
-																id="modal-ssh-config-host"
-																options={sshConfigHostOptions}
-																value={selectedSSHConfigAlias}
-																onChange={applySSHConfigHost}
-																disabled={action !== null}
-																triggerClass="h-9 px-3 text-xs"
-																placeholder="Select an SSH alias to fill host, user, and key"
-															/>
-														</div>
-													{/if}
-													<div>
-														<label for="modal-ssh-host">SSH host</label>
-														<input
-															id="modal-ssh-host"
-															bind:value={sshHost}
-															placeholder="bastion.example.com"
-															disabled={action !== null || !sshEnabled}
-														/>
-													</div>
-													<div class="grid grid-cols-[96px_minmax(0,1fr)] gap-3">
-														<div>
-															<label for="modal-ssh-port">Port</label>
-															<input
-																id="modal-ssh-port"
-																bind:value={sshPort}
-																placeholder={CONNECTION_DEFAULTS.sshPort}
-																disabled={action !== null || !sshEnabled}
-															/>
-														</div>
-														<div>
-															<label for="modal-ssh-user">Username</label>
-															<input
-																id="modal-ssh-user"
-																bind:value={sshUser}
-																placeholder="deploy"
-																disabled={action !== null || !sshEnabled}
-															/>
-														</div>
-													</div>
-
-													<div class="col-span-2">
-														<label for="modal-ssh-auth">Authentication</label>
-														<FilterCombobox
-															id="modal-ssh-auth"
-															options={sshAuthOptions}
-															value={sshAuthMode}
-															onChange={(value) => {
-																sshAuthMode = value;
-																clearSSHCredentialsConfirm = false;
-															}}
-															searchable={false}
-															disabled={action !== null || !sshEnabled}
-															triggerClass="h-9 px-3 text-xs"
-															placeholder="Select SSH authentication"
-														/>
-													</div>
-
-													{#if sshAuthMode === 'private-key'}
-														<div class="col-span-2">
-															<label for="modal-ssh-key">Private key path</label>
-															<div class="flex items-center gap-2">
-																<input
-																	id="modal-ssh-key"
-																	bind:value={sshPrivateKeyPath}
-																	placeholder="~/.ssh/id_ed25519"
-																	disabled={action !== null || !sshEnabled}
-																/>
-																<button
-																	type="button"
-																	class="rt-toolbar-button border-border h-9 shrink-0 gap-1.5 px-3 text-[11px] font-semibold"
-																	onclick={chooseSSHPrivateKeyFile}
-																	disabled={action !== null || !sshEnabled}
-																	aria-label="Browse for SSH private key"
-																>
-																	<FolderOpen class="h-3.5 w-3.5" aria-hidden="true" />
-																	Browse
-																</button>
-															</div>
-														</div>
-														<div class="col-span-2">
-															<div class="mb-1.5 flex items-center justify-between gap-2">
-																<label for="modal-ssh-passphrase" class="!mb-0">
-																	Key passphrase
-																</label>
-																{#if hasStoredSSHKeyPassphrase}
-																	<span class="text-muted-foreground text-[10px] font-semibold">
-																		Stored securely
-																	</span>
-																{/if}
-															</div>
-															<div class="relative">
-																<input
-																	id="modal-ssh-passphrase"
-																	type={showSSHSecret ? 'text' : 'password'}
-																	bind:value={sshKeyPassphrase}
-																	placeholder={hasStoredSSHKeyPassphrase
-																		? 'Stored by the operating system - leave blank to keep'
-																		: 'Optional for encrypted keys'}
-																	class="!pr-10"
-																	disabled={action !== null || !sshEnabled}
-																/>
-																<button
-																	type="button"
-																	class="rt-toolbar-button absolute top-1/2 right-1.5 h-7 w-7 -translate-y-1/2"
-																	onclick={() => (showSSHSecret = !showSSHSecret)}
-																	aria-label={showSSHSecret
-																		? 'Hide SSH key passphrase'
-																		: 'Show SSH key passphrase'}
-																>
-																	{#if showSSHSecret}
-																		<EyeOff class="h-3.5 w-3.5" aria-hidden="true" />
-																	{:else}
-																		<Eye class="h-3.5 w-3.5" aria-hidden="true" />
-																	{/if}
-																</button>
-															</div>
-														</div>
-													{:else if sshAuthMode === 'password'}
-														<div class="col-span-2">
-															<div class="mb-1.5 flex items-center justify-between gap-2">
-																<label for="modal-ssh-password" class="!mb-0">SSH password</label>
-																{#if hasStoredSSHPassword}
-																	<span class="text-muted-foreground text-[10px] font-semibold">
-																		Stored securely
-																	</span>
-																{/if}
-															</div>
-															<div class="relative">
-																<input
-																	id="modal-ssh-password"
-																	type={showSSHSecret ? 'text' : 'password'}
-																	bind:value={sshPassword}
-																	placeholder={hasStoredSSHPassword
-																		? 'Stored by the operating system - leave blank to keep'
-																		: 'Enter SSH password'}
-																	class="!pr-10"
-																	disabled={action !== null || !sshEnabled}
-																/>
-																<button
-																	type="button"
-																	class="rt-toolbar-button absolute top-1/2 right-1.5 h-7 w-7 -translate-y-1/2"
-																	onclick={() => (showSSHSecret = !showSSHSecret)}
-																	aria-label={showSSHSecret
-																		? 'Hide SSH password'
-																		: 'Show SSH password'}
-																>
-																	{#if showSSHSecret}
-																		<EyeOff class="h-3.5 w-3.5" aria-hidden="true" />
-																	{:else}
-																		<Eye class="h-3.5 w-3.5" aria-hidden="true" />
-																	{/if}
-																</button>
-															</div>
-														</div>
-													{:else}
-														<div
-															class="border-success-border bg-success-soft text-success-foreground col-span-2 rounded-md border px-3 py-2 text-[10px] leading-relaxed"
-														>
-															{APPLICATION.name} uses the agent exposed by
-															<code>SSH_AUTH_SOCK</code>. No private key or SSH password is copied
-															into the profile.
-														</div>
-													{/if}
-
-													<div>
-														<label for="modal-known-hosts">Known hosts file</label>
-														<div class="flex items-center gap-1.5">
-															<input
-																id="modal-known-hosts"
-																bind:value={sshKnownHostsPath}
-																placeholder="~/.ssh/known_hosts (default)"
-																disabled={action !== null || !sshEnabled}
-															/>
-															<button
-																type="button"
-																class="rt-toolbar-button border-border h-9 shrink-0 px-2.5"
-																onclick={chooseSSHKnownHostsFile}
-																disabled={action !== null || !sshEnabled}
-																title="Browse for known_hosts file"
-																aria-label="Browse for SSH known_hosts file"
-															>
-																<FolderOpen class="h-3.5 w-3.5" aria-hidden="true" />
-															</button>
-														</div>
-													</div>
-													<div>
-														<label for="modal-host-fingerprint">Pinned host fingerprint</label>
-														<input
-															id="modal-host-fingerprint"
-															bind:value={sshHostKeyFingerprint}
-															placeholder="SHA256:… (optional)"
-															disabled={action !== null || !sshEnabled}
-														/>
-													</div>
-
-													<div
-														class="col-span-2 flex items-start gap-2 rounded-md border px-3 py-2.5"
-													>
-														<ShieldCheck
-															class="text-success-foreground mt-0.5 h-3.5 w-3.5 shrink-0"
-															aria-hidden="true"
-														/>
-														<div class="min-w-0 flex-1">
-															<p class="text-[10px] font-bold">Strict host verification</p>
-															<p class="text-muted-foreground mt-1 text-[10px] leading-relaxed">
-																The pinned SHA256 fingerprint takes priority. Otherwise the selected
-																or default known_hosts file must already trust this server.
-															</p>
-														</div>
-														{#if editingId && (hasStoredSSHPassword || hasStoredSSHKeyPassphrase)}
-															<button
-																type="button"
-																class="text-muted-foreground hover:text-destructive shrink-0 text-[10px] font-semibold"
-																onclick={clearStoredSSHCredentials}
-																disabled={action !== null}
-															>
-																{clearSSHCredentialsConfirm
-																	? 'Remove stored SSH secret'
-																	: 'Remove secret'}
-															</button>
-														{/if}
-													</div>
-													<p class="text-muted-foreground col-span-2 text-[10px] leading-relaxed">
-														The database host above is resolved from the SSH server. Use
-														<code>{CONNECTION_DEFAULTS.host}</code> when the database only listens on
-														that server.
-													</p>
-												</div>
-											{/if}
-										</div>
-									{/if}
+									</div>
 								{/if}
 							</div>
+						{:else if activeTab === 'safety'}
+							<div class="space-y-5">
+								<div>
+									<span class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium">
+										Environment
+									</span>
+									<div
+										class="grid grid-cols-4 gap-1 rounded-lg border bg-[var(--surface-sunken)] p-1"
+										role="group"
+										aria-label="Connection environment"
+									>
+										{#each CONNECTION_ENVIRONMENTS as env (env.value)}
+											{@const active = connectionEnvironment === env.value}
+											<button
+												type="button"
+												class="h-7 cursor-pointer rounded-md px-2 text-[12px] transition-colors {active
+													? 'text-foreground bg-[var(--surface-raised)] font-semibold shadow-xs'
+													: 'text-muted-foreground hover:text-foreground font-medium'}"
+												onclick={() => selectEnvironment(env.value)}
+												disabled={action !== null}
+												aria-pressed={active}
+											>
+												{shortEnvLabel(env.value, env.label)}
+											</button>
+										{/each}
+									</div>
+									<p class="text-muted-foreground mt-1.5 text-[11.5px]">
+										Production profiles add a top warning bar and default to read-only protection.
+									</p>
+								</div>
+
+								<div>
+									<span class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium">
+										Write protection
+									</span>
+									<div class="grid grid-cols-2 gap-2" role="group" aria-label="Write access mode">
+										{#each CONNECTION_ACCESS_MODES as mode (mode.value)}
+											{@const active = accessMode === mode.value}
+											<button
+												type="button"
+												class="cursor-pointer rounded-lg border p-3 text-left transition-colors {active
+													? 'border-[var(--brand-border)] bg-[var(--brand-soft)]'
+													: 'border-border bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)]'}"
+												onclick={() => {
+													accessMode = normalizeConnectionAccessMode(
+														mode.value,
+														connectionEnvironment
+													);
+													accessModeTouched = true;
+												}}
+												disabled={action !== null}
+												aria-pressed={active}
+											>
+												<div class="text-foreground text-[12.5px] font-semibold">{mode.label}</div>
+												<div class="text-muted-foreground mt-0.5 text-[11.5px] leading-snug">
+													{mode.value === 'read-only'
+														? 'Blocks mutations until explicitly unlocked in the header.'
+														: 'Allows standard queries, inserts, updates, and DDL.'}
+												</div>
+											</button>
+										{/each}
+									</div>
+								</div>
+
+								<div>
+									<label
+										for="modal-tags"
+										class="text-muted-foreground mb-1.5 block text-[11.5px] font-medium"
+									>
+										Tags
+									</label>
+									<TagChipInput
+										id="modal-tags"
+										{tags}
+										suggestions={existingTags}
+										onChange={(next) => (tags = next)}
+										disabled={action !== null}
+									/>
+								</div>
+							</div>
+						{/if}
+					{/if}
+				</div>
+
+				<!-- Footer -->
+				<footer class="flex h-13 shrink-0 items-center justify-between gap-3 border-t px-5">
+					<div class="flex items-center gap-1.5">
+						{#if editingId}
+							<button
+								type="button"
+								class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors {deleteConfirm
+									? 'bg-danger text-on-solid font-semibold'
+									: 'text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground'}"
+								onclick={deleteProfile}
+								disabled={action !== null}
+							>
+								{#if action === 'delete'}
+									<Loader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+								{:else}
+									<Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
+								{/if}
+								<span>{deleteConfirm ? 'Confirm delete' : 'Delete'}</span>
+							</button>
+						{/if}
+						{#if activeEditingSession}
+							<button
+								type="button"
+								class="text-danger-foreground hover:bg-danger-soft inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors disabled:opacity-50"
+								onclick={() => void disconnectEditingProfile()}
+								disabled={action !== null}
+							>
+								<Unplug class="h-3.5 w-3.5" aria-hidden="true" />
+								<span>Disconnect</span>
+							</button>
 						{/if}
 					</div>
 
-					<footer class="flex h-14 shrink-0 items-center justify-between border-t px-5">
-						<div class="flex items-center gap-2">
-							{#if editingId}
+					<div class="flex items-center gap-2">
+						{#if selectedProvider}
+							{#if action === 'test' || action === 'connect'}
 								<button
 									type="button"
-									class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold {deleteConfirm
-										? 'bg-danger text-on-solid'
-										: 'text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground'}"
-									onclick={deleteProfile}
-									disabled={action !== null}
+									class="border-danger-border bg-danger-soft text-danger-foreground inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-[12px] font-semibold transition-colors disabled:opacity-50"
+									onclick={cancelConnection}
+									disabled={cancellingConnection}
 								>
-									{#if action === 'delete'}
+									{#if cancellingConnection}
 										<Loader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+										<span>Cancelling</span>
 									{:else}
-										<Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
+										<X class="h-3.5 w-3.5" aria-hidden="true" />
+										<span>Cancel · {connectionElapsedSeconds}s</span>
 									{/if}
-									{deleteConfirm ? 'Confirm delete' : 'Delete'}
 								</button>
-							{/if}
-							{#if activeEditingSession}
+							{:else}
 								<button
 									type="button"
-									class="border-danger-border text-danger-foreground hover:bg-danger-soft inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-[12px] font-semibold transition-colors disabled:opacity-50"
-									onclick={() => void disconnectEditingProfile()}
+									class="rt-secondary-button inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-medium disabled:opacity-50"
+									onclick={testProfileConnection}
 									disabled={action !== null}
 								>
-									<Unplug class="h-3.5 w-3.5" aria-hidden="true" />
-									Disconnect
+									<Activity class="h-3.5 w-3.5" aria-hidden="true" />
+									<span>Test</span>
 								</button>
-							{/if}
-						</div>
-						<div class="flex items-center gap-2">
-							{#if selectedProvider}
 								<button
 									type="button"
-									class="rt-toolbar-button border-border h-9 gap-1.5 px-3.5 text-[12px] font-semibold"
+									class="rt-secondary-button inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-medium disabled:opacity-50"
 									onclick={saveProfile}
 									disabled={action !== null}
 								>
@@ -2473,42 +2599,29 @@
 									{:else}
 										<Save class="h-3.5 w-3.5" aria-hidden="true" />
 									{/if}
-									Save profile
+									<span>Save</span>
 								</button>
-								{#if action === 'connect'}
-									<button
-										type="button"
-										class="border-danger-border bg-danger-soft text-danger-foreground hover:bg-danger-soft inline-flex h-9 items-center gap-1.5 rounded-md border px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
-										onclick={cancelConnection}
-										disabled={cancellingConnection}
-									>
-										{#if cancellingConnection}
-											<Loader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-											Cancelling
-										{:else}
-											<X class="h-3.5 w-3.5" aria-hidden="true" />
-											Cancel · {connectionElapsedSeconds}s
-										{/if}
-									</button>
-								{:else}
-									<button
-										type="submit"
-										class="rt-primary-button inline-flex h-9 items-center gap-1.5 rounded-md px-4 text-[12px] font-semibold disabled:opacity-50"
-										disabled={action !== null}
-									>
-										<Play class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
-										{activeEditingSession ? 'Save & Reconnect' : 'Save & Connect'}
-									</button>
-								{/if}
-							{:else}
-								<span class="text-muted-foreground text-[11px] font-medium">
-									Select a provider to continue
-								</span>
+								<button
+									type="submit"
+									class="rt-primary-button inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3.5 text-[12px] font-semibold disabled:opacity-50"
+									disabled={action !== null}
+								>
+									<Play class="h-3 w-3" fill="currentColor" aria-hidden="true" />
+									<span>{activeEditingSession ? 'Save & Reconnect' : 'Save & Connect'}</span>
+								</button>
 							{/if}
-						</div>
-					</footer>
-				</form>
-			</div>
+						{:else}
+							<button
+								type="button"
+								class="rt-secondary-button h-8 cursor-pointer px-3 text-[12px] font-medium"
+								onclick={closeModal}
+							>
+								Cancel
+							</button>
+						{/if}
+					</div>
+				</footer>
+			</form>
 		</div>
 	</div>
 {/if}

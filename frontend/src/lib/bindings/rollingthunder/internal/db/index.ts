@@ -16,5 +16,7 @@ export {
     SaveSQLFileRequest,
     SavedConnection,
     SetConnectionWriteAccessRequest,
+    TestConnectionRequest,
+    TestConnectionResponse,
     TransactionInfo
 } from "./models.js";

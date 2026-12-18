@@ -378,6 +378,64 @@ export class SetConnectionWriteAccessRequest {
     }
 }
 
+export class TestConnectionRequest {
+    "profileId"?: string;
+    "driver": string;
+    "config": database$0.Config;
+    "attemptId"?: string;
+
+    /** Creates a new TestConnectionRequest instance. */
+    constructor($$source: Partial<TestConnectionRequest> = {}) {
+        if (!("driver" in $$source)) {
+            this["driver"] = "";
+        }
+        if (!("config" in $$source)) {
+            this["config"] = (new database$0.Config());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TestConnectionRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TestConnectionRequest {
+        const $$createField2_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("config" in $$parsedSource) {
+            $$parsedSource["config"] = $$createField2_0($$parsedSource["config"]);
+        }
+        return new TestConnectionRequest($$parsedSource as Partial<TestConnectionRequest>);
+    }
+}
+
+export class TestConnectionResponse {
+    "reachable": boolean;
+    "latencyMs": number;
+    "engine"?: string;
+    "version"?: string;
+
+    /** Creates a new TestConnectionResponse instance. */
+    constructor($$source: Partial<TestConnectionResponse> = {}) {
+        if (!("reachable" in $$source)) {
+            this["reachable"] = false;
+        }
+        if (!("latencyMs" in $$source)) {
+            this["latencyMs"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TestConnectionResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TestConnectionResponse {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TestConnectionResponse($$parsedSource as Partial<TestConnectionResponse>);
+    }
+}
+
 export class TransactionInfo {
     "id": string;
     "connectionId": string;
