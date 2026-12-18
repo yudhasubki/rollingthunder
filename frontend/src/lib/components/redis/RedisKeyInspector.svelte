@@ -456,7 +456,7 @@
 						</button>
 						<button
 							type="button"
-							class="rt-toolbar-button border-border h-7 cursor-pointer border px-2 text-[11px]"
+							class="rt-secondary-button h-7 cursor-pointer px-2.5 text-[11px] font-medium"
 							onclick={() =>
 								runMutation({ action: 'set_ttl', ttlSeconds: -1 }, 'Removed expiration (PERSIST)')}
 							disabled={saving}
@@ -501,7 +501,7 @@
 								{#if canPrettyJson}
 									<button
 										type="button"
-										class="rt-toolbar-button border-border h-7 cursor-pointer border px-2 text-[11px] font-medium"
+										class="rt-secondary-button h-7 cursor-pointer px-2.5 text-[11px] font-medium"
 										onclick={togglePrettyJson}
 									>
 										{prettyJsonMode ? 'Compact JSON' : 'Pretty JSON'}
@@ -676,7 +676,7 @@
 								/>
 								<button
 									type="button"
-									class="rt-toolbar-button border-border h-8 cursor-pointer border px-2 text-[11px] font-semibold"
+									class="rt-secondary-button h-8 cursor-pointer px-2.5 text-[11px] font-semibold"
 									onclick={async () => {
 										await runMutation(
 											{ action: 'lpush', value: newValue },

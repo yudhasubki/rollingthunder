@@ -671,9 +671,11 @@
 
 							<ul class="mt-3 space-y-1.5">
 								{#each restorePreview.warnings as warning}
-									<li class="text-muted-foreground flex gap-2 text-[11px] leading-relaxed">
-										<span class="bg-warning mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"></span>
-										{warning}
+									<li class="text-muted-foreground flex gap-2 text-[11.5px] leading-relaxed">
+										<span class="text-warning-foreground shrink-0 font-mono" aria-hidden="true"
+											>-</span
+										>
+										<span>{warning}</span>
 									</li>
 								{/each}
 							</ul>

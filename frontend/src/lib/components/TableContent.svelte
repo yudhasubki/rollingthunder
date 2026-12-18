@@ -1035,9 +1035,7 @@
 																{:else if relation}
 																	<Link2 class="text-info-foreground h-3.5 w-3.5 shrink-0" />
 																{:else}
-																	<span
-																		class="bg-muted-foreground/45 h-1.5 w-1.5 shrink-0 rounded-full"
-																	></span>
+																	<span class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></span>
 																{/if}
 																<span class="truncate font-mono text-[12px] font-semibold"
 																	>{col.name}</span
@@ -1512,7 +1510,7 @@
 						{#if inspectedRedisKey}
 							<button
 								type="button"
-								class="rt-toolbar-button border-border h-7 cursor-pointer border px-2 text-[11.5px] font-medium"
+								class="rt-secondary-button h-7 cursor-pointer px-2.5 text-[11.5px] font-medium"
 								onclick={() => (inspectedRedisKey = null)}
 							>
 								Hide inspector
@@ -1520,7 +1518,7 @@
 						{:else if tableData.length > 0}
 							<button
 								type="button"
-								class="rt-toolbar-button border-border h-7 cursor-pointer border px-2 text-[11.5px] font-medium"
+								class="rt-secondary-button h-7 cursor-pointer px-2.5 text-[11.5px] font-medium"
 								onclick={() => {
 									const firstKey = selectedRows[0]?.key || tableData[0]?.key;
 									if (typeof firstKey === 'string' && firstKey) inspectedRedisKey = firstKey;

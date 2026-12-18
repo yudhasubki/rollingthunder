@@ -1281,10 +1281,13 @@
 								onclick={() => openQueryFromHistory(item)}
 							>
 								<span
-									class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full {item.status === 'success'
-										? 'bg-success'
-										: 'bg-danger'}"
-								></span>
+									class="mt-0.5 shrink-0 rounded px-1 py-0.5 font-mono text-[10px] leading-none font-semibold {item.status ===
+									'success'
+										? 'bg-success-soft text-success-foreground'
+										: 'bg-danger-soft text-danger-foreground'}"
+								>
+									{item.status === 'success' ? 'OK' : 'ERR'}
+								</span>
 								<span class="min-w-0 flex-1">
 									<span class="block truncate font-mono text-[11.5px]">
 										{item.query.substring(0, 64)}{item.query.length > 64 ? '…' : ''}

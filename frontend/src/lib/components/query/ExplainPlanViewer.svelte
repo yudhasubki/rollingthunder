@@ -67,7 +67,7 @@
 						/>
 					</button>
 				{:else}
-					<span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--border-strong)]"></span>
+					<span class="h-5 w-5 shrink-0" aria-hidden="true"></span>
 				{/if}
 				<div class="min-w-0">
 					<div class="flex min-w-0 items-center gap-2">

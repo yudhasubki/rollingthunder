@@ -287,7 +287,7 @@
 			>
 				<button
 					type="button"
-					class="rt-toolbar-button border-border h-8 cursor-pointer border px-3 text-[12px] font-medium"
+					class="rt-secondary-button h-8 cursor-pointer px-3 text-[12px] font-medium"
 					onclick={onClose}
 				>
 					Cancel

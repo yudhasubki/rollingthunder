@@ -1127,7 +1127,7 @@
 				</thead>
 				<tbody>
 					{#if loading}
-						<tr class="hover:!bg-transparent">
+						<tr class="hover:bg-transparent">
 							<td colspan={visibleColumns.length + 2} class="h-44 px-6 text-center">
 								<div class="mx-auto flex max-w-sm flex-col items-center">
 									<Loader2 class="text-primary h-5 w-5 animate-spin" />

@@ -683,8 +683,6 @@
 												<KeyRound class="text-primary h-3 w-3" />
 											{:else if getForeignRelation(column, schema)}
 												<Link2 class="text-info-foreground h-3 w-3" />
-											{:else}
-												<span class="bg-muted-foreground/40 h-1.5 w-1.5 rounded-full"></span>
 											{/if}
 										</span>
 										<span class="min-w-0 flex-1 truncate font-mono text-[11px] font-medium">

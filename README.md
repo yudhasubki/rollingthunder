@@ -64,7 +64,7 @@ irm https://raw.githubusercontent.com/yudhasubki/rollingthunder/main/scripts/ins
 curl -fsSL https://raw.githubusercontent.com/yudhasubki/rollingthunder/main/scripts/install.cmd -o install.cmd && install.cmd && del install.cmd
 ```
 
-To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.4.1` before running the script. Prefer manual downloads? Grab binaries and `SHA256SUMS` directly from [GitHub Releases](https://github.com/yudhasubki/rollingthunder/releases).
+To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.5.0` before running the script. Prefer manual downloads? Grab binaries and `SHA256SUMS` directly from [GitHub Releases](https://github.com/yudhasubki/rollingthunder/releases).
 
 > [!NOTE]
 > Rolling Thunder is under active development. Keep independent backups before running structural changes or destructive operations on production databases.
@@ -73,13 +73,13 @@ To pin a specific tag, set `ROLLINGTHUNDER_VERSION=v0.4.1` before running the sc
 
 | Area | What you get |
 | --- | --- |
-| **Native performance** | Single Go + Wails 3 binary using your OS WebView (WebKitGTK, WKWebView, WebView2) instead of bundling Chromium, with built-in 1-click SHA-256 verified self-updates. |
-| **SSH tunneling & TLS** | Built-in SSH tunnel (agent, private key, password) with `~/.ssh/config` import, quick `DATABASE_URL` paste import, strict `known_hosts` or pinned SHA-256 host-key verification, and TLS/mTLS per engine. |
+| **Unified desktop shell** | Single Go + Wails 3 binary using your OS WebView (WebKitGTK, WKWebView, WebView2) with a DBFlux-inspired Activity Rail, collapsible Connections tree (`Ctrl+B`), Command Palette (`Ctrl+K`), Alabaster Light & Deep Obsidian Dark themes, and 1-click SHA-256 verified self-updates. |
+| **Connections, SSH & TLS** | 4-tab connection editor with live `Test` verification (engine, version, latency), creatable folder combobox, tag chips, `~/.ssh/config` import, quick `DATABASE_URL` paste import, strict `known_hosts` / pinned SHA-256 verification, and TLS/mTLS per engine. |
 | **Safe credential storage** | Secrets stay out of profile JSON. Stored in macOS Keychain, Windows Credential Manager, Linux Secret Service, or an encrypted local AES-256-GCM vault fallback on headless Linux/WSL2. |
 | **Production guardrails** | Environment tags (Development, Staging, Production), Production defaults to read-only, reviewed SQL previews for DDL, and explicit confirmation on `UPDATE`/`DELETE` without `WHERE`. |
-| **Monaco SQL editor** | Schema-aware autocomplete, dialect catalogs, typed query variables, SQL formatting & linting, `EXPLAIN` plans, multi-result batches, explicit transactions, and inline bar/line/scatter charts. |
+| **Multi-engine studio & monitor** | Schema-aware Monaco SQL editor (autocomplete, variables, formatting, linting, `EXPLAIN`, transactions, inline charts), plus full Redis/Valkey Studio (typed key inspector, Pub/Sub, Slowlog, Clients), MongoDB, DynamoDB, and live Server Monitor telemetry charts across all 8 engines. |
 | **Table & object explorer** | Paginated data grid with typed filters, Shift-click multi-column sorting, staged row edits, SQL `INSERT`/`IN (...)`/Markdown/TSV clipboard copy, Pretty JSON row inspector, dependency graph, and interactive ER schema diagrams. |
-| **AI MCP & governance** | Built-in headless `rollingthunder mcp` stdio server for Claude Code, Cursor, Antigravity, and Windsurf with trusted-client management, per-connection policies (`denied`, `read-only`, `approval-for-writes`, `read-write`), human-in-the-loop write approvals in the GUI, and a local SQLite audit trail. |
+| **AI MCP & governance** | Built-in headless `rollingthunder mcp` stdio server for Claude Code, Cursor, Antigravity, and Windsurf with active context switching (`use_connection` / `get_active_context`), 1-click Policy Presets, trusted-client management, human-in-the-loop write approvals in the GUI, and a local SQLite audit trail. |
 | **Admin & portability** | Cross-connection schema diff/sync, row-level data sync, engine-native backup/restore, user/role/grant inspection, live session/activity monitor, and streaming CSV/JSON/`INSERT` export. |
 
 <p align="center">

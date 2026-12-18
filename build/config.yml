@@ -7,7 +7,7 @@ info:
   description: "Desktop database workspace"
   copyright: "Copyright © 2026 Yudha Subki"
   comments: "Rolling Thunder database studio"
-  version: "0.4.1"
+  version: "0.5.0"
 
 dev_mode:
   root_path: .

@@ -326,9 +326,7 @@
 		<div class="flex min-w-0 items-center gap-2.5">
 			<DatabaseIcon
 				driver={connection?.driver || telemetry?.engine || 'postgres'}
-				framed
-				frameClass="h-8 w-8 rounded-lg"
-				class="h-4.5 w-4.5"
+				class="h-5 w-5 shrink-0"
 			/>
 			<div class="min-w-0">
 				<div class="flex items-center gap-2">
@@ -360,12 +358,12 @@
 					{/if}
 				</div>
 				<div class="text-muted-foreground mt-0.5 flex items-center gap-2 font-mono text-[11px]">
-					<span class="inline-flex items-center gap-1.5">
-						<span
-							class="h-1.5 w-1.5 rounded-full {intervalSeconds > 0
-								? 'bg-success'
-								: 'bg-muted-foreground'}"
-						></span>
+					<span
+						class="inline-flex items-center rounded px-1.5 py-0.5 text-[10.5px] leading-none font-semibold {intervalSeconds >
+						0
+							? 'bg-success-soft text-success-foreground'
+							: 'bg-muted text-muted-foreground'}"
+					>
 						{intervalSeconds > 0 ? `Live · ${intervalSeconds}s` : 'Paused'}
 					</span>
 					{#if telemetry}
@@ -401,7 +399,7 @@
 
 			<button
 				type="button"
-				class="rt-toolbar-button border-border h-8 cursor-pointer gap-1.5 border px-2.5 text-[11.5px] font-medium"
+				class="rt-secondary-button inline-flex h-8 cursor-pointer items-center gap-1.5 px-2.5 text-[11.5px] font-medium"
 				onclick={() => fetchTelemetry()}
 				disabled={refreshing}
 				title="Refresh now"
@@ -995,7 +993,7 @@
 						</div>
 						<button
 							type="button"
-							class="rt-toolbar-button border-border h-8 cursor-pointer gap-1.5 border px-3 text-[12px] font-semibold"
+							class="rt-secondary-button inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-semibold"
 							onclick={onOpenDatabaseTools}
 						>
 							<Activity class="h-3.5 w-3.5" />

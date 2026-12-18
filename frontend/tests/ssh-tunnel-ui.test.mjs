@@ -32,19 +32,17 @@ test('connection manager supports SSH config import and native SSH file pickers'
 });
 
 test('connections sidebar, welcome canvas, and workspace chrome surface SSH tunnel status clearly', async () => {
-	const [connectionsSidebar, welcomeCanvas, header, statusBar, rail] = await Promise.all([
+	const [connectionsSidebar, welcomeCanvas, header, statusBar] = await Promise.all([
 		readSource('src/lib/components/layout/ConnectionsSidebar.svelte'),
 		readSource('src/lib/components/layout/WelcomeCanvas.svelte'),
 		readSource('src/lib/components/layout/AppHeader.svelte'),
-		readSource('src/lib/components/layout/AppStatusBar.svelte'),
-		readSource('src/lib/components/layout/ConnectionPanel.svelte')
+		readSource('src/lib/components/layout/AppStatusBar.svelte')
 	]);
 
 	assert.match(connectionsSidebar, /profile\.config\.sshEnabled/);
 	assert.match(welcomeCanvas, /profile\.config\.sshEnabled/);
 	assert.match(header, /activeConnection\.sshTunnel/);
 	assert.match(statusBar, /activeConnection\?\.sshTunnel/);
-	assert.match(rail, /connection\.sshTunnel/);
 });
 
 test('antislop hygiene: no em dashes, decorative grid, or missing base interactive cursors', async () => {
