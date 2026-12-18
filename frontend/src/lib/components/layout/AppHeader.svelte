@@ -300,16 +300,16 @@
 </script>
 
 <header
-	class="rt-app-header z-20 flex h-12 shrink-0 items-center justify-between px-3 {isProduction
+	class="rt-app-header z-20 grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_minmax(180px,380px)_minmax(0,1fr)] items-center gap-3 px-2.5 {isProduction
 		? 'border-t-danger border-t-2'
 		: ''}"
 >
 	<div class="flex min-w-0 items-center">
 		{#if connectionStore.connections.length > 0}
-			<div class="relative">
+			<div class="relative min-w-0">
 				<button
 					use:melt={$connTrigger}
-					class="group hover:border-border flex h-9 max-w-[460px] min-w-[200px] items-center gap-2.5 rounded-lg border border-transparent px-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
+					class="group hover:border-border flex h-8 max-w-[360px] min-w-[160px] items-center gap-2 rounded-md border border-transparent px-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
 					title="Switch connection"
 					aria-label="Switch active connection"
 					aria-expanded={$connOpen}
@@ -562,38 +562,11 @@
 		{/if}
 	</div>
 
-	<div class="flex shrink-0 items-center gap-1.5">
+	<!-- Centered DBFlux-style Command Launcher Bar -->
+	<div class="flex justify-center">
 		<button
 			type="button"
-			class="rt-toolbar-button inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-1.5 text-[12px] font-medium lg:w-auto lg:px-2.5"
-			onclick={openServerMonitorTab}
-			disabled={!connectionStore.activeConnection}
-			title="Live server monitor charts and telemetry"
-			aria-label="Server monitor"
-		>
-			<Activity class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-			<span class="hidden lg:inline">Monitor</span>
-		</button>
-		<button
-			type="button"
-			class="rt-toolbar-button relative inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-1.5 text-[12px] font-medium lg:w-auto lg:px-2.5"
-			onclick={openMCPGovernance}
-			title="AI MCP Server, policies, approvals, and audit trail"
-			aria-label="AI MCP governance"
-		>
-			<Bot class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-			<span class="hidden lg:inline">AI MCP</span>
-			{#if mcpPendingApprovals > 0}
-				<span
-					class="bg-warning text-on-solid inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] font-semibold"
-				>
-					{mcpPendingApprovals}
-				</span>
-			{/if}
-		</button>
-		<button
-			type="button"
-			class="rt-toolbar-button border-border inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-2 text-[12px] font-medium md:w-auto md:px-2.5"
+			class="border-border text-muted-foreground hover:text-foreground flex h-7 w-full max-w-[380px] cursor-pointer items-center justify-between gap-2 rounded-md border bg-[var(--surface-sunken)] px-2.5 text-[11.5px] transition-colors hover:border-[var(--brand-border)]"
 			onclick={() => {
 				connOpen.set(false);
 				open.set(false);
@@ -602,15 +575,33 @@
 			title="Command palette"
 			aria-label="Open command palette"
 		>
-			<Search class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-			<span class="hidden md:inline">Commands</span>
-			<span
-				class="text-muted-foreground hidden rounded border px-1 py-0.5 font-mono text-[10px] md:inline"
-				>{isMac ? '⌘K' : 'Ctrl+K'}</span
+			<span class="flex min-w-0 items-center gap-2 truncate">
+				<Search class="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+				<span class="truncate">Search or run a command…</span>
+			</span>
+			<kbd
+				class="border-border text-muted-foreground shrink-0 rounded border bg-[var(--surface-raised)] px-1.5 py-0.5 font-mono text-[10px] leading-none"
 			>
+				{isMac ? '⌘K' : 'Ctrl+K'}
+			</kbd>
 		</button>
+	</div>
+
+	<div class="flex shrink-0 items-center justify-end gap-1.5">
+		{#if mcpPendingApprovals > 0}
+			<button
+				type="button"
+				class="border-warning-border bg-warning-soft text-warning-foreground inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-[11px] font-semibold"
+				onclick={openMCPGovernance}
+				title="Pending AI MCP approvals"
+				aria-label="Pending AI MCP approvals"
+			>
+				<Bot class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+				<span class="font-mono tabular-nums">{mcpPendingApprovals}</span>
+			</button>
+		{/if}
 		<button
-			class="rt-primary-button inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 text-[12px] font-semibold"
+			class="rt-primary-button inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold"
 			onclick={openQueryTab}
 			disabled={!connectionStore.activeConnection}
 		>
@@ -618,25 +609,15 @@
 			<span class="hidden sm:inline">{activeEngineProfile.consoleActionLabel}</span>
 		</button>
 
-		<div class="mx-1 h-5 border-l"></div>
+		<div class="mx-0.5 h-4 border-l"></div>
 
-		<button
-			type="button"
-			class="rt-toolbar-button h-8 w-8 cursor-pointer"
-			onclick={openDiagnostics}
-			title="Privacy and diagnostics"
-			aria-label="Open privacy and diagnostics"
-		>
-			<ShieldCheck class="h-4 w-4" />
-		</button>
-
-		<button use:melt={$trigger} class="rt-toolbar-button h-8 w-8 cursor-pointer" title="Appearance">
+		<button use:melt={$trigger} class="rt-toolbar-button h-7 w-7 cursor-pointer" title="Appearance">
 			{#if theme === 'light'}
-				<Sun class="h-4 w-4" />
+				<Sun class="h-3.5 w-3.5" />
 			{:else if theme === 'dark'}
-				<Moon class="h-4 w-4" />
+				<Moon class="h-3.5 w-3.5" />
 			{:else}
-				<Monitor class="h-4 w-4" />
+				<Monitor class="h-3.5 w-3.5" />
 			{/if}
 			<span class="sr-only">Toggle theme</span>
 		</button>

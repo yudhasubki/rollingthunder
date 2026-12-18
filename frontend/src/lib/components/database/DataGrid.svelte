@@ -829,7 +829,7 @@
 					<button
 						type="button"
 						use:melt={$limitTrigger}
-						class="rt-toolbar-button h-7 cursor-pointer gap-1 px-2 font-mono text-[11px] font-medium"
+						class="rt-secondary-button h-7 cursor-pointer gap-1 px-2.5 font-mono text-[11px] font-medium"
 						aria-label="Rows per page"
 						title="Rows per page"
 					>
@@ -861,15 +861,18 @@
 				{#if onRefresh}
 					<button
 						type="button"
-						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium disabled:pointer-events-none disabled:opacity-40"
+						class="rt-primary-button inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold disabled:pointer-events-none disabled:opacity-40"
 						onclick={() => onRefresh?.()}
 						disabled={loading}
 						title="Reload the current page from the database (F5). Staged edits are preserved."
 						aria-label={loading ? 'Refreshing table data' : 'Refresh table data'}
 					>
 						<RefreshCw class="h-3 w-3 {loading ? 'animate-spin' : ''}" />
-						Refresh
-						<span class="text-muted-foreground hidden font-mono text-[10px] sm:inline">F5</span>
+						<span>Refresh</span>
+						<kbd
+							class="hidden rounded bg-[var(--on-solid)]/15 px-1 py-0.5 font-mono text-[10px] leading-none sm:inline"
+							>F5</kbd
+						>
 					</button>
 				{/if}
 				{#if onExport}
@@ -895,10 +898,10 @@
 				{/if}
 				{#if onAddFilter}
 					<button
-						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium"
+						class="rt-secondary-button h-7 cursor-pointer gap-1.5 px-2.5 text-[11.5px] font-medium"
 						onclick={onAddFilter}
 					>
-						<Filter class="h-3.5 w-3.5" />
+						<Filter class="h-3 w-3" />
 						Filter
 					</button>
 				{/if}
@@ -962,7 +965,6 @@
 					>
 						<input
 							type="checkbox"
-							class="accent-primary h-3.5 w-3.5"
 							checked={!hiddenColumns.has(column.name)}
 							onchange={() => toggleColumnVisibility(column.name)}
 						/>
@@ -1007,7 +1009,6 @@
 								<input
 									bind:this={selectAllCheckbox}
 									type="checkbox"
-									class="accent-primary h-3.5 w-3.5 cursor-pointer"
 									checked={allDisplayRowsSelected}
 									disabled={displayData.length === 0 || loading}
 									onchange={toggleAllDisplayRows}
@@ -1175,7 +1176,6 @@
 									<span class="flex h-full items-center justify-center gap-1 px-1">
 										<input
 											type="checkbox"
-											class="accent-primary h-3.5 w-3.5 shrink-0 cursor-pointer"
 											checked={exportSelectedRowIndexes.includes(rowIndex)}
 											onclick={(event) => event.stopPropagation()}
 											onchange={() => toggleExportRow(rowIndex)}

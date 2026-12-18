@@ -1,7 +1,9 @@
 <script lang="ts">
 	import AppHeader from '$lib/components/layout/AppHeader.svelte';
+	import ActivityRail from '$lib/components/layout/ActivityRail.svelte';
 	import AppSidebar from '$lib/components/layout/AppSidebar.svelte';
 	import AppStatusBar from '$lib/components/layout/AppStatusBar.svelte';
+	import BrandWordmark from '$lib/components/ui/BrandWordmark.svelte';
 	import CreateTableContent from '$lib/components/CreateTableContent.svelte';
 	import SchemaDiagramContent from '$lib/components/SchemaDiagramContent.svelte';
 	import DatabaseObjectContent from '$lib/components/DatabaseObjectContent.svelte';
@@ -75,7 +77,6 @@
 	// Import content components
 	import TableContent from '$lib/components/TableContent.svelte';
 	import QueryEditorContent from '$lib/components/QueryEditorContent.svelte';
-	import ConnectionPanel from '$lib/components/layout/ConnectionPanel.svelte';
 	import { connectionStore } from '$lib/stores/connectionStore.svelte';
 	import { goto } from '$app/navigation';
 	import { commandDefinitions, matchesShortcut, type CommandID } from '$lib/commands/shortcuts';
@@ -137,6 +138,8 @@
 	let databaseToolsInitialTool = $state<'schema' | 'data' | 'backup' | 'security' | 'activity'>(
 		'schema'
 	);
+	let sidebarPanel = $state<'data' | 'tools' | 'history'>('data');
+	let sidebarVisible = $state(true);
 	let importDialogOpen = $state(false);
 	let tabStripElement = $state<HTMLDivElement | null>(null);
 	let reviewOpen = $state(false);
@@ -673,12 +676,29 @@
 
 	<!-- Main Content -->
 	<div class="flex min-h-0 flex-1 overflow-hidden">
-		<!-- Connection Panel -->
-		<ConnectionPanel />
+		<!-- Left 44px Activity Rail (DBFlux-style) -->
+		<ActivityRail
+			activePanel={sidebarPanel}
+			{sidebarVisible}
+			onSelectPanel={(panel) => {
+				if (sidebarVisible && sidebarPanel === panel) {
+					sidebarVisible = false;
+				} else {
+					sidebarPanel = panel;
+					sidebarVisible = true;
+				}
+			}}
+			onOpenMCP={() => (mcpGovernanceOpen = true)}
+			onOpenDiagnostics={() => (diagnosticsOpen = true)}
+		/>
 
 		<!-- Sidebar -->
-		{#if activeConnectionId}
-			<AppSidebar connectionId={activeConnectionId} onTableClick={handleTableClick} />
+		{#if activeConnectionId && sidebarVisible}
+			<AppSidebar
+				connectionId={activeConnectionId}
+				activePanel={sidebarPanel}
+				onTableClick={handleTableClick}
+			/>
 		{/if}
 
 		<!-- Workspace -->
@@ -827,13 +847,7 @@
 					{#if tabs.length === 0}
 						<div class="flex flex-1 items-center justify-center bg-[var(--background)] p-8">
 							<div class="max-w-sm text-center">
-								<img
-									src="/logo.png"
-									alt={APPLICATION.name}
-									width="48"
-									height="48"
-									class="rt-brand-logo mx-auto mb-4 h-12 w-12"
-								/>
+								<BrandWordmark size="md" class="mx-auto mb-3 items-center" />
 								<h2 class="text-[15px] font-bold tracking-[-0.01em]">No open tabs</h2>
 								<p class="text-muted-foreground mt-1.5 text-[13px] leading-relaxed">
 									Select {activeEngineProfile.isNoSQL
@@ -864,13 +878,7 @@
 			{:else}
 				<div class="flex flex-1 items-center justify-center bg-[var(--background)] p-8">
 					<div class="max-w-sm text-center">
-						<img
-							src="/logo.png"
-							alt={APPLICATION.name}
-							width="48"
-							height="48"
-							class="rt-brand-logo mx-auto mb-4 h-12 w-12"
-						/>
+						<BrandWordmark size="md" class="mx-auto mb-3 items-center" />
 						<h2 class="text-[15px] font-bold tracking-[-0.01em]">Workspace ready</h2>
 						<p class="text-muted-foreground mt-1.5 text-[13px] leading-relaxed">
 							Open {activeEngineProfile.isNoSQL

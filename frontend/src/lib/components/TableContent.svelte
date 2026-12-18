@@ -1423,7 +1423,6 @@
 								<input
 									type="checkbox"
 									id="filter-{filter.id}"
-									class="border-input bg-background focus:ring-primary accent-primary h-3.5 w-3.5 rounded border focus:ring-2"
 									checked={filter.enabled}
 									onchange={() => {
 										filter.enabled = !filter.enabled;

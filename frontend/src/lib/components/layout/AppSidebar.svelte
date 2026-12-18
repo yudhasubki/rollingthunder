@@ -82,10 +82,11 @@
 
 	interface Props {
 		connectionId: string;
+		activePanel?: 'data' | 'tools' | 'history';
 		onTableClick: (schema: string, table: string) => void;
 	}
 
-	let { connectionId, onTableClick }: Props = $props();
+	let { connectionId, activePanel = 'data', onTableClick }: Props = $props();
 
 	let schemas: string[] = $state([]);
 	let selectedSchema = $state<string>('');
@@ -96,7 +97,6 @@
 	let loadingTables = $state(false);
 	let selectedItem = $state<string | null>(null);
 	let searchQuery = $state('');
-	let sidebarTab = $state<'data' | 'tools' | 'history'>('data');
 	let historySearch = $state('');
 	let newRedisKeyOpen = $state(false);
 
@@ -796,63 +796,7 @@
 		</div>
 	{/if}
 
-	<!-- 3-Tab Segmented Sidebar Switcher: Data | Tools | History -->
-	<div class="shrink-0 border-b px-2 py-1.5">
-		<div
-			class="grid grid-cols-3 gap-0.5 rounded-md border bg-[var(--surface-sunken)] p-0.5"
-			role="tablist"
-			aria-label="Sidebar sections"
-		>
-			<button
-				type="button"
-				role="tab"
-				aria-selected={sidebarTab === 'data'}
-				class="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded px-2 text-[11.5px] font-medium transition-colors {sidebarTab ===
-				'data'
-					? 'text-foreground bg-[var(--surface-raised)] font-semibold'
-					: 'text-muted-foreground hover:text-foreground'}"
-				onclick={() => (sidebarTab = 'data')}
-			>
-				<Database class="h-3 w-3 shrink-0" aria-hidden="true" />
-				<span>Data</span>
-			</button>
-			<button
-				type="button"
-				role="tab"
-				aria-selected={sidebarTab === 'tools'}
-				class="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded px-2 text-[11.5px] font-medium transition-colors {sidebarTab ===
-				'tools'
-					? 'text-foreground bg-[var(--surface-raised)] font-semibold'
-					: 'text-muted-foreground hover:text-foreground'}"
-				onclick={() => (sidebarTab = 'tools')}
-			>
-				<Wrench class="h-3 w-3 shrink-0" aria-hidden="true" />
-				<span>Tools</span>
-			</button>
-			<button
-				type="button"
-				role="tab"
-				aria-selected={sidebarTab === 'history'}
-				class="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded px-2 text-[11.5px] font-medium transition-colors {sidebarTab ===
-				'history'
-					? 'text-foreground bg-[var(--surface-raised)] font-semibold'
-					: 'text-muted-foreground hover:text-foreground'}"
-				onclick={() => (sidebarTab = 'history')}
-			>
-				<History class="h-3 w-3 shrink-0" aria-hidden="true" />
-				<span>History</span>
-				{#if getQueryHistory().length > 0}
-					<span
-						class="bg-muted text-muted-foreground rounded px-1 font-mono text-[9.5px] tabular-nums"
-					>
-						{getQueryHistory().length}
-					</span>
-				{/if}
-			</button>
-		</div>
-	</div>
-
-	{#if sidebarTab === 'data'}
+	{#if activePanel === 'data'}
 		<div class="flex shrink-0 items-center border-b p-2">
 			<div class="relative min-w-0 flex-1">
 				<Search
@@ -1028,7 +972,7 @@
 				</div>
 			{/if}
 		</div>
-	{:else if sidebarTab === 'tools'}
+	{:else if activePanel === 'tools'}
 		<!-- Engine-Native Full-Height Tools Panel -->
 		<div class="min-h-0 flex-1 overflow-y-auto p-2">
 			<div class="text-muted-foreground mb-2 px-1.5 text-[11px] font-semibold">

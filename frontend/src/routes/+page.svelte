@@ -11,6 +11,7 @@
 	import DiagnosticsDialog from '$lib/components/DiagnosticsDialog.svelte';
 	import MCPGovernanceDialog from '$lib/components/MCPGovernanceDialog.svelte';
 	import DatabaseIcon from '$lib/components/ui/DatabaseIcon.svelte';
+	import BrandWordmark from '$lib/components/ui/BrandWordmark.svelte';
 	import {
 		CONNECTION_TIMEOUT_SECONDS,
 		cancelConnectionAttempt,
@@ -369,17 +370,7 @@
 		class="flex h-12 shrink-0 items-center justify-between gap-4 border-b bg-[var(--surface-raised)] px-5"
 	>
 		<div class="flex min-w-0 items-center gap-3">
-			<div class="flex items-center gap-2">
-				<img
-					src="/logo.png"
-					alt={APPLICATION.name}
-					width="22"
-					height="22"
-					fetchpriority="high"
-					class="rt-brand-logo h-5.5 w-5.5 shrink-0"
-				/>
-				<span class="text-[13px] font-bold tracking-[-0.015em]">{APPLICATION.name}</span>
-			</div>
+			<BrandWordmark size="sm" />
 			{#if connectionStore.connections.length > 0}
 				<span class="h-4 border-l"></span>
 				<button
@@ -763,7 +754,7 @@
 															profile.id
 																? 'border-danger-border bg-danger-soft text-danger-foreground inline-flex items-center justify-center border'
 																: connected
-																	? 'rt-toolbar-button border-border inline-flex items-center justify-center border'
+																	? 'rt-secondary-button inline-flex items-center justify-center'
 																	: 'rt-primary-button inline-flex items-center justify-center'}"
 															onclick={() => {
 																if (connectingId === profile.id) {
@@ -881,7 +872,7 @@
 								</button>
 								<button
 									type="button"
-									class="rt-toolbar-button border-border inline-flex h-9 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-semibold"
+									class="rt-secondary-button inline-flex h-9 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-semibold"
 									onclick={() => editProfile(selectedProfile)}
 									disabled={connectingId !== null}
 								>
