@@ -38,6 +38,11 @@
 	} from '$lib/bindings/rollingthunder/internal/db/service';
 	import { createServiceError } from '$lib/errors/service';
 	import { getEngineUIProfile } from '$lib/database/engineProfile';
+	import {
+		ensureCustomMonacoLanguages,
+		getEngineEditorSpec,
+		registerEngineCompletionProvider
+	} from '$lib/editor/languages';
 	import { updateStatus, addConsoleLog } from '$lib/stores/status.svelte';
 	import {
 		addQueryToHistory,
@@ -97,7 +102,12 @@
 	}
 
 	let { tab }: Props = $props();
-	const consoleProfile = $derived(getEngineUIProfile(connectionStore.activeConnection?.driver));
+	const tabConnectionDriver = $derived(
+		connectionStore.connections.find((c) => c.id === tab.connectionId)?.driver ||
+			connectionStore.activeConnection?.driver
+	);
+	const consoleProfile = $derived(getEngineUIProfile(tabConnectionDriver));
+	const editorSpec = $derived(getEngineEditorSpec(tabConnectionDriver));
 
 	let editorContainer: HTMLDivElement;
 	let editor: Monaco.editor.IStandaloneCodeEditor | null = null;
@@ -192,29 +202,41 @@
 	}
 
 	onMount(async () => {
-		const [, , monacoModule] = await Promise.all([
+		const spec = getEngineEditorSpec(tabConnectionDriver);
+		const [, , , monacoModule] = await Promise.all([
 			refreshAutocomplete(),
 			import('monaco-editor/esm/vs/basic-languages/sql/sql.contribution'),
+			import('monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution'),
 			import('monaco-editor'),
 			refreshCapabilities()
 		]);
 		if (destroyed) return;
 
 		monaco = monacoModule;
-		completionRegistration = registerSqlCompletionProvider(monaco);
+		ensureCustomMonacoLanguages(monaco);
 
-		// Get initial SQL from tab if present
+		const modelUri = monaco.Uri.parse(
+			`inmemory://${APPLICATION.id}/query/${encodeURIComponent(tab.connectionId)}/${tab.id}.${spec.fileExtension}`
+		);
+		completionRegistration =
+			spec.kind === 'sql'
+				? registerSqlCompletionProvider(monaco)
+				: registerEngineCompletionProvider(monaco, spec, modelUri, () =>
+						autocompleteMetadata.tables.map((t) => t.name)
+					);
+
+		// Get initial content from tab if present; replace untouched SQL placeholder on NoSQL engines.
+		const defaultSqlStub = '-- Press Ctrl+Space for schema-aware suggestions\n\nSELECT * FROM ';
 		const initialSql = tab.sqlFileToken
 			? (tab.sql ?? '')
-			: tab.sql || '-- Press Ctrl+Space for schema-aware suggestions\n\nSELECT * FROM ';
+			: tab.sql && !(spec.kind !== 'sql' && tab.sql.trim() === defaultSqlStub.trim())
+				? tab.sql
+				: spec.starterContent;
 		currentSql = initialSql;
 
 		const editorTheme = document.documentElement.classList.contains('dark') ? 'vs-dark' : 'vs';
-		const modelUri = monaco.Uri.parse(
-			`inmemory://${APPLICATION.id}/query/${encodeURIComponent(tab.connectionId)}/${tab.id}.sql`
-		);
 		monaco.editor.getModel(modelUri)?.dispose();
-		editorModel = monaco.editor.createModel(initialSql, 'sql', modelUri);
+		editorModel = monaco.editor.createModel(initialSql, spec.languageId, modelUri);
 
 		editor = monaco.editor.create(editorContainer, {
 			model: editorModel,
@@ -449,6 +471,13 @@
 
 	function scheduleLint() {
 		if (lintTimer) globalThis.clearTimeout(lintTimer);
+		if (!editorSpec.enableSqlLint) {
+			lintIssues = [];
+			if (editorModel && monaco) {
+				monaco.editor.setModelMarkers(editorModel, `${APPLICATION.id}-sql-lint-${tab.id}`, []);
+			}
+			return;
+		}
 		lintTimer = globalThis.setTimeout(() => {
 			if (!editorModel || !monaco) return;
 			const issues = lintSql(editorModel.getValue(), queryToolingStore.lint);
@@ -493,7 +522,7 @@
 	}
 
 	function formatEditor() {
-		if (!editor || !editorModel) return;
+		if (!editor || !editorModel || !editorSpec.enableSqlLint) return;
 		const selection = editor.getSelection();
 		const range = selection && !selection.isEmpty() ? selection : editorModel.getFullModelRange();
 		const source = editorModel.getValueInRange(range);
