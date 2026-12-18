@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import {
-		GetCapabilities,
 		GetSchemas,
 		GetCollections,
 		GetDatabaseObjects,
 		DropTable,
 		TruncateTable
 	} from '$lib/bindings/rollingthunder/internal/db/service';
+	import { getCachedCapabilities } from '$lib/stores/capabilities.svelte';
 	import { database } from '$lib/bindings/models';
 	import {
 		Activity,
@@ -280,7 +280,7 @@
 		loading = true;
 		try {
 			const [capabilityResponse, schemaResponse] = await Promise.all([
-				GetCapabilities(connectionId),
+				getCachedCapabilities(connectionId),
 				GetSchemas(connectionId)
 			]);
 			if (capabilityResponse.errors?.length) {

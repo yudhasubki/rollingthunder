@@ -19,10 +19,8 @@
 	} from 'lucide-svelte';
 	import type { Tab } from '$lib/models/Tab';
 	import { database } from '$lib/bindings/models';
-	import {
-		GetCapabilities,
-		GetDatabaseObject
-	} from '$lib/bindings/rollingthunder/internal/db/service';
+	import { GetDatabaseObject } from '$lib/bindings/rollingthunder/internal/db/service';
+	import { getCachedCapabilities } from '$lib/stores/capabilities.svelte';
 	import { Clipboard } from '@wailsio/runtime';
 	import { databaseObjectKindLabel, databaseObjectQualifiedName } from '$lib/database/objects';
 	import { createServiceError } from '$lib/errors/service';
@@ -110,7 +108,7 @@
 		try {
 			const [response, capabilityResponse] = await Promise.all([
 				GetDatabaseObject(tab.connectionId, reference),
-				GetCapabilities(tab.connectionId)
+				getCachedCapabilities(tab.connectionId)
 			]);
 			if (generation !== loadGeneration) return;
 			if (response.errors?.length) {

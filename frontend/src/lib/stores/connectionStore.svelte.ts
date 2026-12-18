@@ -5,6 +5,7 @@ import {
 } from '$lib/bindings/rollingthunder/internal/db/service';
 import { tabsStore } from '$lib/stores/tabs.svelte';
 import { resetSchemaInfo } from '$lib/stores/schema.svelte';
+import { clearCachedCapabilities } from '$lib/stores/capabilities.svelte';
 import { getConnectionWorkspaceKey } from '$lib/tabs/persistence';
 import type { database } from '$lib/bindings/models';
 
@@ -71,6 +72,7 @@ export async function removeConnection(connectionId: string) {
 		if (res.data) {
 			tabsStore.removeWorkspace(connectionId);
 			resetSchemaInfo(connectionId);
+			clearCachedCapabilities(connectionId);
 			await refreshConnections();
 			return true;
 		}

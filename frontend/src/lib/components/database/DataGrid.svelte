@@ -433,6 +433,14 @@
 		return '';
 	}
 
+	function focusEditInput(node: HTMLInputElement) {
+		queueMicrotask(() => {
+			if (!node.isConnected) return;
+			node.focus({ preventScroll: true });
+			node.select();
+		});
+	}
+
 	function startEdit(row: Record<string, any>, rowIndex: number, colName: string) {
 		const column = columns.find((candidate) => candidate.name === colName);
 		if (column?.is_generated) {
@@ -450,12 +458,30 @@
 			updateStatus('Discard staged changes before editing a deleted row.', 'warn');
 			return;
 		}
+		selectingCells = false;
 		editingCell = { rowIndex, colName };
-		editValue = row[colName]?.toString() ?? '';
+		const rawValue = row[colName];
+		if (rawValue === null || rawValue === undefined) {
+			editValue = '';
+		} else if (typeof rawValue === 'object') {
+			try {
+				editValue = JSON.stringify(rawValue);
+			} catch {
+				editValue = String(rawValue);
+			}
+		} else {
+			editValue = String(rawValue);
+		}
 	}
 
-	function saveEdit(row: Record<string, any>, rowIndex: number) {
+	function saveEdit(row: Record<string, any>, rowIndex: number, expectedColName?: string) {
 		if (!editingCell) return;
+		if (
+			editingCell.rowIndex !== rowIndex ||
+			(expectedColName && editingCell.colName !== expectedColName)
+		) {
+			return;
+		}
 
 		const { colName } = editingCell;
 		const newValue = editValue;
@@ -469,7 +495,13 @@
 		} else {
 			// For existing rows, stage as update if value changed
 			const oldValue = row[colName];
-			if (newValue !== oldValue?.toString()) {
+			const normalizedOld =
+				oldValue === null || oldValue === undefined
+					? ''
+					: typeof oldValue === 'object'
+						? JSON.stringify(oldValue)
+						: String(oldValue);
+			if (newValue !== normalizedOld) {
 				stageDataUpdate(tabId, row, updatedRow, primaryKeyColumns);
 			}
 		}
@@ -480,13 +512,35 @@
 	function cancelEdit() {
 		editingCell = null;
 		editValue = '';
+		gridSurface?.focus({ preventScroll: true });
 	}
 
 	function handleKeydown(e: KeyboardEvent, row: Record<string, any>, rowIndex: number) {
 		if (e.key === 'Enter') {
+			e.preventDefault();
+			e.stopPropagation();
 			saveEdit(row, rowIndex);
+			gridSurface?.focus({ preventScroll: true });
 		} else if (e.key === 'Escape') {
+			e.preventDefault();
+			e.stopPropagation();
 			cancelEdit();
+		} else if (e.key === 'Tab') {
+			e.preventDefault();
+			e.stopPropagation();
+			const currentColIndex = visibleColumns.findIndex((col) => col.name === editingCell?.colName);
+			saveEdit(row, rowIndex);
+			if (currentColIndex >= 0) {
+				const step = e.shiftKey ? -1 : 1;
+				const nextCol = visibleColumns[currentColIndex + step];
+				if (nextCol && !readonly && !nextCol.is_generated) {
+					selectionAnchor = { row: rowIndex, column: currentColIndex + step };
+					selectionFocus = { row: rowIndex, column: currentColIndex + step };
+					startEdit(row, rowIndex, nextCol.name);
+					return;
+				}
+			}
+			gridSurface?.focus({ preventScroll: true });
 		}
 	}
 
@@ -1321,7 +1375,7 @@
 							{@const rowClass = getRowClass(row, rowIndex)}
 							{@const isExportSelected = exportSelectedRowSet.has(rowIndex)}
 							<tr
-								class="data-row group cursor-pointer transition-colors {rowClass}"
+								class="data-row group cursor-pointer {rowClass}"
 								data-selected={selectedRowIndex === rowIndex}
 								data-export-selected={isExportSelected}
 								aria-selected={selectedRowIndex === rowIndex}
@@ -1374,16 +1428,19 @@
 									>
 										{#if editingCell?.rowIndex === rowIndex && editingCell?.colName === col.name}
 											<input
+												use:focusEditInput
 												class="bg-background focus:ring-primary h-9 w-full border-0 px-3 font-mono text-[12px] outline-none focus:ring-2 focus:ring-inset"
 												value={editValue}
+												onpointerdown={(event) => event.stopPropagation()}
+												onclick={(event) => event.stopPropagation()}
 												oninput={(event) => (editValue = event.currentTarget.value)}
-												onblur={() => saveEdit(row, rowIndex)}
+												onblur={() => saveEdit(row, rowIndex, col.name)}
 												onkeydown={(event) => handleKeydown(event, row, rowIndex)}
 											/>
 										{:else}
 											<button
 												type="button"
-												class="hover:bg-accent/40 flex h-9 w-full min-w-0 items-center overflow-hidden px-3 text-left transition-colors {isCellSelected(
+												class="hover:bg-accent/40 flex h-9 w-full min-w-0 items-center overflow-hidden px-3 text-left {isCellSelected(
 													rowIndex,
 													columnIndex
 												)
@@ -1695,16 +1752,12 @@
 
 	.data-grid-table .frozen-edge--left {
 		left: 0;
-		box-shadow:
-			1px 0 0 var(--border),
-			8px 0 14px -13px rgb(0 0 0 / 55%);
+		box-shadow: 1px 0 0 var(--border);
 	}
 
 	.data-grid-table .frozen-edge--right {
 		right: 0;
-		box-shadow:
-			-1px 0 0 var(--border),
-			-8px 0 14px -13px rgb(0 0 0 / 55%);
+		box-shadow: -1px 0 0 var(--border);
 	}
 
 	.data-grid-table thead .frozen-edge {

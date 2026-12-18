@@ -41,9 +41,9 @@
 		GetIndices,
 		GetTableDDL,
 		ExportQueryResults,
-		ExportTableData,
-		GetCapabilities
+		ExportTableData
 	} from '$lib/bindings/rollingthunder/internal/db/service';
+	import { getCachedCapabilities } from '$lib/stores/capabilities.svelte';
 	import {
 		LayoutGrid,
 		Table2,
@@ -320,7 +320,7 @@
 					GetIndices(tab.connectionId, reqTable),
 					capabilities
 						? Promise.resolve({ errors: [], data: capabilities })
-						: GetCapabilities(tab.connectionId)
+						: getCachedCapabilities(tab.connectionId)
 				]);
 
 				if (cols.errors?.length) throw new Error(cols.errors[0].detail);

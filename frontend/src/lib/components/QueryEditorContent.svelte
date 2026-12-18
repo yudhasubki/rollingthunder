@@ -30,12 +30,12 @@
 		ExecuteQuery,
 		ExplainQuery,
 		ExportQueryResults,
-		GetCapabilities,
 		OpenSQLFile,
 		RollbackTransaction,
 		SaveSQLFile,
 		SetConnectionWriteAccess
 	} from '$lib/bindings/rollingthunder/internal/db/service';
+	import { getCachedCapabilities } from '$lib/stores/capabilities.svelte';
 	import { createServiceError } from '$lib/errors/service';
 	import { getEngineUIProfile } from '$lib/database/engineProfile';
 	import {
@@ -195,9 +195,9 @@
 		}
 	}
 
-	async function refreshCapabilities() {
+	async function refreshCapabilities(force = false) {
 		try {
-			const response = await GetCapabilities(tab.connectionId);
+			const response = await getCachedCapabilities(tab.connectionId, force);
 			if (!response.errors?.length) capabilities = response.data || null;
 		} catch {
 			capabilities = null;

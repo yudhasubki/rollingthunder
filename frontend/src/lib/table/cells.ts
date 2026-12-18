@@ -22,9 +22,22 @@ const JSON_TYPE = /\b(json|jsonb)\b/i;
 const DATETIME_TYPE = /\b(date|time|timestamp|timestamptz|datetime)\b/i;
 const BINARY_TYPE = /\b(bytea|blob|binary|varbinary)\b/i;
 
+const MAX_TITLE_LENGTH = 512;
+const MAX_PREVIEW_LENGTH = 256;
+
+function truncateString(text: string, maxLength: number): string {
+	return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
+}
+
 function stringifyValue(value: any): string {
 	if (typeof value === 'string') return value;
 	if (typeof value === 'object') {
+		if (Array.isArray(value) && value.length > 50) {
+			return `[ ${value.length} items ]`;
+		}
+		if (value && Object.keys(value).length > 24) {
+			return `{ ${Object.keys(value).length} fields }`;
+		}
 		try {
 			return JSON.stringify(value);
 		} catch {
@@ -48,10 +61,15 @@ function parseBoolean(value: any): boolean | null {
 function getJsonPreview(value: any): string {
 	let parsed = value;
 	if (typeof value === 'string') {
+		if (value.length > 16384) {
+			return truncateString(value.slice(0, MAX_PREVIEW_LENGTH).replace(/\s+/g, ' ').trim(), 120);
+		}
 		try {
 			parsed = JSON.parse(value);
 		} catch {
-			return value.replace(/\s+/g, ' ').trim();
+			return truncateString(value.slice(0, MAX_PREVIEW_LENGTH), MAX_PREVIEW_LENGTH)
+				.replace(/\s+/g, ' ')
+				.trim();
 		}
 	}
 
@@ -78,7 +96,8 @@ export function getCellPresentation(value: any, dataType = ''): CellPresentation
 		return { kind: 'null', text: 'NULL', title: 'NULL' };
 	}
 
-	const title = stringifyValue(value);
+	const rawText = stringifyValue(value);
+	const title = truncateString(rawText, MAX_TITLE_LENGTH);
 	const booleanValue = BOOLEAN_TYPE.test(dataType) ? parseBoolean(value) : null;
 	if (booleanValue !== null) {
 		return {
@@ -106,7 +125,7 @@ export function getCellPresentation(value: any, dataType = ''): CellPresentation
 	}
 
 	if (BINARY_TYPE.test(dataType)) {
-		const size = typeof value === 'string' ? value.length : title.length;
+		const size = typeof value === 'string' ? value.length : rawText.length;
 		return {
 			kind: 'binary',
 			text: `<binary · ${size.toLocaleString()} chars>`,
@@ -118,9 +137,11 @@ export function getCellPresentation(value: any, dataType = ''): CellPresentation
 		return { kind: 'number', text: title, title };
 	}
 
+	const previewSource =
+		rawText.length > MAX_PREVIEW_LENGTH ? `${rawText.slice(0, MAX_PREVIEW_LENGTH)}…` : rawText;
 	return {
 		kind: 'text',
-		text: title.replace(/\s+/g, ' ').trim(),
+		text: previewSource.replace(/\s+/g, ' ').trim(),
 		title
 	};
 }
