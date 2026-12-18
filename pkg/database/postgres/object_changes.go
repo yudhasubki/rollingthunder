@@ -816,5 +816,6 @@ func (p *Postgres) ApplyObjectChange(
 		return fmt.Errorf("commit structural change: %w", err)
 	}
 	committed = true
+	p.invalidateStructureCache("", "")
 	return nil
 }

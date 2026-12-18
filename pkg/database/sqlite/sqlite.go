@@ -334,13 +334,17 @@ func (s *SQLite) GetDatabaseInfo() (database.Info, error) {
 }
 
 func (s *SQLite) CountCollectionData(table database.Table) (int, error) {
-	structures, err := s.GetCollectionStructures(table)
-	if err != nil {
-		return 0, err
-	}
-	filter, args, err := buildSQLiteFilterClause(table.Filters, structures)
-	if err != nil {
-		return 0, err
+	var filter string
+	var args []interface{}
+	if len(table.Filters) > 0 {
+		structures, err := s.GetCollectionStructures(table)
+		if err != nil {
+			return 0, err
+		}
+		filter, args, err = buildSQLiteFilterClause(table.Filters, structures)
+		if err != nil {
+			return 0, err
+		}
 	}
 	query := "SELECT COUNT(*) FROM " +
 		quoteSQLiteQualifiedIdentifier(

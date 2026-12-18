@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"sync"
+	"time"
 
 	"rollingthunder/pkg/application"
 	"rollingthunder/pkg/database"
@@ -14,6 +16,19 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 )
+
+const (
+	defaultPostgresMaxConns        int32 = 8
+	defaultPostgresMinConns        int32 = 1
+	defaultPostgresMaxConnLifetime       = 5 * time.Minute
+	defaultPostgresMaxConnIdleTime       = 2 * time.Minute
+	postgresStructureCacheTTL            = 15 * time.Second
+)
+
+type cachedPostgresColumns struct {
+	columns   Columns
+	expiresAt time.Time
+}
 
 type Config struct {
 	Host          string
@@ -29,18 +44,21 @@ type Config struct {
 }
 
 type Postgres struct {
-	cfg    Config
-	ctx    context.Context
-	conn   *sqlx.DB
-	pool   *pgxpool.Pool
-	engine string
+	cfg           Config
+	ctx           context.Context
+	conn          *sqlx.DB
+	pool          *pgxpool.Pool
+	engine        string
+	structCacheMu sync.RWMutex
+	structCache   map[string]cachedPostgresColumns
 }
 
 func NewPostgres(ctx context.Context, cfg Config) *Postgres {
 	return &Postgres{
-		cfg:    cfg,
-		ctx:    ctx,
-		engine: "PostgreSQL",
+		cfg:         cfg,
+		ctx:         ctx,
+		engine:      "PostgreSQL",
+		structCache: make(map[string]cachedPostgresColumns),
 	}
 }
 
@@ -117,6 +135,10 @@ func buildPostgresPoolConfig(config Config) (*pgxpool.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	poolConfig.MaxConns = defaultPostgresMaxConns
+	poolConfig.MinConns = defaultPostgresMinConns
+	poolConfig.MaxConnLifetime = defaultPostgresMaxConnLifetime
+	poolConfig.MaxConnIdleTime = defaultPostgresMaxConnIdleTime
 	applyPostgresTLSServerName(poolConfig, config.TLSServerName)
 	return poolConfig, nil
 }
@@ -296,6 +318,55 @@ func (p *Postgres) GetConstraints(table database.Table) (Constraints, error) {
 	return out, err
 }
 
+func postgresStructureCacheKey(table database.Table) string {
+	return table.Schema + "\x00" + table.Name
+}
+
+func (p *Postgres) invalidateStructureCache(schema, name string) {
+	p.structCacheMu.Lock()
+	defer p.structCacheMu.Unlock()
+	if p.structCache == nil {
+		return
+	}
+	if schema == "" && name == "" {
+		clear(p.structCache)
+		return
+	}
+	delete(p.structCache, schema+"\x00"+name)
+}
+
+func (p *Postgres) cacheCollectionStructures(table database.Table, cols Columns) {
+	copied := make(Columns, len(cols))
+	copy(copied, cols)
+	p.structCacheMu.Lock()
+	if p.structCache == nil {
+		p.structCache = make(map[string]cachedPostgresColumns)
+	}
+	p.structCache[postgresStructureCacheKey(table)] = cachedPostgresColumns{
+		columns:   copied,
+		expiresAt: time.Now().Add(postgresStructureCacheTTL),
+	}
+	p.structCacheMu.Unlock()
+}
+
+func (p *Postgres) getCollectionStructuresCached(table database.Table) (Columns, error) {
+	key := postgresStructureCacheKey(table)
+	p.structCacheMu.RLock()
+	entry, ok := p.structCache[key]
+	p.structCacheMu.RUnlock()
+	if ok && time.Now().Before(entry.expiresAt) {
+		copied := make(Columns, len(entry.columns))
+		copy(copied, entry.columns)
+		return copied, nil
+	}
+	cols, err := p.getCollectionStructures(table)
+	if err != nil {
+		return nil, err
+	}
+	p.cacheCollectionStructures(table, cols)
+	return cols, nil
+}
+
 func (p *Postgres) getCollectionStructures(table database.Table) (Columns, error) {
 	var (
 		query = `SELECT
@@ -341,6 +412,7 @@ func (p *Postgres) getCollectionStructures(table database.Table) (Columns, error
 	if err != nil {
 		return nil, err
 	}
+	p.cacheCollectionStructures(table, rows)
 
 	return rows, nil
 }
@@ -470,24 +542,28 @@ func (p *Postgres) GetDatabaseInfo() (database.Info, error) {
 
 func (p *Postgres) CountCollectionData(table database.Table) (int, error) {
 	var result int
-	columns, err := p.getCollectionStructures(table)
-	if err != nil {
-		return 0, err
-	}
-	filterClause, args, err := buildPostgresFilterClause(
-		table.Filters,
-		structuresFromColumns(columns),
-		1,
-	)
-	if err != nil {
-		return 0, err
+	var filterClause string
+	var args []interface{}
+	if len(table.Filters) > 0 {
+		columns, err := p.getCollectionStructuresCached(table)
+		if err != nil {
+			return 0, err
+		}
+		filterClause, args, err = buildPostgresFilterClause(
+			table.Filters,
+			structuresFromColumns(columns),
+			1,
+		)
+		if err != nil {
+			return 0, err
+		}
 	}
 	query := fmt.Sprintf(
 		"SELECT COUNT(*) FROM %s",
 		quotePostgresQualifiedIdentifier(table.Schema, table.Name),
 	)
 	query += filterClause
-	err = p.conn.Get(&result, query, args...)
+	err := p.conn.Get(&result, query, args...)
 	return result, err
 }
 
@@ -528,7 +604,7 @@ func (p *Postgres) GetCollectionData(table database.Table) (database.Structures,
 		return nil, nil, fmt.Errorf("table offset cannot be negative")
 	}
 
-	columns, err := p.getCollectionStructures(table)
+	columns, err := p.getCollectionStructuresCached(table)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1034,6 +1110,7 @@ func (p *Postgres) CreateTable(table database.Table, columns []database.ColumnDe
 	if err != nil {
 		return fmt.Errorf("failed to create table: %v", err)
 	}
+	p.invalidateStructureCache(schema, strings.TrimSpace(table.Name))
 
 	return nil
 }
@@ -1055,6 +1132,7 @@ func (p *Postgres) DropTable(table database.Table) error {
 	if err != nil {
 		return fmt.Errorf("failed to drop table: %v", err)
 	}
+	p.invalidateStructureCache(schema, strings.TrimSpace(table.Name))
 
 	return nil
 }

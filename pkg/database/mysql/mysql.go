@@ -340,13 +340,17 @@ func normalizeMySQLRow(row map[string]interface{}) {
 }
 
 func (m *MySQL) CountCollectionData(table database.Table) (int, error) {
-	structures, err := m.GetCollectionStructures(table)
-	if err != nil {
-		return 0, err
-	}
-	filterClause, args, err := buildMySQLFilterClause(table.Filters, structures)
-	if err != nil {
-		return 0, err
+	var filterClause string
+	var args []interface{}
+	if len(table.Filters) > 0 {
+		structures, err := m.GetCollectionStructures(table)
+		if err != nil {
+			return 0, err
+		}
+		filterClause, args, err = buildMySQLFilterClause(table.Filters, structures)
+		if err != nil {
+			return 0, err
+		}
 	}
 	var count int
 	query := "SELECT COUNT(*) FROM " +

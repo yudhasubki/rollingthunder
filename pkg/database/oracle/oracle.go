@@ -411,9 +411,13 @@ func (o *Oracle) CountCollectionData(table database.Table) (int, error) {
 		return 0, err
 	}
 	table.Schema = o.defaultSchema(table.Schema)
-	structures, err := o.GetCollectionStructures(table)
-	if err != nil {
-		return 0, err
+	var structures database.Structures
+	if len(table.Filters) > 0 {
+		var err error
+		structures, err = o.GetCollectionStructures(table)
+		if err != nil {
+			return 0, err
+		}
 	}
 	return sqladapter.CountTable(o.conn, table, structures, o.adapterDialect())
 }

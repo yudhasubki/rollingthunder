@@ -357,9 +357,13 @@ func (s *SQLServer) CountCollectionData(table database.Table) (int, error) {
 		return 0, err
 	}
 	table.Schema = s.defaultSchema(table.Schema)
-	structures, err := s.GetCollectionStructures(table)
-	if err != nil {
-		return 0, err
+	var structures database.Structures
+	if len(table.Filters) > 0 {
+		var err error
+		structures, err = s.GetCollectionStructures(table)
+		if err != nil {
+			return 0, err
+		}
 	}
 	return sqladapter.CountTable(s.conn, table, structures, s.adapterDialect())
 }
