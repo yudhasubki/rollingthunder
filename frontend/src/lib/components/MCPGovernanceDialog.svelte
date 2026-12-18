@@ -263,6 +263,44 @@
 		}
 	}
 
+	async function applyPolicyPreset(preset: 'analyst' | 'staging-safe' | 'strict-prod') {
+		if (savedProfiles.length === 0) return;
+		busyId = `preset:${preset}`;
+		errorMessage = '';
+		const labels: Record<typeof preset, string> = {
+			analyst: 'Read-Only Analyst',
+			'staging-safe': 'Staging Safe Write',
+			'strict-prod': 'Strict Production'
+		};
+		try {
+			for (const profile of savedProfiles) {
+				const isProd = (profile.config.environment || '').toLowerCase() === 'production';
+				let policy = 'read-only';
+				let maxRows = 200;
+				if (preset === 'staging-safe') {
+					policy = isProd ? 'read-only' : 'approval-for-writes';
+					maxRows = isProd ? 200 : 500;
+				} else if (preset === 'strict-prod') {
+					policy = isProd ? 'denied' : 'read-only';
+					maxRows = isProd ? 100 : 200;
+				}
+				const res = await SetMCPConnectionPolicy(profile.id, policy, maxRows);
+				if (res.errors?.length) {
+					throw createServiceError(res.errors[0], 'Could not apply policy preset');
+				}
+			}
+			await loadState(true);
+			updateStatus(
+				`Applied "${labels[preset]}" preset to ${savedProfiles.length} ${savedProfiles.length === 1 ? 'profile' : 'profiles'}`,
+				'success'
+			);
+		} catch (err: any) {
+			errorMessage = err?.message || 'Could not apply policy preset';
+		} finally {
+			busyId = null;
+		}
+	}
+
 	async function decideApproval(id: string, approve: boolean) {
 		busyId = `approval:${id}`;
 		errorMessage = '';
@@ -526,7 +564,7 @@
 								/>
 								<button
 									type="button"
-									class="rt-toolbar-button border-border h-8 cursor-pointer gap-1.5 px-3 text-[12px] font-semibold"
+									class="rt-secondary-button inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-semibold"
 									onclick={() => void addClient()}
 									disabled={busyId !== null || !newClientId.trim()}
 								>
@@ -623,11 +661,44 @@
 					</div>
 				{:else if activeTab === 'policies'}
 					<div class="space-y-3">
-						<p class="text-muted-foreground text-[12px]">
-							Control which saved connections AI clients can inspect or mutate. Production profiles
-							default to <strong class="text-foreground">Read only</strong> until you explicitly change
-							them here.
-						</p>
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<p class="text-muted-foreground text-[12px]">
+								Control which saved connections AI clients can inspect or mutate. Production
+								profiles default to <strong class="text-foreground">Read only</strong>.
+							</p>
+							{#if savedProfiles.length > 0}
+								<div class="flex flex-wrap items-center gap-1.5">
+									<span class="text-muted-foreground text-[11px] font-medium">Presets:</span>
+									<button
+										type="button"
+										class="rt-secondary-button h-7 cursor-pointer px-2.5 text-[11px] font-medium disabled:opacity-50"
+										onclick={() => void applyPolicyPreset('analyst')}
+										disabled={busyId !== null}
+										title="Set every connection to Read only (200 rows)"
+									>
+										Read-Only Analyst
+									</button>
+									<button
+										type="button"
+										class="rt-secondary-button h-7 cursor-pointer px-2.5 text-[11px] font-medium disabled:opacity-50"
+										onclick={() => void applyPolicyPreset('staging-safe')}
+										disabled={busyId !== null}
+										title="Production Read only; Staging and Dev Require write approval"
+									>
+										Staging Safe Write
+									</button>
+									<button
+										type="button"
+										class="rt-secondary-button h-7 cursor-pointer px-2.5 text-[11px] font-medium disabled:opacity-50"
+										onclick={() => void applyPolicyPreset('strict-prod')}
+										disabled={busyId !== null}
+										title="Deny Production completely; other environments Read only"
+									>
+										Strict Production
+									</button>
+								</div>
+							{/if}
+						</div>
 						<div class="overflow-hidden rounded-lg border">
 							<table class="w-full table-fixed">
 								<thead class="bg-[var(--surface-sunken)]">

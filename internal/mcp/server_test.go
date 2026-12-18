@@ -27,7 +27,7 @@ func TestMCPServerStdioProtocolAndPolicyEnforcement(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	svc := db.NewServiceWithDiagnosticsAndVersion(nil, "0.4.1")
+	svc := db.NewServiceWithDiagnosticsAndVersion(nil, "0.5.0")
 	svc.Start(ctx)
 	defer svc.Shutdown(ctx)
 
@@ -47,7 +47,7 @@ func TestMCPServerStdioProtocolAndPolicyEnforcement(t *testing.T) {
 
 	server := NewServer(svc, store, ServerOptions{
 		ClientID:        "cursor",
-		Version:         "0.4.1",
+		Version:         "0.5.0",
 		ApprovalTimeout: 3 * time.Second,
 	})
 
@@ -129,21 +129,36 @@ func TestMCPServerStdioProtocolAndPolicyEnforcement(t *testing.T) {
 		t.Fatalf("expected approved write to succeed, got %s", string(rawApproved))
 	}
 
-	// 5. Read query succeeds & is logged in audit trail
+	// 5. Switch active context via use_connection, inspect via get_active_context, and run_query without profile arg
+	useResp := runRPC("tools/call", toolCallParams{
+		Name:      "use_connection",
+		Arguments: map[string]interface{}{"profile": "Local SQLite"},
+	})
+	rawUse, _ := json.Marshal(useResp.Result)
+	if strings.Contains(string(rawUse), `"isError":true`) || !strings.Contains(string(rawUse), "Local SQLite") {
+		t.Fatalf("expected use_connection to activate Local SQLite, got %s", string(rawUse))
+	}
+
+	ctxResp := runRPC("tools/call", toolCallParams{Name: "get_active_context"})
+	rawCtx, _ := json.Marshal(ctxResp.Result)
+	if !strings.Contains(string(rawCtx), "Local SQLite") {
+		t.Fatalf("expected get_active_context to return Local SQLite, got %s", string(rawCtx))
+	}
+
+	// Read query succeeds using active context (no explicit profile arg) & is logged in audit trail
 	selectResp := runRPC("tools/call", toolCallParams{
 		Name: "run_query",
 		Arguments: map[string]interface{}{
-			"profile": "Local SQLite",
-			"query":   "SELECT 42 AS answer",
+			"query": "SELECT 42 AS answer",
 		},
 	})
 	rawSelect, _ := json.Marshal(selectResp.Result)
 	if !strings.Contains(string(rawSelect), "42") {
-		t.Fatalf("expected SELECT 42 result, got %s", string(rawSelect))
+		t.Fatalf("expected SELECT 42 result via active context, got %s", string(rawSelect))
 	}
 
 	logs, err := store.ListAuditLogs(20, "cursor")
-	if err != nil || len(logs) < 4 {
-		t.Fatalf("expected >=4 audit entries, got %d (%v)", len(logs), err)
+	if err != nil || len(logs) < 5 {
+		t.Fatalf("expected >=5 audit entries, got %d (%v)", len(logs), err)
 	}
 }

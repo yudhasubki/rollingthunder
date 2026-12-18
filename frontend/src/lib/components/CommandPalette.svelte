@@ -12,6 +12,7 @@
 		Keyboard,
 		Network,
 		PanelBottom,
+		PanelLeft,
 		Play,
 		Plug,
 		RefreshCw,
@@ -227,6 +228,8 @@
 				return ArrowLeft;
 			case 'toggleConsole':
 				return PanelBottom;
+			case 'toggleSidebar':
+				return PanelLeft;
 			case 'manageConnections':
 				return Plug;
 			default:

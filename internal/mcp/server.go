@@ -39,8 +39,9 @@ type Server struct {
 	version         string
 	approvalTimeout time.Duration
 
-	mu        sync.Mutex
-	activeIDs map[string]string // profileID -> connectionID
+	mu              sync.Mutex
+	activeIDs       map[string]string // profileID -> connectionID
+	activeProfileID string
 }
 
 func NewServer(service *db.Service, store *mcpstore.Store, opts ServerOptions) *Server {
@@ -50,7 +51,7 @@ func NewServer(service *db.Service, store *mcpstore.Store, opts ServerOptions) *
 	}
 	version := strings.TrimSpace(opts.Version)
 	if version == "" {
-		version = "0.4.1"
+		version = "0.5.0"
 	}
 	timeout := opts.ApprovalTimeout
 	if timeout <= 0 {
@@ -228,8 +229,8 @@ func toolDefinitions() []map[string]interface{} {
 			},
 		},
 		{
-			"name":        "list_namespaces",
-			"description": "List schemas (PostgreSQL/Oracle/SQL Server), databases (MySQL/MongoDB/Redis), or AWS regions (DynamoDB) for a connection profile.",
+			"name":        "use_connection",
+			"description": "Set the active default database connection profile for subsequent MCP tool calls in this session.",
 			"inputSchema": map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
@@ -239,16 +240,33 @@ func toolDefinitions() []map[string]interface{} {
 			},
 		},
 		{
+			"name":        "get_active_context",
+			"description": "Return the currently active default connection profile for this MCP session, if one has been selected via use_connection.",
+			"inputSchema": map[string]interface{}{
+				"type":       "object",
+				"properties": map[string]interface{}{},
+			},
+		},
+		{
+			"name":        "list_namespaces",
+			"description": "List schemas (PostgreSQL/Oracle/SQL Server), databases (MySQL/MongoDB/Redis), or AWS regions (DynamoDB) for a connection profile (or the active context).",
+			"inputSchema": map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"profile": map[string]interface{}{"type": "string", "description": "Optional profile ID or name; defaults to active context from use_connection"},
+				},
+			},
+		},
+		{
 			"name":        "list_objects",
 			"description": "List tables, views, Redis keyspaces, MongoDB collections, or DynamoDB tables in a namespace.",
 			"inputSchema": map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
-					"profile":   map[string]interface{}{"type": "string", "description": "Profile ID or name"},
+					"profile":   map[string]interface{}{"type": "string", "description": "Optional profile ID or name; defaults to active context from use_connection"},
 					"namespace": map[string]interface{}{"type": "string", "description": "Schema, database, or AWS region"},
 					"search":    map[string]interface{}{"type": "string", "description": "Optional substring filter"},
 				},
-				"required": []string{"profile"},
 			},
 		},
 		{
@@ -257,11 +275,11 @@ func toolDefinitions() []map[string]interface{} {
 			"inputSchema": map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
-					"profile":   map[string]interface{}{"type": "string", "description": "Profile ID or name"},
+					"profile":   map[string]interface{}{"type": "string", "description": "Optional profile ID or name; defaults to active context from use_connection"},
 					"namespace": map[string]interface{}{"type": "string", "description": "Schema, database, or AWS region"},
 					"name":      map[string]interface{}{"type": "string", "description": "Table, collection, or keyspace name"},
 				},
-				"required": []string{"profile", "name"},
+				"required": []string{"name"},
 			},
 		},
 		{
@@ -270,11 +288,11 @@ func toolDefinitions() []map[string]interface{} {
 			"inputSchema": map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
-					"profile": map[string]interface{}{"type": "string", "description": "Profile ID or name"},
+					"profile": map[string]interface{}{"type": "string", "description": "Optional profile ID or name; defaults to active context from use_connection"},
 					"query":   map[string]interface{}{"type": "string", "description": "SQL, Redis command, MongoDB command, or PartiQL statement"},
 					"reason":  map[string]interface{}{"type": "string", "description": "Short explanation shown to the human reviewer if approval is required"},
 				},
-				"required": []string{"profile", "query"},
+				"required": []string{"query"},
 			},
 		},
 		{
@@ -283,10 +301,10 @@ func toolDefinitions() []map[string]interface{} {
 			"inputSchema": map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
-					"profile": map[string]interface{}{"type": "string", "description": "Profile ID or name"},
+					"profile": map[string]interface{}{"type": "string", "description": "Optional profile ID or name; defaults to active context from use_connection"},
 					"query":   map[string]interface{}{"type": "string", "description": "SQL query to explain"},
 				},
-				"required": []string{"profile", "query"},
+				"required": []string{"query"},
 			},
 		},
 	}
@@ -384,6 +402,10 @@ func (s *Server) callTool(ctx context.Context, name string, args map[string]inte
 		if len(resp.Errors) > 0 {
 			return map[string]string{"error": resp.Errors[0].Detail}, true
 		}
+		s.mu.Lock()
+		activeProfileID := s.activeProfileID
+		s.mu.Unlock()
+
 		items := make([]map[string]interface{}, 0, len(resp.Data))
 		for _, p := range resp.Data {
 			policy, maxRows := s.store.EffectivePolicy(p.ID, p.Config.Environment, client)
@@ -400,6 +422,7 @@ func (s *Server) callTool(ctx context.Context, name string, args map[string]inte
 				"sshEnabled":  p.Config.SSHEnabled,
 				"policy":      policy,
 				"maxRows":     maxRows,
+				"active":      p.ID == activeProfileID,
 			})
 		}
 		_ = s.store.RecordAudit(mcpstore.AuditEntry{
@@ -410,12 +433,51 @@ func (s *Server) callTool(ctx context.Context, name string, args map[string]inte
 			DurationMs: time.Since(started).Milliseconds(),
 			RowCount:   len(items),
 		})
-		return map[string]interface{}{"connections": items}, false
+		return map[string]interface{}{"connections": items, "activeProfileId": activeProfileID}, false
+	}
+
+	if name == "get_active_context" {
+		s.mu.Lock()
+		activeID := s.activeProfileID
+		s.mu.Unlock()
+		if activeID == "" {
+			return map[string]interface{}{"active": false}, false
+		}
+		profile, err := s.findProfile(activeID)
+		if err != nil {
+			s.mu.Lock()
+			s.activeProfileID = ""
+			s.mu.Unlock()
+			return map[string]interface{}{"active": false}, false
+		}
+		policy, maxRows := s.store.EffectivePolicy(profile.ID, profile.Config.Environment, client)
+		if policy == mcpstore.PolicyDenied {
+			s.mu.Lock()
+			s.activeProfileID = ""
+			s.mu.Unlock()
+			return map[string]interface{}{"active": false}, false
+		}
+		return map[string]interface{}{
+			"active":      true,
+			"id":          profile.ID,
+			"name":        profile.Config.Name,
+			"driver":      profile.Config.Driver,
+			"environment": profile.Config.Environment,
+			"folder":      profile.Config.Folder,
+			"database":    profile.Config.Db,
+			"policy":      policy,
+			"maxRows":     maxRows,
+		}, false
 	}
 
 	profileRef := strArg(args, "profile")
+	if profileRef == "" && name != "use_connection" {
+		s.mu.Lock()
+		profileRef = s.activeProfileID
+		s.mu.Unlock()
+	}
 	if profileRef == "" {
-		return map[string]string{"error": "profile argument is required"}, true
+		return map[string]string{"error": "profile argument is required (or call use_connection first)"}, true
 	}
 	profile, err := s.findProfile(profileRef)
 	if err != nil {
@@ -437,6 +499,33 @@ func (s *Server) callTool(ctx context.Context, name string, args map[string]inte
 			ErrorMessage: msg,
 		})
 		return map[string]string{"error": msg}, true
+	}
+
+	if name == "use_connection" {
+		s.mu.Lock()
+		s.activeProfileID = profile.ID
+		s.mu.Unlock()
+		_ = s.store.RecordAudit(mcpstore.AuditEntry{
+			ClientID:    client.ID,
+			ProfileID:   profile.ID,
+			ProfileName: profile.Config.Name,
+			Driver:      profile.Config.Driver,
+			ToolName:    name,
+			Operation:   "meta",
+			Outcome:     "allowed",
+			DurationMs:  time.Since(started).Milliseconds(),
+		})
+		return map[string]interface{}{
+			"active":      true,
+			"id":          profile.ID,
+			"name":        profile.Config.Name,
+			"driver":      profile.Config.Driver,
+			"environment": profile.Config.Environment,
+			"folder":      profile.Config.Folder,
+			"database":    profile.Config.Db,
+			"policy":      policy,
+			"maxRows":     maxRows,
+		}, false
 	}
 
 	connID, err := s.ensureConnected(profile)

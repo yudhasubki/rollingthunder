@@ -14,6 +14,7 @@ export type CommandID =
 	| 'nextTab'
 	| 'previousTab'
 	| 'toggleConsole'
+	| 'toggleSidebar'
 	| 'manageConnections';
 
 export type ShortcutMap = Record<CommandID, string>;
@@ -112,6 +113,12 @@ export const commandDefinitions: CommandDefinition[] = [
 		group: 'Workspace'
 	},
 	{
+		id: 'toggleSidebar',
+		label: 'Toggle sidebar',
+		description: 'Show or hide the explorer sidebar',
+		group: 'Workspace'
+	},
+	{
 		id: 'manageConnections',
 		label: 'Manage connections',
 		description: 'Open connection profiles without leaving the workspace',
@@ -133,6 +140,7 @@ export const defaultShortcuts: ShortcutMap = {
 	nextTab: 'Mod+Alt+ArrowRight',
 	previousTab: 'Mod+Alt+ArrowLeft',
 	toggleConsole: 'Mod+J',
+	toggleSidebar: 'Mod+B',
 	manageConnections: 'Mod+,'
 };
 

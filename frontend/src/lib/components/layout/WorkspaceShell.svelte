@@ -584,6 +584,9 @@
 			case 'toggleConsole':
 				toggleConsole();
 				break;
+			case 'toggleSidebar':
+				sidebarVisible = !sidebarVisible;
+				break;
 			case 'manageConnections':
 				connectionManagerStartNew = false;
 				connectionManagerProfileId = null;
