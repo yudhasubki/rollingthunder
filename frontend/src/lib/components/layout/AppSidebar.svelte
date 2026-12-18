@@ -15,8 +15,10 @@
 		Clock3,
 		DatabaseBackup,
 		Radio,
+		Rows3,
 		ShieldCheck,
 		Users,
+		Wrench,
 		Blocks,
 		ChevronDown,
 		ChevronRight,
@@ -94,9 +96,16 @@
 	let loadingTables = $state(false);
 	let selectedItem = $state<string | null>(null);
 	let searchQuery = $state('');
-	let historyExpanded = $state(false);
-	let workbenchExpanded = $state(true);
+	let sidebarTab = $state<'data' | 'tools' | 'history'>('data');
+	let historySearch = $state('');
 	let newRedisKeyOpen = $state(false);
+
+	const filteredHistory = $derived.by(() => {
+		const all = getQueryHistory();
+		const q = historySearch.trim().toLowerCase();
+		if (!q) return all;
+		return all.filter((item) => item.query.toLowerCase().includes(q));
+	});
 	let changeIntent = $state<StructuralChangeIntent | null>(null);
 	let expandedGroups = $state<Record<string, boolean>>({
 		tables: true,
@@ -787,245 +796,321 @@
 		</div>
 	{/if}
 
-	<div class="flex shrink-0 items-center border-b p-2">
-		<div class="relative min-w-0 flex-1">
-			<Search
-				class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
-			/>
-			<input
-				type="text"
-				class="rt-input placeholder:text-muted-foreground h-8 w-full pr-9 pl-8 text-xs"
-				placeholder={engineProfile.filterPlaceholder}
-				bind:value={searchQuery}
-			/>
-			<span
-				class="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 font-mono text-[11px] tabular-nums"
-				title="Visible database objects"
+	<!-- 3-Tab Segmented Sidebar Switcher: Data | Tools | History -->
+	<div class="shrink-0 border-b px-2 py-1.5">
+		<div
+			class="grid grid-cols-3 gap-0.5 rounded-md border bg-[var(--surface-sunken)] p-0.5"
+			role="tablist"
+			aria-label="Sidebar sections"
+		>
+			<button
+				type="button"
+				role="tab"
+				aria-selected={sidebarTab === 'data'}
+				class="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded px-2 text-[11.5px] font-medium transition-colors {sidebarTab ===
+				'data'
+					? 'text-foreground bg-[var(--surface-raised)] font-semibold'
+					: 'text-muted-foreground hover:text-foreground'}"
+				onclick={() => (sidebarTab = 'data')}
 			>
-				{visibleObjectCount}
-			</span>
+				<Database class="h-3 w-3 shrink-0" aria-hidden="true" />
+				<span>Data</span>
+			</button>
+			<button
+				type="button"
+				role="tab"
+				aria-selected={sidebarTab === 'tools'}
+				class="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded px-2 text-[11.5px] font-medium transition-colors {sidebarTab ===
+				'tools'
+					? 'text-foreground bg-[var(--surface-raised)] font-semibold'
+					: 'text-muted-foreground hover:text-foreground'}"
+				onclick={() => (sidebarTab = 'tools')}
+			>
+				<Wrench class="h-3 w-3 shrink-0" aria-hidden="true" />
+				<span>Tools</span>
+			</button>
+			<button
+				type="button"
+				role="tab"
+				aria-selected={sidebarTab === 'history'}
+				class="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded px-2 text-[11.5px] font-medium transition-colors {sidebarTab ===
+				'history'
+					? 'text-foreground bg-[var(--surface-raised)] font-semibold'
+					: 'text-muted-foreground hover:text-foreground'}"
+				onclick={() => (sidebarTab = 'history')}
+			>
+				<History class="h-3 w-3 shrink-0" aria-hidden="true" />
+				<span>History</span>
+				{#if getQueryHistory().length > 0}
+					<span
+						class="bg-muted text-muted-foreground rounded px-1 font-mono text-[9.5px] tabular-nums"
+					>
+						{getQueryHistory().length}
+					</span>
+				{/if}
+			</button>
 		</div>
 	</div>
 
-	<div class="min-h-0 flex-1 overflow-auto px-2 py-1.5">
-		{#if loadingTables}
-			<div class="flex flex-col items-center justify-center py-10">
-				<div
-					class="border-primary h-5 w-5 animate-spin rounded-full border-2 border-t-transparent"
-				></div>
-				<span class="text-muted-foreground mt-2 text-[12px]"
-					>Loading {engineProfile.collectionPlural.toLowerCase()}…</span
+	{#if sidebarTab === 'data'}
+		<div class="flex shrink-0 items-center border-b p-2">
+			<div class="relative min-w-0 flex-1">
+				<Search
+					class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
+				/>
+				<input
+					type="text"
+					class="rt-input placeholder:text-muted-foreground h-8 w-full pr-9 pl-8 text-xs"
+					placeholder={engineProfile.filterPlaceholder}
+					bind:value={searchQuery}
+				/>
+				<span
+					class="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 font-mono text-[11px] tabular-nums"
+					title="Visible database objects"
 				>
-				<span class="text-muted-foreground mt-0.5 font-mono text-[11px]">{selectedSchema}</span>
-			</div>
-		{:else if objectGroups.length === 0}
-			<div
-				class="text-muted-foreground mx-1 flex flex-col items-center justify-center rounded-md border border-dashed py-10 text-center"
-			>
-				{#if engineProfile.kind === 'redis'}
-					<KeyRound class="mb-2 h-5 w-5 opacity-55" />
-				{:else if engineProfile.kind === 'mongodb'}
-					<Braces class="mb-2 h-5 w-5 opacity-55" />
-				{:else}
-					<Boxes class="mb-2 h-5 w-5 opacity-55" />
-				{/if}
-				<p class="text-[12px] font-medium">
-					{searchQuery
-						? `No matching ${engineProfile.collectionPlural.toLowerCase()}`
-						: engineProfile.emptyNamespaceTitle}
-				</p>
-				<p class="mt-1 max-w-44 text-[11px]">
-					{searchQuery ? 'Try a different filter.' : engineProfile.emptyNamespaceHint}
-				</p>
-			</div>
-		{:else}
-			<div class="space-y-1">
-				{#each objectGroups as group (group.id)}
-					<section class="overflow-hidden rounded-md">
-						<button
-							type="button"
-							class="text-muted-foreground hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
-							onclick={() => toggleObjectGroup(group.id)}
-							aria-expanded={isObjectGroupExpanded(group.id)}
-						>
-							{#if isObjectGroupExpanded(group.id)}
-								<ChevronDown class="h-3.5 w-3.5 shrink-0" />
-							{:else}
-								<ChevronRight class="h-3.5 w-3.5 shrink-0" />
-							{/if}
-							{#if group.id === 'tables'}
-								{#if engineProfile.kind === 'redis'}
-									<KeyRound class="h-3.5 w-3.5 shrink-0" />
-								{:else if engineProfile.kind === 'mongodb'}
-									<Braces class="h-3.5 w-3.5 shrink-0" />
-								{:else if engineProfile.kind === 'dynamodb'}
-									<Layers3 class="h-3.5 w-3.5 shrink-0" />
-								{:else}
-									<Table2 class="h-3.5 w-3.5 shrink-0" />
-								{/if}
-							{:else if group.id === 'views'}
-								<PanelsTopLeft class="h-3.5 w-3.5 shrink-0" />
-							{:else if group.id === 'materialized-views'}
-								<Layers3 class="h-3.5 w-3.5 shrink-0" />
-							{:else if group.id === 'functions' || group.id === 'procedures'}
-								<FileCode2 class="h-3.5 w-3.5 shrink-0" />
-							{:else if group.id === 'triggers'}
-								<Zap class="h-3.5 w-3.5 shrink-0" />
-							{:else if group.id === 'sequences'}
-								<ListOrdered class="h-3.5 w-3.5 shrink-0" />
-							{:else if group.id === 'types'}
-								<Braces class="h-3.5 w-3.5 shrink-0" />
-							{:else if group.id === 'constraints'}
-								<KeyRound class="h-3.5 w-3.5 shrink-0" />
-							{:else if group.id === 'extensions'}
-								<Puzzle class="h-3.5 w-3.5 shrink-0" />
-							{:else}
-								<ListTree class="h-3.5 w-3.5 shrink-0" />
-							{/if}
-							<span class="min-w-0 flex-1 truncate text-[11px] font-semibold">
-								{group.id === 'tables' ? engineProfile.collectionPlural : group.label}
-							</span>
-							<span class="font-mono text-[11px] tabular-nums">{group.objects.length}</span>
-						</button>
-
-						{#if isObjectGroupExpanded(group.id)}
-							<div class="mt-0.5 space-y-px pl-2">
-								{#each group.objects as object (databaseObjectKey(object.reference))}
-									{@const objectKey = databaseObjectKey(object.reference)}
-									{@const secondary = objectSecondaryLabel(object)}
-									<button
-										type="button"
-										class="group relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left transition-colors {selectedItem ===
-										objectKey
-											? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
-											: 'text-foreground/85 hover:text-foreground hover:bg-[var(--surface-hover)]'}"
-										onclick={() => handleObjectClick(object)}
-										oncontextmenu={(event) => handleContextMenu(event, object)}
-										title={databaseObjectQualifiedName(object.reference)}
-									>
-										{#if selectedItem === objectKey}
-											<span
-												class="bg-primary absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-r-full"
-											></span>
-										{/if}
-										<span class="text-muted-foreground flex shrink-0 items-center">
-											{#if object.reference.kind === 'table'}
-												{#if engineProfile.kind === 'redis'}
-													{#if object.reference.name === 'keys'}
-														<KeyRound class="h-3.5 w-3.5" />
-													{:else}
-														<Folder class="h-3.5 w-3.5" />
-													{/if}
-												{:else if engineProfile.kind === 'mongodb'}
-													<Braces class="h-3.5 w-3.5" />
-												{:else if engineProfile.kind === 'dynamodb'}
-													<Layers3 class="h-3.5 w-3.5" />
-												{:else}
-													<Table2 class="h-3.5 w-3.5" />
-												{/if}
-											{:else if object.reference.kind === 'view'}
-												<PanelsTopLeft class="h-3.5 w-3.5" />
-											{:else if object.reference.kind === 'materialized_view'}
-												<Layers3 class="h-3.5 w-3.5" />
-											{:else if object.reference.kind === 'function' || object.reference.kind === 'procedure'}
-												<FileCode2 class="h-3.5 w-3.5" />
-											{:else if object.reference.kind === 'trigger'}
-												<Zap class="h-3.5 w-3.5" />
-											{:else if object.reference.kind === 'sequence'}
-												<ListOrdered class="h-3.5 w-3.5" />
-											{:else if object.reference.kind === 'type' || object.reference.kind === 'enum' || object.reference.kind === 'domain'}
-												<Braces class="h-3.5 w-3.5" />
-											{:else if object.reference.kind === 'constraint'}
-												<KeyRound class="h-3.5 w-3.5" />
-											{:else if object.reference.kind === 'extension'}
-												<Puzzle class="h-3.5 w-3.5" />
-											{:else}
-												<ListTree class="h-3.5 w-3.5" />
-											{/if}
-										</span>
-										<span class="min-w-0 flex-1">
-											<span class="block truncate font-mono text-[12px]">{object.displayName}</span>
-											{#if secondary}
-												<span class="text-muted-foreground block truncate text-[11px]"
-													>{secondary}</span
-												>
-											{/if}
-										</span>
-									</button>
-								{/each}
-							</div>
-						{/if}
-					</section>
-				{/each}
-			</div>
-		{/if}
-	</div>
-
-	<!-- Engine-Native Workbench & Quick Tools -->
-	<div class="shrink-0 border-t">
-		<button
-			type="button"
-			class="flex h-8 w-full cursor-pointer items-center justify-between px-3 transition-colors hover:bg-[var(--surface-hover)]"
-			onclick={() => (workbenchExpanded = !workbenchExpanded)}
-			aria-expanded={workbenchExpanded}
-		>
-			<div class="flex items-center gap-2">
-				{#if workbenchExpanded}
-					<ChevronDown class="text-muted-foreground h-3.5 w-3.5" />
-				{:else}
-					<ChevronRight class="text-muted-foreground h-3.5 w-3.5" />
-				{/if}
-				<span class="text-muted-foreground text-[11px] font-semibold">
-					{engineProfile.kind === 'redis'
-						? 'Redis tools'
-						: engineProfile.kind === 'mongodb'
-							? 'MongoDB tools'
-							: engineProfile.kind === 'dynamodb'
-								? 'DynamoDB tools'
-								: 'Database tools'}
+					{visibleObjectCount}
 				</span>
 			</div>
-		</button>
+		</div>
 
-		{#if workbenchExpanded}
-			<div class="space-y-0.5 px-2 pb-2">
+		<div class="min-h-0 flex-1 overflow-auto px-2 py-1.5">
+			{#if loadingTables}
+				<div class="flex flex-col items-center justify-center py-10">
+					<div
+						class="border-primary h-5 w-5 animate-spin rounded-full border-2 border-t-transparent"
+					></div>
+					<span class="text-muted-foreground mt-2 text-[12px]"
+						>Loading {engineProfile.collectionPlural.toLowerCase()}…</span
+					>
+					<span class="text-muted-foreground mt-0.5 font-mono text-[11px]">{selectedSchema}</span>
+				</div>
+			{:else if objectGroups.length === 0}
+				<div
+					class="text-muted-foreground mx-1 flex flex-col items-center justify-center rounded-md border border-dashed py-10 text-center"
+				>
+					{#if engineProfile.kind === 'redis'}
+						<KeyRound class="mb-2 h-5 w-5 opacity-55" />
+					{:else if engineProfile.kind === 'mongodb'}
+						<Braces class="mb-2 h-5 w-5 opacity-55" />
+					{:else}
+						<Boxes class="mb-2 h-5 w-5 opacity-55" />
+					{/if}
+					<p class="text-[12px] font-medium">
+						{searchQuery
+							? `No matching ${engineProfile.collectionPlural.toLowerCase()}`
+							: engineProfile.emptyNamespaceTitle}
+					</p>
+					<p class="mt-1 max-w-44 text-[11px]">
+						{searchQuery ? 'Try a different filter.' : engineProfile.emptyNamespaceHint}
+					</p>
+				</div>
+			{:else}
+				<div class="space-y-1">
+					{#each objectGroups as group (group.id)}
+						<section class="overflow-hidden rounded-md">
+							<button
+								type="button"
+								class="text-muted-foreground hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
+								onclick={() => toggleObjectGroup(group.id)}
+								aria-expanded={isObjectGroupExpanded(group.id)}
+							>
+								{#if isObjectGroupExpanded(group.id)}
+									<ChevronDown class="h-3.5 w-3.5 shrink-0" />
+								{:else}
+									<ChevronRight class="h-3.5 w-3.5 shrink-0" />
+								{/if}
+								{#if group.id === 'tables'}
+									{#if engineProfile.kind === 'redis'}
+										<KeyRound class="h-3.5 w-3.5 shrink-0" />
+									{:else if engineProfile.kind === 'mongodb'}
+										<Braces class="h-3.5 w-3.5 shrink-0" />
+									{:else if engineProfile.kind === 'dynamodb'}
+										<Layers3 class="h-3.5 w-3.5 shrink-0" />
+									{:else}
+										<Table2 class="h-3.5 w-3.5 shrink-0" />
+									{/if}
+								{:else if group.id === 'views'}
+									<PanelsTopLeft class="h-3.5 w-3.5 shrink-0" />
+								{:else if group.id === 'materialized-views'}
+									<Layers3 class="h-3.5 w-3.5 shrink-0" />
+								{:else if group.id === 'functions' || group.id === 'procedures'}
+									<FileCode2 class="h-3.5 w-3.5 shrink-0" />
+								{:else if group.id === 'triggers'}
+									<Zap class="h-3.5 w-3.5 shrink-0" />
+								{:else if group.id === 'sequences'}
+									<ListOrdered class="h-3.5 w-3.5 shrink-0" />
+								{:else if group.id === 'types'}
+									<Braces class="h-3.5 w-3.5 shrink-0" />
+								{:else if group.id === 'constraints'}
+									<KeyRound class="h-3.5 w-3.5 shrink-0" />
+								{:else if group.id === 'extensions'}
+									<Puzzle class="h-3.5 w-3.5 shrink-0" />
+								{:else}
+									<ListTree class="h-3.5 w-3.5 shrink-0" />
+								{/if}
+								<span class="min-w-0 flex-1 truncate text-[11px] font-semibold">
+									{group.id === 'tables' ? engineProfile.collectionPlural : group.label}
+								</span>
+								<span class="font-mono text-[11px] tabular-nums">{group.objects.length}</span>
+							</button>
+
+							{#if isObjectGroupExpanded(group.id)}
+								<div class="mt-0.5 space-y-px pl-2">
+									{#each group.objects as object (databaseObjectKey(object.reference))}
+										{@const objectKey = databaseObjectKey(object.reference)}
+										{@const secondary = objectSecondaryLabel(object)}
+										<button
+											type="button"
+											class="group relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left transition-colors {selectedItem ===
+											objectKey
+												? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
+												: 'text-foreground/85 hover:text-foreground hover:bg-[var(--surface-hover)]'}"
+											onclick={() => handleObjectClick(object)}
+											oncontextmenu={(event) => handleContextMenu(event, object)}
+											title={databaseObjectQualifiedName(object.reference)}
+										>
+											{#if selectedItem === objectKey}
+												<span
+													class="bg-primary absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-r-full"
+												></span>
+											{/if}
+											<span class="text-muted-foreground flex shrink-0 items-center">
+												{#if object.reference.kind === 'table'}
+													{#if engineProfile.kind === 'redis'}
+														{#if object.reference.name === 'keys'}
+															<KeyRound class="h-3.5 w-3.5" />
+														{:else}
+															<Folder class="h-3.5 w-3.5" />
+														{/if}
+													{:else if engineProfile.kind === 'mongodb'}
+														<Braces class="h-3.5 w-3.5" />
+													{:else if engineProfile.kind === 'dynamodb'}
+														<Layers3 class="h-3.5 w-3.5" />
+													{:else}
+														<Table2 class="h-3.5 w-3.5" />
+													{/if}
+												{:else if object.reference.kind === 'view'}
+													<PanelsTopLeft class="h-3.5 w-3.5" />
+												{:else if object.reference.kind === 'materialized_view'}
+													<Layers3 class="h-3.5 w-3.5" />
+												{:else if object.reference.kind === 'function' || object.reference.kind === 'procedure'}
+													<FileCode2 class="h-3.5 w-3.5" />
+												{:else if object.reference.kind === 'trigger'}
+													<Zap class="h-3.5 w-3.5" />
+												{:else if object.reference.kind === 'sequence'}
+													<ListOrdered class="h-3.5 w-3.5" />
+												{:else if object.reference.kind === 'type' || object.reference.kind === 'enum' || object.reference.kind === 'domain'}
+													<Braces class="h-3.5 w-3.5" />
+												{:else if object.reference.kind === 'constraint'}
+													<KeyRound class="h-3.5 w-3.5" />
+												{:else if object.reference.kind === 'extension'}
+													<Puzzle class="h-3.5 w-3.5" />
+												{:else}
+													<ListTree class="h-3.5 w-3.5" />
+												{/if}
+											</span>
+											<span class="min-w-0 flex-1">
+												<span class="block truncate font-mono text-[12px]"
+													>{object.displayName}</span
+												>
+												{#if secondary}
+													<span class="text-muted-foreground block truncate text-[11px]"
+														>{secondary}</span
+													>
+												{/if}
+											</span>
+										</button>
+									{/each}
+								</div>
+							{/if}
+						</section>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	{:else if sidebarTab === 'tools'}
+		<!-- Engine-Native Full-Height Tools Panel -->
+		<div class="min-h-0 flex-1 overflow-y-auto p-2">
+			<div class="text-muted-foreground mb-2 px-1.5 text-[11px] font-semibold">
+				{engineProfile.kind === 'redis'
+					? 'Redis / Valkey workbench'
+					: engineProfile.kind === 'mongodb'
+						? 'MongoDB workbench'
+						: engineProfile.kind === 'dynamodb'
+							? 'DynamoDB workbench'
+							: 'Database tools'}
+			</div>
+			<div class="space-y-1">
 				{#if engineProfile.kind === 'redis'}
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
+						onclick={() => (newRedisKeyOpen = true)}
+					>
+						<KeyRound class="text-primary mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">New key</span>
+							<span class="text-muted-foreground block text-[11px]">
+								String, Hash, List, Set, ZSet, or Stream
+							</span>
+						</span>
+					</button>
+					<button
+						type="button"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => openRedisMonitorSection('pubsub')}
 					>
-						<Radio class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Pub/Sub channels</span>
+						<Radio class="text-info-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Pub/Sub channels</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Live pattern subscribe & publish
+							</span>
+						</span>
 					</button>
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => openRedisMonitorSection('slowlog')}
 					>
-						<Clock3 class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Slowlog</span>
+						<Clock3 class="text-warning-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Slowlog</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Recent slow commands and latency
+							</span>
+						</span>
 					</button>
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => openRedisMonitorSection('clients')}
 					>
-						<Users class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Connected clients</span>
+						<Users class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Connected clients</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Inspect CLIENT LIST sessions
+							</span>
+						</span>
 					</button>
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => openRedisMonitorSection('info')}
 					>
-						<Terminal class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Server INFO</span>
+						<Terminal class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Server INFO</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Browse all INFO server & memory keys
+							</span>
+						</span>
 					</button>
 				{:else if engineProfile.kind === 'mongodb'}
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => {
 							const col = tables[0] || 'users';
 							openStarterConsole(
@@ -1034,175 +1119,256 @@
 							);
 						}}
 					>
-						<Braces class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Aggregation pipeline</span>
+						<Braces class="text-primary mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Aggregation pipeline</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Run a starter MQL pipeline stage
+							</span>
+						</span>
 					</button>
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => openStarterConsole('Database stats', '{"dbStats": 1}')}
 					>
-						<Database class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Database stats</span>
+						<Database class="text-info-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Database stats</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Storage, index, and collection metrics
+							</span>
+						</span>
 					</button>
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => openStarterConsole('Server status', '{"serverStatus": 1}')}
 					>
-						<Activity class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Server status</span>
+						<Activity class="text-success-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Server status</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Connections, opcounters, and memory
+							</span>
+						</span>
 					</button>
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => openStarterConsole('Current operations', '{"currentOp": true}')}
 					>
-						<Terminal class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Current operations</span>
+						<Terminal class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Current operations</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Inspect active MongoDB operations
+							</span>
+						</span>
+					</button>
+					<button
+						type="button"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
+						onclick={openImportData}
+					>
+						<Import class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Import JSON / CSV</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Load documents into a collection
+							</span>
+						</span>
 					</button>
 				{:else if engineProfile.kind === 'dynamodb'}
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => {
 							const tbl = tables[0] || 'users';
 							openStarterConsole(`PartiQL · ${tbl}`, `SELECT * FROM "${tbl}"`);
 						}}
 					>
-						<Terminal class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">PartiQL query</span>
+						<Terminal class="text-primary mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">PartiQL query</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Run SELECT, INSERT, or UPDATE statements
+							</span>
+						</span>
 					</button>
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={openImportData}
 					>
-						<Import class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Import JSON / CSV</span>
+						<Import class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Import JSON / CSV</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Batch load items into a table
+							</span>
+						</span>
 					</button>
 				{:else}
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)] disabled:opacity-45"
 						onclick={openSchemaDiagram}
 						disabled={!selectedSchema}
 					>
-						<Workflow class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Schema diagram</span>
+						<Workflow class="text-primary mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Schema diagram</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Visual ER graph of tables and relations
+							</span>
+						</span>
 					</button>
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => openDatabaseTool('activity')}
 					>
-						<Activity class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Active sessions</span>
+						<Activity class="text-info-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Active sessions</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Running queries, locks, and trend charts
+							</span>
+						</span>
 					</button>
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => openDatabaseTool('security')}
 					>
-						<ShieldCheck class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Users & roles</span>
+						<ShieldCheck class="text-success-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Users & roles</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Manage accounts, roles, and privileges
+							</span>
+						</span>
 					</button>
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => openDatabaseTool('backup')}
 					>
-						<DatabaseBackup class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Backup & restore</span>
+						<DatabaseBackup class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Backup & restore</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Dump, archive, and restore snapshots
+							</span>
+						</span>
 					</button>
 					<button
 						type="button"
-						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
 						onclick={() => openDatabaseTool('schema')}
 					>
-						<Blocks class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-						<span class="truncate">Schema sync</span>
+						<Blocks class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Schema sync</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Diff and migrate DDL between databases
+							</span>
+						</span>
+					</button>
+					<button
+						type="button"
+						class="flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-hover)]"
+						onclick={() => openDatabaseTool('data')}
+					>
+						<Rows3 class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+						<span class="min-w-0 flex-1">
+							<span class="block text-[12px] font-semibold">Data sync</span>
+							<span class="text-muted-foreground block text-[11px]">
+								Compare and synchronize table rows
+							</span>
+						</span>
 					</button>
 				{/if}
 			</div>
-		{/if}
-	</div>
-
-	<div class="max-h-[38%] shrink-0 border-t">
-		<button
-			type="button"
-			class="flex h-9 w-full items-center justify-between px-3 transition-colors hover:bg-[var(--surface-hover)]"
-			onclick={() => (historyExpanded = !historyExpanded)}
-		>
-			<div class="flex items-center gap-2">
-				{#if historyExpanded}
-					<ChevronDown class="text-muted-foreground h-3.5 w-3.5" />
-				{:else}
-					<ChevronRight class="text-muted-foreground h-3.5 w-3.5" />
-				{/if}
-				<History class="h-3.5 w-3.5" />
-				<span class="text-[12px] font-semibold">{engineProfile.historyLabel}</span>
+		</div>
+	{:else}
+		<!-- Full-Height Searchable History Panel -->
+		<div class="flex shrink-0 items-center gap-1.5 border-b p-2">
+			<div class="relative min-w-0 flex-1">
+				<Search
+					class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
+				/>
+				<input
+					type="search"
+					aria-label="Filter history"
+					class="rt-input placeholder:text-muted-foreground h-8 w-full pr-2.5 pl-8 text-xs"
+					placeholder={`Filter ${engineProfile.historyLabel.toLowerCase()}…`}
+					bind:value={historySearch}
+				/>
 			</div>
 			{#if getQueryHistory().length > 0}
-				<span
-					class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums"
+				<button
+					type="button"
+					class="rt-toolbar-button h-8 w-8 shrink-0 cursor-pointer"
+					onclick={clearQueryHistory}
+					title="Clear history"
+					aria-label="Clear history"
 				>
-					{getQueryHistory().length}
-				</span>
+					<Trash2 class="h-3.5 w-3.5" />
+				</button>
 			{/if}
-		</button>
+		</div>
 
-		{#if historyExpanded}
-			<div class="max-h-40 overflow-auto px-2 pb-2">
-				{#if getQueryHistory().length === 0}
-					<div class="text-muted-foreground py-3 text-center text-[11px]">
-						{engineProfile.emptyHistoryLabel}
-					</div>
-				{:else}
-					<div class="space-y-0.5">
-						{#each getQueryHistory().slice(0, 20) as item (item.id)}
-							<div
-								role="button"
-								tabindex="0"
-								class="group flex w-full cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
+		<div class="min-h-0 flex-1 overflow-y-auto p-2">
+			{#if filteredHistory.length === 0}
+				<div class="text-muted-foreground py-10 text-center text-[12px]">
+					{historySearch ? 'No matching history entries' : engineProfile.emptyHistoryLabel}
+				</div>
+			{:else}
+				<div class="space-y-1">
+					{#each filteredHistory.slice(0, 50) as item (item.id)}
+						<div
+							class="group flex w-full items-start gap-1 rounded-md transition-colors hover:bg-[var(--surface-hover)]"
+						>
+							<button
+								type="button"
+								class="flex min-w-0 flex-1 cursor-pointer items-start gap-2 px-2 py-2 text-left"
 								onclick={() => openQueryFromHistory(item)}
-								onkeydown={(e) => e.key === 'Enter' && openQueryFromHistory(item)}
 							>
 								<span
 									class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full {item.status === 'success'
 										? 'bg-success'
 										: 'bg-danger'}"
 								></span>
-								<div class="min-w-0 flex-1">
-									<div class="truncate font-mono text-[11px]">
-										{item.query.substring(0, 40)}{item.query.length > 40 ? '…' : ''}
-									</div>
-									<div class="text-muted-foreground mt-0.5 flex items-center gap-1 text-[11px]">
+								<span class="min-w-0 flex-1">
+									<span class="block truncate font-mono text-[11.5px]">
+										{item.query.substring(0, 64)}{item.query.length > 64 ? '…' : ''}
+									</span>
+									<span class="text-muted-foreground mt-0.5 flex items-center gap-1 text-[11px]">
 										<Clock class="h-3 w-3" />
 										{formatHistoryTime(item.timestamp)}
 										{#if item.rowCount !== undefined}
 											<span>· {item.rowCount} rows</span>
 										{/if}
-									</div>
-								</div>
-								<button
-									type="button"
-									class="text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground invisible shrink-0 rounded p-0.5 group-hover:visible focus-visible:visible"
-									onclick={(e) => {
-										e.stopPropagation();
-										deleteQueryHistoryItem(item.id);
-									}}
-									title="Delete"
-								>
-									<Trash2 class="h-3 w-3" />
-								</button>
-							</div>
-						{/each}
-					</div>
-				{/if}
-			</div>
-		{/if}
-	</div>
+									</span>
+								</span>
+							</button>
+							<button
+								type="button"
+								class="text-muted-foreground hover:bg-danger-soft hover:text-danger-foreground invisible mt-1.5 mr-1 shrink-0 cursor-pointer rounded p-1 group-hover:visible focus-visible:visible"
+								onclick={() => deleteQueryHistoryItem(item.id)}
+								title="Delete"
+								aria-label="Delete history item"
+							>
+								<Trash2 class="h-3 w-3" />
+							</button>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	{/if}
 
 	{#if showContextMenu && contextMenuObject}
 		<button

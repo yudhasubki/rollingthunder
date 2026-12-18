@@ -15,7 +15,6 @@
 		HeartPulse,
 		RefreshCw,
 		ShieldCheck,
-		ArchiveRestore,
 		AlertTriangle,
 		Bot,
 		Lock,
@@ -175,10 +174,6 @@
 		} catch {
 			// Ignore polling errors when backend is unavailable
 		}
-	}
-
-	function openDatabaseTools() {
-		window.dispatchEvent(new CustomEvent('open-database-tools'));
 	}
 
 	function connectionEndpoint(connection: NonNullable<typeof connectionStore.activeConnection>) {
@@ -570,22 +565,24 @@
 	<div class="flex shrink-0 items-center gap-1.5">
 		<button
 			type="button"
-			class="rt-toolbar-button hidden h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium lg:inline-flex"
+			class="rt-toolbar-button inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-1.5 text-[12px] font-medium lg:w-auto lg:px-2.5"
 			onclick={openServerMonitorTab}
 			disabled={!connectionStore.activeConnection}
-			title="Live server monitor charts, keyspace, Pub/Sub, and telemetry"
+			title="Live server monitor charts and telemetry"
+			aria-label="Server monitor"
 		>
-			<Activity class="h-3.5 w-3.5" aria-hidden="true" />
-			<span>Monitor</span>
+			<Activity class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+			<span class="hidden lg:inline">Monitor</span>
 		</button>
 		<button
 			type="button"
-			class="rt-toolbar-button hidden h-8 cursor-pointer gap-1.5 px-2.5 text-[12px] font-medium lg:inline-flex"
+			class="rt-toolbar-button relative inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-1.5 text-[12px] font-medium lg:w-auto lg:px-2.5"
 			onclick={openMCPGovernance}
 			title="AI MCP Server, policies, approvals, and audit trail"
+			aria-label="AI MCP governance"
 		>
-			<Bot class="h-3.5 w-3.5" aria-hidden="true" />
-			<span>AI MCP</span>
+			<Bot class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+			<span class="hidden lg:inline">AI MCP</span>
 			{#if mcpPendingApprovals > 0}
 				<span
 					class="bg-warning text-on-solid inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] font-semibold"
@@ -596,17 +593,7 @@
 		</button>
 		<button
 			type="button"
-			class="rt-toolbar-button hidden h-8 gap-1.5 px-2.5 text-[12px] font-medium lg:inline-flex"
-			onclick={openDatabaseTools}
-			disabled={!connectionStore.activeConnection}
-			title="Schema migration, backup, security, and activity"
-		>
-			<ArchiveRestore class="h-3.5 w-3.5" aria-hidden="true" />
-			<span>Tools</span>
-		</button>
-		<button
-			type="button"
-			class="rt-toolbar-button border-border hidden h-8 cursor-pointer gap-2 px-2.5 text-[12px] font-medium md:inline-flex"
+			class="rt-toolbar-button border-border inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-2 text-[12px] font-medium md:w-auto md:px-2.5"
 			onclick={() => {
 				connOpen.set(false);
 				open.set(false);
@@ -615,18 +602,19 @@
 			title="Command palette"
 			aria-label="Open command palette"
 		>
-			<Search class="h-3.5 w-3.5" aria-hidden="true" />
-			<span>Commands</span>
-			<span class="text-muted-foreground rounded border px-1 py-0.5 font-mono text-[10px]"
+			<Search class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+			<span class="hidden md:inline">Commands</span>
+			<span
+				class="text-muted-foreground hidden rounded border px-1 py-0.5 font-mono text-[10px] md:inline"
 				>{isMac ? '⌘K' : 'Ctrl+K'}</span
 			>
 		</button>
 		<button
-			class="rt-primary-button inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[12px] font-semibold"
+			class="rt-primary-button inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 text-[12px] font-semibold"
 			onclick={openQueryTab}
 			disabled={!connectionStore.activeConnection}
 		>
-			<TerminalSquare class="h-3.5 w-3.5" aria-hidden="true" />
+			<TerminalSquare class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 			<span class="hidden sm:inline">{activeEngineProfile.consoleActionLabel}</span>
 		</button>
 
