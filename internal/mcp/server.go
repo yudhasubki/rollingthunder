@@ -51,7 +51,7 @@ func NewServer(service *db.Service, store *mcpstore.Store, opts ServerOptions) *
 	}
 	version := strings.TrimSpace(opts.Version)
 	if version == "" {
-		version = "0.5.1"
+		version = "0.5.2"
 	}
 	timeout := opts.ApprovalTimeout
 	if timeout <= 0 {
