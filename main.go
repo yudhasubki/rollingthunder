@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"os"
 	"runtime/debug"
 	"strings"
 
 	"rollingthunder/internal/db"
 	"rollingthunder/internal/diagnostics"
+	"rollingthunder/internal/mcp"
 	"rollingthunder/pkg/application"
 
 	wailsapp "github.com/wailsapp/wails/v3/pkg/application"
@@ -63,11 +65,19 @@ func toWailsFilters(filters []db.FileFilter) []wailsapp.FileFilter {
 }
 
 func main() {
-	diagnosticManager := diagnostics.NewManager()
 	appVersion, versionErr := productVersionFromWailsConfig(embeddedWailsConfig)
 	if versionErr != nil {
 		appVersion = "0.0.1"
 	}
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		if err := mcp.RunCLI(os.Args[2:], appVersion); err != nil {
+			fmt.Fprintf(os.Stderr, "rollingthunder mcp: %v\n", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	diagnosticManager := diagnostics.NewManager()
 	dbService := db.NewServiceWithDiagnosticsAndVersion(
 		diagnosticManager,
 		appVersion,
