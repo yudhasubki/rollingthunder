@@ -247,12 +247,19 @@ export const tabsStore = {
 		});
 	},
 
-	newServerMonitorTab(connectionId: string) {
+	newServerMonitorTab(
+		connectionId: string,
+		section?: 'overview' | 'pubsub' | 'slowlog' | 'clients' | 'info'
+	) {
 		const workspace = getWorkspace(connectionId);
 		if (!workspace) throw new Error('Connection workspace is unavailable');
 
 		const existing = workspace.tabs.find((tab) => tab.kind === 'serverMonitor');
 		if (existing) {
+			if (section) {
+				existing.monitorSection = section;
+				existing.revision = Date.now();
+			}
 			workspace.activeTabId = existing.id;
 			return existing.id;
 		}
@@ -263,6 +270,7 @@ export const tabsStore = {
 			connectionId,
 			title: 'Server Monitor',
 			kind: 'serverMonitor',
+			monitorSection: section || 'overview',
 			level: 'info'
 		});
 	},

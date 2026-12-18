@@ -18,15 +18,19 @@
 
 	interface Props {
 		open: boolean;
+		initialTool?: 'schema' | 'data' | 'backup' | 'security' | 'activity';
 		onClose: () => void;
 	}
 
-	let { open, onClose }: Props = $props();
+	let { open, initialTool = 'schema', onClose }: Props = $props();
 	let activeTool = $state<'schema' | 'data' | 'backup' | 'security' | 'activity'>('schema');
 	let heading = $state<HTMLHeadingElement | null>(null);
 
 	$effect(() => {
-		if (open) void tick().then(() => heading?.focus());
+		if (open) {
+			activeTool = initialTool;
+			void tick().then(() => heading?.focus());
+		}
 	});
 
 	function handleKeydown(event: KeyboardEvent): void {

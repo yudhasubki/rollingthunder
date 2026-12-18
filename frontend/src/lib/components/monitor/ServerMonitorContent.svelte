@@ -46,7 +46,15 @@
 	let refreshing = $state(false);
 	let error = $state('');
 	let intervalSeconds = $state<number>(2);
-	let activeSection = $state<'overview' | 'pubsub' | 'slowlog' | 'clients' | 'info'>('overview');
+	let activeSection = $state<'overview' | 'pubsub' | 'slowlog' | 'clients' | 'info'>(
+		tab.monitorSection || 'overview'
+	);
+
+	$effect(() => {
+		if (tab.monitorSection) {
+			activeSection = tab.monitorSection;
+		}
+	});
 
 	// Rolling time-series history
 	let opsSeries = $state<MetricPoint[]>([]);

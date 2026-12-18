@@ -11,6 +11,13 @@
 	} from '$lib/bindings/rollingthunder/internal/db/service';
 	import { database } from '$lib/bindings/models';
 	import {
+		Activity,
+		Clock3,
+		DatabaseBackup,
+		Radio,
+		ShieldCheck,
+		Users,
+		Blocks,
 		ChevronDown,
 		ChevronRight,
 		Database,
@@ -68,6 +75,7 @@
 	import { getEngineUIProfile } from '$lib/database/engineProfile';
 	import { createServiceError } from '$lib/errors/service';
 	import ObjectChangeDialog from '$lib/components/database/ObjectChangeDialog.svelte';
+	import RedisNewKeyDialog from '$lib/components/redis/RedisNewKeyDialog.svelte';
 	import type { StructuralChangeIntent } from '$lib/database/changeTemplates';
 
 	interface Props {
@@ -86,7 +94,9 @@
 	let loadingTables = $state(false);
 	let selectedItem = $state<string | null>(null);
 	let searchQuery = $state('');
-	let historyExpanded = $state(true);
+	let historyExpanded = $state(false);
+	let workbenchExpanded = $state(true);
+	let newRedisKeyOpen = $state(false);
 	let changeIntent = $state<StructuralChangeIntent | null>(null);
 	let expandedGroups = $state<Record<string, boolean>>({
 		tables: true,
@@ -440,6 +450,20 @@
 		window.dispatchEvent(new CustomEvent('open-import-data'));
 	}
 
+	function openDatabaseTool(tool: 'schema' | 'data' | 'backup' | 'security' | 'activity') {
+		window.dispatchEvent(new CustomEvent('open-database-tools', { detail: { tool } }));
+	}
+
+	function openRedisMonitorSection(
+		section: 'overview' | 'pubsub' | 'slowlog' | 'clients' | 'info'
+	) {
+		tabsStore.newServerMonitorTab(connectionId, section);
+	}
+
+	function openStarterConsole(title: string, script: string) {
+		tabsStore.newQueryTabWithContent(connectionId, script, title);
+	}
+
 	function openNewTableTab() {
 		if (!selectedSchema) {
 			updateStatus('Please select a schema first', 'error');
@@ -638,6 +662,20 @@
 			transition:fly={{ duration: 130, y: -6 }}
 		>
 			<div class="text-muted-foreground px-2 py-1 text-[11px] font-semibold">Create</div>
+			{#if engineProfile.kind === 'redis'}
+				<button
+					type="button"
+					use:melt={$ddItem}
+					class="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none"
+					onclick={() => {
+						ddOpen.set(false);
+						newRedisKeyOpen = true;
+					}}
+				>
+					<KeyRound class="h-3.5 w-3.5" />
+					New key
+				</button>
+			{/if}
 			{#if engineProfile.showNewTableAction}
 				<button
 					type="button"
@@ -923,6 +961,173 @@
 		{/if}
 	</div>
 
+	<!-- Engine-Native Workbench & Quick Tools -->
+	<div class="shrink-0 border-t">
+		<button
+			type="button"
+			class="flex h-8 w-full cursor-pointer items-center justify-between px-3 transition-colors hover:bg-[var(--surface-hover)]"
+			onclick={() => (workbenchExpanded = !workbenchExpanded)}
+			aria-expanded={workbenchExpanded}
+		>
+			<div class="flex items-center gap-2">
+				{#if workbenchExpanded}
+					<ChevronDown class="text-muted-foreground h-3.5 w-3.5" />
+				{:else}
+					<ChevronRight class="text-muted-foreground h-3.5 w-3.5" />
+				{/if}
+				<span class="text-muted-foreground text-[11px] font-semibold">
+					{engineProfile.kind === 'redis'
+						? 'Redis tools'
+						: engineProfile.kind === 'mongodb'
+							? 'MongoDB tools'
+							: engineProfile.kind === 'dynamodb'
+								? 'DynamoDB tools'
+								: 'Database tools'}
+				</span>
+			</div>
+		</button>
+
+		{#if workbenchExpanded}
+			<div class="space-y-0.5 px-2 pb-2">
+				{#if engineProfile.kind === 'redis'}
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => openRedisMonitorSection('pubsub')}
+					>
+						<Radio class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Pub/Sub channels</span>
+					</button>
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => openRedisMonitorSection('slowlog')}
+					>
+						<Clock3 class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Slowlog</span>
+					</button>
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => openRedisMonitorSection('clients')}
+					>
+						<Users class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Connected clients</span>
+					</button>
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => openRedisMonitorSection('info')}
+					>
+						<Terminal class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Server INFO</span>
+					</button>
+				{:else if engineProfile.kind === 'mongodb'}
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => {
+							const col = tables[0] || 'users';
+							openStarterConsole(
+								`Aggregate · ${col}`,
+								`db.${col}.aggregate([\n  { $match: {} },\n  { $limit: 25 }\n])`
+							);
+						}}
+					>
+						<Braces class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Aggregation pipeline</span>
+					</button>
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => openStarterConsole('Database stats', '{"dbStats": 1}')}
+					>
+						<Database class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Database stats</span>
+					</button>
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => openStarterConsole('Server status', '{"serverStatus": 1}')}
+					>
+						<Activity class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Server status</span>
+					</button>
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => openStarterConsole('Current operations', '{"currentOp": true}')}
+					>
+						<Terminal class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Current operations</span>
+					</button>
+				{:else if engineProfile.kind === 'dynamodb'}
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => {
+							const tbl = tables[0] || 'users';
+							openStarterConsole(`PartiQL · ${tbl}`, `SELECT * FROM "${tbl}"`);
+						}}
+					>
+						<Terminal class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">PartiQL query</span>
+					</button>
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={openImportData}
+					>
+						<Import class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Import JSON / CSV</span>
+					</button>
+				{:else}
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={openSchemaDiagram}
+						disabled={!selectedSchema}
+					>
+						<Workflow class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Schema diagram</span>
+					</button>
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => openDatabaseTool('activity')}
+					>
+						<Activity class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Active sessions</span>
+					</button>
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => openDatabaseTool('security')}
+					>
+						<ShieldCheck class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Users & roles</span>
+					</button>
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => openDatabaseTool('backup')}
+					>
+						<DatabaseBackup class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Backup & restore</span>
+					</button>
+					<button
+						type="button"
+						class="text-foreground/85 hover:text-foreground flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12px] transition-colors hover:bg-[var(--surface-hover)]"
+						onclick={() => openDatabaseTool('schema')}
+					>
+						<Blocks class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+						<span class="truncate">Schema sync</span>
+					</button>
+				{/if}
+			</div>
+		{/if}
+	</div>
+
 	<div class="max-h-[38%] shrink-0 border-t">
 		<button
 			type="button"
@@ -1192,4 +1397,17 @@
 			</div>
 		</div>
 	</div>
+{/if}
+
+{#if engineProfile.kind === 'redis'}
+	<RedisNewKeyDialog
+		open={newRedisKeyOpen}
+		{connectionId}
+		schema={selectedSchema || 'db0'}
+		onClose={() => (newRedisKeyOpen = false)}
+		onCreated={() => {
+			void loadTables();
+			onTableClick(selectedSchema || 'db0', 'keys');
+		}}
+	/>
 {/if}

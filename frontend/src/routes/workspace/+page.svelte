@@ -134,6 +134,9 @@
 	let diagnosticsOpen = $state(false);
 	let mcpGovernanceOpen = $state(false);
 	let databaseToolsOpen = $state(false);
+	let databaseToolsInitialTool = $state<'schema' | 'data' | 'backup' | 'security' | 'activity'>(
+		'schema'
+	);
 	let importDialogOpen = $state(false);
 	let tabStripElement = $state<HTMLDivElement | null>(null);
 	let reviewOpen = $state(false);
@@ -273,7 +276,11 @@
 		const handleOpenMCPGovernance = () => {
 			mcpGovernanceOpen = true;
 		};
-		const handleOpenDatabaseTools = () => {
+		const handleOpenDatabaseTools = (event: Event) => {
+			const detail = (
+				event as CustomEvent<{ tool?: 'schema' | 'data' | 'backup' | 'security' | 'activity' }>
+			).detail;
+			databaseToolsInitialTool = detail?.tool || 'schema';
 			databaseToolsOpen = true;
 		};
 
@@ -649,7 +656,11 @@
 	/>
 	<DiagnosticsDialog open={diagnosticsOpen} onClose={() => (diagnosticsOpen = false)} />
 	<MCPGovernanceDialog open={mcpGovernanceOpen} onClose={() => (mcpGovernanceOpen = false)} />
-	<DatabaseToolsDialog open={databaseToolsOpen} onClose={() => (databaseToolsOpen = false)} />
+	<DatabaseToolsDialog
+		open={databaseToolsOpen}
+		initialTool={databaseToolsInitialTool}
+		onClose={() => (databaseToolsOpen = false)}
+	/>
 	{#if activeConnectionId}
 		<ImportDataDialog
 			open={importDialogOpen}
@@ -799,7 +810,13 @@
 							{:else if tab.kind === 'databaseObject'}
 								<DatabaseObjectContent {tab} />
 							{:else if tab.kind === 'serverMonitor'}
-								<ServerMonitorContent {tab} onOpenDatabaseTools={() => (toolsOpen = true)} />
+								<ServerMonitorContent
+									{tab}
+									onOpenDatabaseTools={() => {
+										databaseToolsInitialTool = 'activity';
+										databaseToolsOpen = true;
+									}}
+								/>
 							{:else}
 								<div class="text-muted-foreground flex flex-1 items-center justify-center">
 									Select a table or create a new query

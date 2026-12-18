@@ -28,6 +28,7 @@ export interface Tab {
 	status?: string;
 	level?: 'info' | 'warn' | 'error';
 	activeSubTab?: 'structure' | 'data' | 'ddl';
+	monitorSection?: 'overview' | 'pubsub' | 'slowlog' | 'clients' | 'info';
 	focusColumn?: string;
 	focusRequest?: number;
 	revision?: number;
