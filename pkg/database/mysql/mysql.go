@@ -47,8 +47,9 @@ type MySQL struct {
 const (
 	defaultConnectionTimeout  = 15 * time.Second
 	defaultConnectionLifetime = 5 * time.Minute
-	defaultMaxIdleConnections = 2
-	defaultMaxOpenConnections = 8
+	defaultMaxIdleConnections   = 2
+	defaultMaxOpenConnections   = 8
+	fastEstimatedCountThreshold = int64(100000)
 )
 
 func NewMySQL(ctx context.Context, cfg Config) *MySQL {
@@ -342,7 +343,17 @@ func normalizeMySQLRow(row map[string]interface{}) {
 func (m *MySQL) CountCollectionData(table database.Table) (int, error) {
 	var filterClause string
 	var args []interface{}
-	if len(table.Filters) > 0 {
+	dbName := m.defaultDatabase(table.Schema)
+	if len(table.Filters) == 0 {
+		var estimated int64
+		const estQuery = `SELECT COALESCE(TABLE_ROWS, 0)
+			FROM information_schema.tables
+			WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND TABLE_TYPE = 'BASE TABLE'`
+		if err := m.conn.Get(&estimated, estQuery, dbName, table.Name); err == nil &&
+			estimated > fastEstimatedCountThreshold {
+			return int(estimated), nil
+		}
+	} else {
 		structures, err := m.GetCollectionStructures(table)
 		if err != nil {
 			return 0, err
@@ -354,7 +365,7 @@ func (m *MySQL) CountCollectionData(table database.Table) (int, error) {
 	}
 	var count int
 	query := "SELECT COUNT(*) FROM " +
-		quoteMySQLQualifiedIdentifier(m.defaultDatabase(table.Schema), table.Name) +
+		quoteMySQLQualifiedIdentifier(dbName, table.Name) +
 		filterClause
 	if err := m.conn.Get(&count, query, args...); err != nil {
 		return 0, err

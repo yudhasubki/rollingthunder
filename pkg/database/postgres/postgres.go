@@ -23,6 +23,7 @@ const (
 	defaultPostgresMaxConnLifetime       = 5 * time.Minute
 	defaultPostgresMaxConnIdleTime       = 2 * time.Minute
 	postgresStructureCacheTTL            = 15 * time.Second
+	fastEstimatedCountThreshold    int64 = 100000
 )
 
 type cachedPostgresColumns struct {
@@ -368,44 +369,57 @@ func (p *Postgres) getCollectionStructuresCached(table database.Table) (Columns,
 }
 
 func (p *Postgres) getCollectionStructures(table database.Table) (Columns, error) {
-	var (
-		query = `SELECT
-			c.column_name,
-			c.data_type,
-			c.udt_schema,
-			c.udt_name,
-			EXISTS (
-				SELECT 1
-				FROM pg_type enum_type
-				JOIN pg_namespace enum_namespace
-					ON enum_namespace.oid = enum_type.typnamespace
-				WHERE enum_namespace.nspname = c.udt_schema
-					AND enum_type.typname = c.udt_name
-					AND enum_type.typtype = 'e'
-			) AS is_enum,
-			c.is_nullable,
-			c.character_maximum_length,
-			c.column_default,
-			c.is_identity,
-			c.identity_generation,
-			c.is_generated,
-			c.generation_expression,
-			EXISTS (
-				SELECT 1
-				FROM information_schema.table_constraints tc
-				JOIN information_schema.key_column_usage kcu
-					ON tc.constraint_catalog = kcu.constraint_catalog
-					AND tc.constraint_schema = kcu.constraint_schema
-					AND tc.constraint_name = kcu.constraint_name
-				WHERE tc.constraint_type = 'PRIMARY KEY'
-					AND tc.table_schema = c.table_schema
-					AND tc.table_name = c.table_name
-					AND kcu.column_name = c.column_name
-			) AS is_primary
-		FROM information_schema.columns c
-		WHERE c.table_schema = $1 AND c.table_name = $2
-		ORDER BY c.ordinal_position`
-	)
+	const query = `SELECT
+			a.attname AS column_name,
+			CASE
+				WHEN t.typtype = 'e' THEN 'USER-DEFINED'
+				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+				ELSE format_type(a.atttypid, NULL)
+			END AS data_type,
+			tn.nspname AS udt_schema,
+			t.typname AS udt_name,
+			(t.typtype = 'e') AS is_enum,
+			CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
+			CASE
+				WHEN a.atttypid IN (1042, 1043) AND a.atttypmod > 4 THEN a.atttypmod - 4
+				ELSE NULL
+			END AS character_maximum_length,
+			CASE
+				WHEN a.attgenerated = '' THEN pg_get_expr(ad.adbin, ad.adrelid)
+				ELSE NULL
+			END AS column_default,
+			CASE WHEN a.attidentity IN ('a', 'd') THEN 'YES' ELSE 'NO' END AS is_identity,
+			CASE a.attidentity
+				WHEN 'a' THEN 'ALWAYS'
+				WHEN 'd' THEN 'BY DEFAULT'
+				ELSE NULL
+			END AS identity_generation,
+			CASE WHEN a.attgenerated <> '' THEN 'ALWAYS' ELSE 'NEVER' END AS is_generated,
+			CASE
+				WHEN a.attgenerated <> '' THEN pg_get_expr(ad.adbin, ad.adrelid)
+				ELSE NULL
+			END AS generation_expression,
+			COALESCE(a.attnum = ANY(pk.indkey), FALSE) AS is_primary
+		FROM pg_catalog.pg_class cls
+		JOIN pg_catalog.pg_namespace ns
+			ON ns.oid = cls.relnamespace
+		JOIN pg_catalog.pg_attribute a
+			ON a.attrelid = cls.oid
+			AND a.attnum > 0
+			AND NOT a.attisdropped
+		JOIN pg_catalog.pg_type t
+			ON t.oid = a.atttypid
+		JOIN pg_catalog.pg_namespace tn
+			ON tn.oid = t.typnamespace
+		LEFT JOIN pg_catalog.pg_attrdef ad
+			ON ad.adrelid = a.attrelid
+			AND ad.adnum = a.attnum
+		LEFT JOIN pg_catalog.pg_index pk
+			ON pk.indrelid = cls.oid
+			AND pk.indisprimary
+		WHERE ns.nspname = $1
+			AND cls.relname = $2
+		ORDER BY a.attnum`
 
 	var rows Columns
 	err := p.conn.Select(&rows, query, table.Schema, table.Name)
@@ -544,7 +558,17 @@ func (p *Postgres) CountCollectionData(table database.Table) (int, error) {
 	var result int
 	var filterClause string
 	var args []interface{}
-	if len(table.Filters) > 0 {
+	if len(table.Filters) == 0 {
+		var estimated int64
+		const estQuery = `SELECT COALESCE(cls.reltuples::bigint, 0)
+			FROM pg_catalog.pg_class cls
+			JOIN pg_catalog.pg_namespace ns ON ns.oid = cls.relnamespace
+			WHERE ns.nspname = $1 AND cls.relname = $2 AND cls.relkind IN ('r', 'p', 'm')`
+		if err := p.conn.Get(&estimated, estQuery, table.Schema, table.Name); err == nil &&
+			estimated > fastEstimatedCountThreshold {
+			return int(estimated), nil
+		}
+	} else {
 		columns, err := p.getCollectionStructuresCached(table)
 		if err != nil {
 			return 0, err
