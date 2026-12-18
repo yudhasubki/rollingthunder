@@ -34,6 +34,7 @@
 		GetDatabaseInfo
 	} from '$lib/bindings/rollingthunder/internal/db/service';
 	import { database } from '$lib/bindings/models';
+	import { getEngineUIProfile } from '$lib/database/engineProfile';
 	import { createServiceError } from '$lib/errors/service';
 	import {
 		describeRow,
@@ -84,6 +85,9 @@
 	const activeTabId = $derived(tabsStore.activeTabId);
 	const activeTab = $derived(tabsStore.activeTab);
 	const activeConnectionId = $derived(connectionStore.activeConnection?.id ?? null);
+	const activeEngineProfile = $derived(
+		getEngineUIProfile(connectionStore.activeConnection?.driver)
+	);
 	const activeCreateTableSubmit = $derived(getCreateTableSubmit(activeTabId));
 	const hasUnsavedChanges = $derived(
 		hasChanges(activeTabId) ||
@@ -693,7 +697,13 @@
 											{:else}
 												<Code class="group-data-[state=active]:text-primary h-3.5 w-3.5 shrink-0" />
 											{/if}
-											<span class="min-w-0 flex-1 truncate text-left">{tab.title}</span>
+											<span class="min-w-0 flex-1 truncate text-left">
+												{tab.kind === 'query' &&
+												tab.title === 'SQL Query' &&
+												activeEngineProfile.isNoSQL
+													? activeEngineProfile.consoleLabel
+													: tab.title}
+											</span>
 											<button
 												type="button"
 												class="text-muted-foreground hover:bg-muted hover:text-foreground ml-auto shrink-0 rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-data-[state=active]:opacity-65 focus-visible:opacity-100"
@@ -713,8 +723,8 @@
 											type="button"
 											class="text-muted-foreground hover:text-foreground mb-1 ml-1 inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-[var(--surface-hover)]"
 											onclick={() => tabsStore.newQueryTab(activeConnectionId)}
-											title="New SQL query (Ctrl+N)"
-											aria-label="New SQL query"
+											title={`${activeEngineProfile.consoleActionLabel} (Ctrl+N)`}
+											aria-label={activeEngineProfile.consoleActionLabel}
 										>
 											<Plus class="h-3.5 w-3.5" />
 										</button>
@@ -793,7 +803,9 @@
 								/>
 								<h2 class="text-[15px] font-bold tracking-[-0.01em]">No open tabs</h2>
 								<p class="text-muted-foreground mt-1.5 text-[13px] leading-relaxed">
-									Select a table from the explorer or open a new SQL tab for this connection.
+									Select {activeEngineProfile.isNoSQL
+										? `a ${activeEngineProfile.collectionLabel.toLowerCase()}`
+										: 'a table'} from the explorer or open a new {activeEngineProfile.consoleLabel.toLowerCase()}.
 								</p>
 								{#if activeConnectionId}
 									<div class="mt-5 flex items-center justify-center gap-2">
@@ -803,7 +815,7 @@
 											onclick={() => tabsStore.newQueryTab(activeConnectionId)}
 										>
 											<Code class="h-3.5 w-3.5" />
-											New query
+											{activeEngineProfile.consoleActionLabel}
 										</button>
 										<kbd
 											class="border-border bg-muted text-muted-foreground rounded border px-2 py-1 font-mono text-[11px]"
@@ -828,7 +840,9 @@
 						/>
 						<h2 class="text-[15px] font-bold tracking-[-0.01em]">Workspace ready</h2>
 						<p class="text-muted-foreground mt-1.5 text-[13px] leading-relaxed">
-							Open a table from the explorer, or start a fresh SQL query.
+							Open {activeEngineProfile.isNoSQL
+								? `a ${activeEngineProfile.collectionLabel.toLowerCase()}`
+								: 'a table'} from the explorer, or open the {activeEngineProfile.consoleLabel.toLowerCase()}.
 						</p>
 						<div class="mt-5 flex items-center justify-center gap-2">
 							<button
@@ -837,7 +851,7 @@
 								onclick={() => activeConnectionId && tabsStore.newQueryTab(activeConnectionId)}
 							>
 								<Code class="h-3.5 w-3.5" />
-								New query
+								{activeEngineProfile.consoleActionLabel}
 							</button>
 							<kbd
 								class="border-border bg-muted text-muted-foreground rounded border px-2 py-1 font-mono text-[11px]"

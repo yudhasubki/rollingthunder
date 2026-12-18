@@ -37,6 +37,7 @@
 	import { createServiceError } from '$lib/errors/service';
 	import { updateStatus } from '$lib/stores/status.svelte';
 	import { UI_RUNTIME, connectionEnvironmentOption, providerOption } from '$lib/config/application';
+	import { getEngineUIProfile } from '$lib/database/engineProfile';
 
 	interface Props {
 		onOpenCommandPalette: () => void;
@@ -53,6 +54,9 @@
 		typeof navigator !== 'undefined' &&
 		/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
 	const isProduction = $derived(connectionStore.activeConnection?.environment === 'production');
+	const activeEngineProfile = $derived(
+		getEngineUIProfile(connectionStore.activeConnection?.driver)
+	);
 
 	// Create melt-ui dropdown menu for theme
 	const {
@@ -566,7 +570,7 @@
 			disabled={!connectionStore.activeConnection}
 		>
 			<TerminalSquare class="h-3.5 w-3.5" aria-hidden="true" />
-			<span class="hidden sm:inline">New query</span>
+			<span class="hidden sm:inline">{activeEngineProfile.consoleActionLabel}</span>
 		</button>
 
 		<div class="mx-1 h-5 border-l"></div>

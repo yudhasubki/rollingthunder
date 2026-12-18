@@ -2,6 +2,8 @@ import type { Tab } from '$lib/models/Tab';
 import { UI_RUNTIME } from '$lib/config/application';
 import type { database } from '$lib/bindings/models';
 import { clearTabState } from '$lib/stores/staged.svelte';
+import { connectionStore } from '$lib/stores/connectionStore.svelte';
+import { getEngineUIProfile } from '$lib/database/engineProfile';
 import {
 	findTableTabForConnection,
 	findWorkspaceForTab,
@@ -164,10 +166,12 @@ export const tabsStore = {
 
 	newQueryTab(connectionId: string) {
 		const id = crypto.randomUUID();
+		const driver = connectionStore.connections.find((c) => c.id === connectionId)?.driver;
+		const profile = getEngineUIProfile(driver);
 		return appendTab(connectionId, {
 			id,
 			connectionId,
-			title: 'SQL Query',
+			title: profile.isNoSQL ? profile.consoleLabel : 'SQL Query',
 			kind: 'query',
 			sql: '',
 			level: 'info'
@@ -176,10 +180,12 @@ export const tabsStore = {
 
 	newQueryTabWithContent(connectionId: string, sql: string, title?: string) {
 		const id = crypto.randomUUID();
+		const driver = connectionStore.connections.find((c) => c.id === connectionId)?.driver;
+		const profile = getEngineUIProfile(driver);
 		return appendTab(connectionId, {
 			id,
 			connectionId,
-			title: title || 'SQL Query',
+			title: title || (profile.isNoSQL ? profile.consoleLabel : 'SQL Query'),
 			kind: 'query',
 			sql,
 			level: 'info'

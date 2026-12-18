@@ -37,6 +37,7 @@
 		SetConnectionWriteAccess
 	} from '$lib/bindings/rollingthunder/internal/db/service';
 	import { createServiceError } from '$lib/errors/service';
+	import { getEngineUIProfile } from '$lib/database/engineProfile';
 	import { updateStatus, addConsoleLog } from '$lib/stores/status.svelte';
 	import {
 		addQueryToHistory,
@@ -96,6 +97,7 @@
 	}
 
 	let { tab }: Props = $props();
+	const consoleProfile = $derived(getEngineUIProfile(connectionStore.activeConnection?.driver));
 
 	let editorContainer: HTMLDivElement;
 	let editor: Monaco.editor.IStandaloneCodeEditor | null = null;
@@ -1423,11 +1425,11 @@
 			<button
 				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
 				onclick={clearEditor}
-				title="Clear the SQL editor. Undo with Ctrl/Cmd+Z."
-				aria-label="Clear SQL editor"
+				title={`Clear the ${consoleProfile.consoleLabel.toLowerCase()}. Undo with Ctrl/Cmd+Z.`}
+				aria-label={`Clear ${consoleProfile.consoleLabel.toLowerCase()}`}
 			>
 				<Eraser class="h-3.5 w-3.5" />
-				Clear SQL
+				{consoleProfile.isNoSQL ? 'Clear' : 'Clear SQL'}
 			</button>
 			<button
 				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
@@ -1439,148 +1441,152 @@
 			<button
 				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
 				onclick={() => (savedQueriesOpen = true)}
-				title="Save or open a named query"
+				title={consoleProfile.isNoSQL
+					? 'Save or open a command snippet'
+					: 'Save or open a named query'}
 			>
 				<Bookmark class="h-3.5 w-3.5" />
 				Saved
 			</button>
-			<span class="bg-border mx-0.5 h-4 w-px"></span>
-			<button
-				class="rt-toolbar-button h-7 w-7 cursor-pointer"
-				onclick={() => void openSQLWorkspaceFile()}
-				disabled={sqlFileBusy}
-				title="Open SQL file (Ctrl+O)"
-				aria-label="Open SQL file"
-			>
-				<FolderOpen class="h-3.5 w-3.5" />
-			</button>
-			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
-				onclick={(event) => void saveSQLWorkspaceFile(event.shiftKey)}
-				disabled={sqlFileBusy}
-				title="Save SQL file (Ctrl+S). Shift-click for Save As."
-			>
-				{#if sqlFileBusy}
-					<Loader2 class="h-3.5 w-3.5 animate-spin" />
-				{:else}
-					<Save class="h-3.5 w-3.5" />
-				{/if}
-				<span class="max-w-28 truncate">
-					{sqlFileName ? `${sqlFileName}${sqlFileDirty ? ' •' : ''}` : 'Save file'}
-				</span>
-			</button>
-			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
-				onclick={formatEditor}
-				title="Format SQL (Shift+Alt+F)"
-				aria-label="Format SQL"
-			>
-				<WandSparkles class="h-3.5 w-3.5" />
-				Format
-			</button>
-			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
-				onclick={() => void jumpToIdentifier()}
-				title="Open the table or column under the caret (F12)"
-				aria-label="Open database object under the caret"
-			>
-				<LocateFixed class="h-3.5 w-3.5" />
-				Open object
-			</button>
-			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
-				onclick={() => (toolingSettingsOpen = true)}
-				title="Manual formatter preferences and live lint rules"
-				aria-label={`Format and lint settings${lintIssues.length ? `, ${lintIssues.length} issues` : ''}`}
-			>
-				<Settings2 class="h-3.5 w-3.5" />
-				Format & lint
-				{#if lintIssues.length}
-					<span
-						class="border-warning-border bg-warning-soft text-warning-foreground inline-flex min-w-4 items-center justify-center rounded border px-1 text-[11px] font-semibold tabular-nums"
-						>{lintIssues.length}</span
-					>
-				{/if}
-			</button>
-			<span class="bg-border mx-0.5 h-4 w-px"></span>
-
-			{#if transactionID}
-				<span
-					class="inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-semibold {transactionState ===
-					'failed'
-						? 'border-danger-border bg-danger-soft text-danger-foreground'
-						: 'border-warning-border bg-warning-soft text-warning-foreground'}"
-					title={`Transaction ${transactionID}`}
-				>
-					{#if transactionState === 'committing' || transactionState === 'rolling_back'}
-						<Loader2 class="h-3 w-3 animate-spin" />
-					{:else}
-						<CircleDot class="h-3 w-3" />
-					{/if}
-					{#if transactionState === 'failed'}
-						TX failed
-					{:else if transactionState === 'committing'}
-						Committing
-					{:else if transactionState === 'rolling_back'}
-						Rolling back
-					{:else}
-						TX active
-					{/if}
-				</span>
+			{#if !consoleProfile.isNoSQL}
+				<span class="bg-border mx-0.5 h-4 w-px"></span>
 				<button
-					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-35"
-					onclick={commitTransaction}
-					disabled={isRunning || transactionState !== 'active'}
-					title={transactionState === 'failed'
-						? 'A failed transaction must be rolled back'
-						: 'Commit all pending changes'}
+					class="rt-toolbar-button h-7 w-7 cursor-pointer"
+					onclick={() => void openSQLWorkspaceFile()}
+					disabled={sqlFileBusy}
+					title="Open SQL file (Ctrl+O)"
+					aria-label="Open SQL file"
 				>
-					<CheckCheck class="h-3.5 w-3.5" />
-					Commit
+					<FolderOpen class="h-3.5 w-3.5" />
 				</button>
 				<button
-					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-35"
-					onclick={rollbackTransaction}
-					disabled={isRunning ||
-						transactionState === 'committing' ||
-						transactionState === 'rolling_back'}
-					title="Discard all pending changes"
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
+					onclick={(event) => void saveSQLWorkspaceFile(event.shiftKey)}
+					disabled={sqlFileBusy}
+					title="Save SQL file (Ctrl+S). Shift-click for Save As."
 				>
-					<Undo2 class="h-3.5 w-3.5" />
-					Rollback
-				</button>
-			{:else}
-				<button
-					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-35"
-					onclick={beginTransaction}
-					disabled={isRunning || transactionState !== 'idle'}
-					title="Start an explicit transaction for this query tab"
-				>
-					{#if transactionState === 'starting'}
+					{#if sqlFileBusy}
 						<Loader2 class="h-3.5 w-3.5 animate-spin" />
-						Starting
 					{:else}
-						<CircleDot class="h-3.5 w-3.5" />
-						Begin
+						<Save class="h-3.5 w-3.5" />
 					{/if}
+					<span class="max-w-28 truncate">
+						{sqlFileName ? `${sqlFileName}${sqlFileDirty ? ' •' : ''}` : 'Save file'}
+					</span>
+				</button>
+				<button
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
+					onclick={formatEditor}
+					title="Format SQL (Shift+Alt+F)"
+					aria-label="Format SQL"
+				>
+					<WandSparkles class="h-3.5 w-3.5" />
+					Format
+				</button>
+				<button
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
+					onclick={() => void jumpToIdentifier()}
+					title="Open the table or column under the caret (F12)"
+					aria-label="Open database object under the caret"
+				>
+					<LocateFixed class="h-3.5 w-3.5" />
+					Open object
+				</button>
+				<button
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium"
+					onclick={() => (toolingSettingsOpen = true)}
+					title="Manual formatter preferences and live lint rules"
+					aria-label={`Format and lint settings${lintIssues.length ? `, ${lintIssues.length} issues` : ''}`}
+				>
+					<Settings2 class="h-3.5 w-3.5" />
+					Format & lint
+					{#if lintIssues.length}
+						<span
+							class="border-warning-border bg-warning-soft text-warning-foreground inline-flex min-w-4 items-center justify-center rounded border px-1 text-[11px] font-semibold tabular-nums"
+							>{lintIssues.length}</span
+						>
+					{/if}
+				</button>
+				<span class="bg-border mx-0.5 h-4 w-px"></span>
+
+				{#if transactionID}
+					<span
+						class="inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-semibold {transactionState ===
+						'failed'
+							? 'border-danger-border bg-danger-soft text-danger-foreground'
+							: 'border-warning-border bg-warning-soft text-warning-foreground'}"
+						title={`Transaction ${transactionID}`}
+					>
+						{#if transactionState === 'committing' || transactionState === 'rolling_back'}
+							<Loader2 class="h-3 w-3 animate-spin" />
+						{:else}
+							<CircleDot class="h-3 w-3" />
+						{/if}
+						{#if transactionState === 'failed'}
+							TX failed
+						{:else if transactionState === 'committing'}
+							Committing
+						{:else if transactionState === 'rolling_back'}
+							Rolling back
+						{:else}
+							TX active
+						{/if}
+					</span>
+					<button
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-35"
+						onclick={commitTransaction}
+						disabled={isRunning || transactionState !== 'active'}
+						title={transactionState === 'failed'
+							? 'A failed transaction must be rolled back'
+							: 'Commit all pending changes'}
+					>
+						<CheckCheck class="h-3.5 w-3.5" />
+						Commit
+					</button>
+					<button
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-35"
+						onclick={rollbackTransaction}
+						disabled={isRunning ||
+							transactionState === 'committing' ||
+							transactionState === 'rolling_back'}
+						title="Discard all pending changes"
+					>
+						<Undo2 class="h-3.5 w-3.5" />
+						Rollback
+					</button>
+				{:else}
+					<button
+						class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-35"
+						onclick={beginTransaction}
+						disabled={isRunning || transactionState !== 'idle'}
+						title="Start an explicit transaction for this query tab"
+					>
+						{#if transactionState === 'starting'}
+							<Loader2 class="h-3.5 w-3.5 animate-spin" />
+							Starting
+						{:else}
+							<CircleDot class="h-3.5 w-3.5" />
+							Begin
+						{/if}
+					</button>
+				{/if}
+
+				<button
+					class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-45"
+					onclick={() => void handleExplain()}
+					disabled={isRunning || explainLoading}
+					title={transactionState === 'idle'
+						? 'Build an estimated explain plan without executing the query'
+						: 'Commit or roll back the current transaction before using Explain'}
+				>
+					{#if explainLoading}
+						<Loader2 class="h-3.5 w-3.5 animate-spin" />
+					{:else}
+						<ChartNoAxesCombined class="h-3.5 w-3.5" />
+					{/if}
+					{explainLoading ? 'Explaining…' : 'Explain'}
 				</button>
 			{/if}
-
-			<button
-				class="rt-toolbar-button h-7 cursor-pointer gap-1.5 px-2 text-[11px] font-medium disabled:pointer-events-none disabled:opacity-45"
-				onclick={() => void handleExplain()}
-				disabled={isRunning || explainLoading}
-				title={transactionState === 'idle'
-					? 'Build an estimated explain plan without executing the query'
-					: 'Commit or roll back the current transaction before using Explain'}
-			>
-				{#if explainLoading}
-					<Loader2 class="h-3.5 w-3.5 animate-spin" />
-				{:else}
-					<ChartNoAxesCombined class="h-3.5 w-3.5" />
-				{/if}
-				{explainLoading ? 'Explaining…' : 'Explain'}
-			</button>
 
 			{#if isRunning}
 				<button
